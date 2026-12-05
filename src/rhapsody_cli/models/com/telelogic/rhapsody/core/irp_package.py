@@ -47,6 +47,10 @@ if TYPE_CHECKING:
 class IRPPackage(IRPUnit):
     """Wraps ``IRPPackage``: represents a package that contains model elements."""
 
+    # find_nested_element / add_new_aggr can return a generic dispatch; cast so
+    # type-specific COM members such as addGlobalFunction are available.
+    _PYWIN_INTERFACE = "IRPPackage"
+
     # IRPPackage method parity checklist:
     # [x] add_activity_diagram  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] add_actor  [x] impl  [x] docstring  [x] unit test  [ ] integration test

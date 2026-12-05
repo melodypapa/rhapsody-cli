@@ -8,7 +8,8 @@ SWR_XCH_009: Error Handling and Skip-on-Unsupported
 """
 
 import logging
-from typing import Dict, List, Optional, Tuple, cast
+from functools import partial
+from typing import Callable, Dict, List, Optional, Tuple, cast
 
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
@@ -82,6 +83,13 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 getattr(element, "name", "?"),
                 exc,
             )
+
+    def _try_call(self, description: str, call: Callable[[], object]) -> None:
+        """Run an optional COM call, warning and skipping when the server rejects it."""
+        try:
+            call()
+        except (AttributeError, RhapsodyRuntimeException) as exc:
+            self._warn("Cannot %s (%s); skipped", description, exc)
 
     def resolve_classifier(self, name: str) -> Optional[IRPModelElement]:
         """Resolve a classifier by name, recording misses in the stats payload.
@@ -283,7 +291,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
             classifier_name = cast(str, spec["classifier"])
             classifier = self.resolve_classifier(classifier_name)
             if classifier is not None:
-                obj.of_class = classifier  # type: ignore[attr-defined]
+                self._set_field(obj, "of_class", classifier, "classifier")
             else:
                 self._warn(
                     "Cannot resolve classifier '%s' for object '%s'",
@@ -368,14 +376,14 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_port_extras(self, port: IRPModelElement, spec: Dict[str, object]) -> None:
         """Apply Port-specific fields: is_behavioral, is_reversed, contract, provided/required_interfaces."""
         if "is_behavioral" in spec:
-            port.is_behavioral = cast(bool, spec["is_behavioral"])  # type: ignore[attr-defined]
+            self._set_field(port, "is_behavioral", cast(bool, spec["is_behavioral"]), "is_behavioral")
         if "is_reversed" in spec:
-            port.is_reversed = cast(bool, spec["is_reversed"])  # type: ignore[attr-defined]
+            self._set_field(port, "is_reversed", cast(bool, spec["is_reversed"]), "is_reversed")
         if "contract" in spec:
             contract_name = cast(str, spec["contract"])
             classifier = self.resolve_classifier(contract_name)
             if classifier is not None:
-                port.port_contract = classifier  # type: ignore[attr-defined]
+                self._set_field(port, "port_contract", classifier, "contract")
             else:
                 self._warn(
                     "Cannot resolve contract '%s' for port '%s'",
@@ -385,7 +393,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         for iface_name in cast(List[str], spec.get("provided_interfaces", [])):
             iface = self.resolve_classifier(iface_name)
             if iface is not None:
-                port.add_provided_interface(iface)  # type: ignore[attr-defined]
+                self._try_call(f"add provided interface '{iface_name}'", partial(port.add_provided_interface, iface))  # type: ignore[attr-defined]
             else:
                 self._warn(
                     "Cannot resolve provided_interface '%s' for port '%s'",
@@ -395,7 +403,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         for iface_name in cast(List[str], spec.get("required_interfaces", [])):
             iface = self.resolve_classifier(iface_name)
             if iface is not None:
-                port.add_required_interface(iface)  # type: ignore[attr-defined]
+                self._try_call(f"add required interface '{iface_name}'", partial(port.add_required_interface, iface))  # type: ignore[attr-defined]
             else:
                 self._warn(
                     "Cannot resolve required_interface '%s' for port '%s'",

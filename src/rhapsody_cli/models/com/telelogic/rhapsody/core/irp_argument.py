@@ -13,6 +13,8 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_variable import IRPVari
 class IRPArgument(IRPVariable):
     """Wraps ``IRPArgument``: an argument/parameter of an operation."""
 
+    _PYWIN_INTERFACE = "IRPArgument"
+
     # IRPArgument method parity checklist:
     # [x] argument_direction  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [inherited] irp_variable / irp_unit / irp_model_element methods (covered by rp_variable / rp_unit / rp_model_element checklists)
