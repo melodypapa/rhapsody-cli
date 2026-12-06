@@ -22,6 +22,7 @@ UTS_XCH_00027: _collect_children returns nested elements
 UTS_XCH_00028: _collect_children merges package globals
 UTS_XCH_00029: _get_project_name walks owner chain
 UTS_XCH_00030: find_or_create returns existing element without creating duplicate
+UTS_XCH_00095: the lookup is symmetric with the export walk (package globals, association ends)
 """
 
 from typing import TYPE_CHECKING, Optional, cast
@@ -32,6 +33,16 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
+
+
+class _UnreadableChild:
+    """Fake child whose name cannot be read (its COM object is gone)."""
+
+    meta_class = "Class"
+
+    @property
+    def name(self) -> str:
+        raise RuntimeError("gone")
 
 
 def _make_helper(project: Optional[IRPModelElement] = None) -> RhapsodyModelHelper:
@@ -129,6 +140,24 @@ class TestFindOrCreateOperation:
         parent.add_new_aggr.assert_called_once_with("Operation", "method")
         parent.add_global_function.assert_not_called()
 
+    def test_reimport_finds_the_global_function(self) -> None:
+        """UTS_XCH_00095: getNestedElements() omits package globals; the lookup must still see them."""
+        existing = MagicMock()
+        existing.meta_class = "Operation"
+        existing.name = "globalFn"
+        pkg = MagicMock()
+        pkg.meta_class = "Package"
+        pkg.get_nested_elements.return_value = []
+        pkg.global_functions = [existing]
+        pkg.global_variables = []
+        pkg.global_objects = []
+        helper = _make_helper()
+
+        result = helper.find_or_create_operation(pkg, "globalFn")
+
+        pkg.add_global_function.assert_not_called()
+        assert result is existing
+
 
 class TestFindOrCreateArgument:
     """UTS_XCH_00013: find_or_create_argument."""
@@ -211,6 +240,19 @@ class TestFindOrCreateObject:
         parent.add_new_aggr.assert_called_once_with("Object", "myObj")
         assert result.name == "myObj"
 
+    def test_creates_the_instance_metaclass_named_by_the_document(self) -> None:
+        """'Instance' is a real metaclass too; the document ``type`` is what addNewAggr receives."""
+        parent = MagicMock()
+        parent.get_nested_elements.return_value = []
+        new_obj = MagicMock()
+        parent.add_new_aggr.return_value = new_obj
+        helper = _make_helper()
+
+        result = helper.find_or_create_object(parent, "obj", "Instance")
+
+        parent.add_new_aggr.assert_called_once_with("Instance", "obj")
+        assert result is new_obj
+
 
 class TestFindOrCreateEnumerationLiteral:
     """UTS_XCH_00017: find_or_create_enumeration_literal."""
@@ -272,6 +314,45 @@ class TestFindChildByName:
         result = helper.find_child_by_name(parent, "Class", "Widget")
 
         assert result is None
+
+    def test_finds_package_global_function(self) -> None:
+        """UTS_XCH_00095: the lookup walks the same children the exporter writes."""
+        global_fn = MagicMock()
+        global_fn.meta_class = "Operation"
+        global_fn.name = "globalFn"
+        pkg = MagicMock()
+        pkg.meta_class = "Package"
+        pkg.get_nested_elements.return_value = []
+        pkg.global_functions = [global_fn]
+        pkg.global_variables = []
+        pkg.global_objects = []
+        helper = _make_helper()
+
+        result = helper.find_child_by_name(pkg, "Operation", "globalFn")
+
+        assert result is global_fn
+
+    def test_finds_association_end_by_exchange_type(self) -> None:
+        """UTS_XCH_00095: a live association reports 'AssociationEnd', not 'Relation'."""
+        end = MagicMock()
+        end.meta_class = "AssociationEnd"
+        end.name = "targets"
+        parent = MagicMock()
+        parent.get_nested_elements.return_value = [end]
+        helper = _make_helper()
+
+        assert helper.find_child_by_name(parent, "Relation", "targets") is end
+        assert helper.find_child_by_name(parent, "Association", "targets") is end
+
+    def test_ignores_unreadable_children(self) -> None:
+        match = MagicMock()
+        match.meta_class = "Class"
+        match.name = "Widget"
+        parent = MagicMock()
+        parent.get_nested_elements.return_value = [_UnreadableChild(), match]
+        helper = _make_helper()
+
+        assert helper.find_child_by_name(parent, "Class", "Widget") is match
 
 
 class TestApplyStereotypes:
@@ -572,8 +653,22 @@ class TestFindOrCreateRelation:
 
         result = helper.find_or_create_relation(parent, "assoc1")
 
-        parent.add_new_aggr.assert_called_once_with("Relation", "assoc1")
+        parent.add_new_aggr.assert_called_once_with("Association", "assoc1")
         assert result.name == "assoc1"
+
+    def test_returns_existing_association_end(self) -> None:
+        """A stored association ('AssociationEnd') satisfies the 'Relation' lookup."""
+        existing = MagicMock()
+        existing.meta_class = "AssociationEnd"
+        existing.name = "assoc1"
+        parent = MagicMock()
+        parent.get_nested_elements.return_value = [existing]
+        helper = _make_helper()
+
+        result = helper.find_or_create_relation(parent, "assoc1")
+
+        parent.add_new_aggr.assert_not_called()
+        assert result is existing
 
 
 class TestFindOrCreatePort:

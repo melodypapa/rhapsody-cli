@@ -639,7 +639,7 @@ class TestProcessElementNewTypes:
 
         importer._process_element(parent, {"name": "assoc1", "type": "Relation"})
 
-        parent.add_new_aggr.assert_called_once_with("Relation", "assoc1")
+        parent.add_new_aggr.assert_called_once_with("Association", "assoc1")
 
     def test_dispatches_port(self) -> None:
         importer = _make_importer()
