@@ -12,6 +12,7 @@ from rhapsody_cli.actions.package.base import AbstractPackageAction
 from rhapsody_cli.actions.support import confirm_or_dry_run
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
 from rhapsody_cli.exchange.importer import RhapsodyImporter
+from rhapsody_cli.exchange.validation import validate_document
 from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
 
 
@@ -49,15 +50,15 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 data = yaml_io.loads(text) if document_format is None else yaml_io.loads(text, "<stdin>", document_format)
             else:
                 data = yaml_io.read(args.file) if document_format is None else yaml_io.read(args.file, document_format)
+            # Reject a malformed document before anything is created; the same
+            # walk yields the per-type counts --dry-run reports.
+            elements_by_type = validate_document(data)
+            target_path = args.path if args.path else "(project root)"
             if getattr(args, "dry_run", False):
-                elements_by_type: Dict[str, int] = {}
-                for spec in cast(List[Dict[str, object]], data.get("rhapsody-model", [])):
-                    spec_type = str(spec.get("type", "?"))
-                    elements_by_type[spec_type] = elements_by_type.get(spec_type, 0) + 1
                 payload = {
                     "dry_run": True,
                     "file": args.file,
-                    "target_path": args.path if args.path else "(project root)",
+                    "target_path": target_path,
                     "total": sum(elements_by_type.values()),
                     "elements_by_type": elements_by_type,
                 }
@@ -76,9 +77,10 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 saved = True
             payload = {
                 "file": args.file,
-                "target_path": args.path if args.path else "(project root)",
+                "target_path": target_path,
                 "created": stats["created"],
                 "found": stats["found"],
+                "skipped": stats["skipped"],
                 "warnings": stats["warnings"],
                 "unresolved": stats.get("unresolved", []),
                 "saved": saved,

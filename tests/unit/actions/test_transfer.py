@@ -13,6 +13,10 @@ from rhapsody_cli.actions.transfer.export import ExportAction
 from rhapsody_cli.actions.transfer.importer import ImportAction
 from rhapsody_cli.exceptions import CliExecutionError
 
+# The action validates the document before importing, so a patched RhapsodyYaml
+# must hand back something well-formed.
+EMPTY_DOCUMENT = {"version": 3, "rhapsody-model": []}
+
 
 class TestExportAction:
     """UTS_XCH_00088: root export action writes YAML file."""
@@ -154,7 +158,8 @@ class TestImportTransaction:
         with patch.object(action, "_connect_app", return_value=mock_app):
             with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
-                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml"):
+                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
+                        mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
                         mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
                         if importer_kwargs.get("import_raises"):
                             mock_importer_cls.return_value.import_template.side_effect = CliExecutionError("boom")
@@ -190,7 +195,8 @@ class TestImportTransaction:
         with patch.object(action, "_connect_app", return_value=MagicMock()):
             with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
-                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml"):
+                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
+                        mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
                         mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
                         args = MagicMock(path=None, file="in.yaml", no_save=True, strict=False, format="json")
                         action.execute(args)
@@ -199,7 +205,8 @@ class TestImportTransaction:
         with patch.object(action, "_connect_app", return_value=MagicMock()):
             with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
-                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml"):
+                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
+                        mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
                         mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
                         action.execute(MagicMock(path=None, file="in.yaml", no_save=True, strict=False, format="json"))
 
@@ -243,7 +250,8 @@ class TestImportStrict:
         with patch.object(action, "_connect_app", return_value=MagicMock()):
             with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
-                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml"):
+                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
+                        mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
                         mock_importer_cls.return_value.import_template.return_value = stats
                         with pytest.raises(CliExecutionError) as exc_info:
                             action.execute(args)
@@ -261,7 +269,8 @@ class TestImportStrict:
         with patch.object(action, "_connect_app", return_value=MagicMock()):
             with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
-                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml"):
+                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
+                        mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
                         mock_importer_cls.return_value.import_template.return_value = stats
                         action.execute(args)
 
