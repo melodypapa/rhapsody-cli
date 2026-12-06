@@ -26,7 +26,10 @@ class ProjectNewAction(RhapsodyContextAction):
         try:
             app = self._connect_app()
             self._project = app.create_new_project(project_location, project_name)
-            self.logger.info("Created project: %s at %s", project_name, project_location)
+            self.emit_result(
+                f"Created project: {project_name} at {project_location}",
+                {"created": project_name, "location": project_location},
+            )
         except RhapsodyConnectionError as e:
             self._handle_connection_error(e, "Failed to create project")
         except Exception as e:

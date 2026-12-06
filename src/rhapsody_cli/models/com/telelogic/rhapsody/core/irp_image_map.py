@@ -53,7 +53,7 @@ class IRPImageMap(IRPModelElement):
         """
         return int(self.get_com_property(self._com, "isGUID"))
 
-    @property
+    @property  # type: ignore[misc]  # COM exposes name read-only on IRPImageMap; the base wrapper declares a setter.
     def name(self) -> str:
         """Returns the name of this image map.
 
@@ -67,21 +67,6 @@ class IRPImageMap(IRPModelElement):
             com.telelogic.rhapsody.core.IRPImageMap::getName()
         """
         return str(self.get_com_property(self._com, "name"))
-
-    @name.setter
-    def name(self, name: str) -> None:
-        """Specifies the name of this image map.
-
-        Args:
-            name: The name to set.
-
-        Raises:
-            RhapsodyRuntimeException: If the operation fails.
-
-        Reference:
-            com.telelogic.rhapsody.core.IRPImageMap::setName(java.lang.String name)
-        """
-        self.set_com_property(self._com, "name", name)
 
     @property
     def picture_file_name(self) -> str:

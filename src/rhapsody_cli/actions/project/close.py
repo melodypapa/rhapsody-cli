@@ -24,10 +24,10 @@ class ProjectCloseAction(RhapsodyContextAction):
         confirm_or_dry_run(args, "close the active project")
         try:
             if self._project is None:
-                self.logger.info("No active project")
+                self.emit_result("No active project", {"closed": False})
                 return
             self._project.close()
             self._project = None
-            self.logger.info("Project closed")
+            self.emit_result("Project closed", {"closed": True})
         except Exception as e:
             self._handle_execution_error(e, "Failed to close project")

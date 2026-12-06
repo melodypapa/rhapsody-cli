@@ -1,62 +1,75 @@
-"""YAML file I/O helper for the exchange package.
+"""Exchange document I/O helper.
+
+The historical YAML behaviour is preserved, and ``.json`` paths are read and
+written as JSON. The format is inferred from the file extension unless a
+caller passes an explicit ``document_format`` (needed for stdin/stdout, which
+have no extension).
 
 SWR_XCH_005: YAML Schema (version 2) — file I/O layer
 """
 
+import json
 import os
 from pathlib import Path
-from typing import Dict, cast
+from typing import Dict, Optional, cast
 
 import yaml
 
 from rhapsody_cli.exceptions import CliExecutionError
 
+JSON_SUFFIX = ".json"
+
+
+def format_for_path(path: str) -> str:
+    """Return ``json`` for a .json path, otherwise ``yaml``."""
+    return "json" if Path(path).suffix.lower() == JSON_SUFFIX else "yaml"
+
 
 class RhapsodyYaml:
-    """YAML file I/O helper. Translates PyYAML errors to CliExecutionError.
+    """Read/write exchange documents. Translates parse errors to CliExecutionError.
 
     Stateless: instances are cheap to create. Wraps PyYAML's safe_load /
-    safe_dump so callers never see raw YAMLError or OSError.
+    safe_dump and ``json`` so callers never see raw parser errors or OSError.
     """
 
-    def read(self, path: str) -> Dict[str, object]:
-        """Read and parse a YAML file.
+    def read(self, path: str, document_format: Optional[str] = None) -> Dict[str, object]:
+        """Read and parse a document, inferring the format from the extension.
 
         Args:
-            path: Path to the YAML file.
+            path: Path to the exchange document.
+            document_format: Optional override for the inferred format.
 
         Returns:
-            Parsed YAML mapping as a dict.
+            Parsed mapping.
 
         Raises:
-            CliExecutionError: If file is missing, YAML is invalid, or top-level
-                value is not a mapping.
+            CliExecutionError: If the file is missing, invalid, or not a mapping.
         """
+        fmt = document_format or format_for_path(path)
         try:
-            with open(path, encoding="utf-8") as f:
-                data = yaml.safe_load(f)
+            text = Path(path).read_text(encoding="utf-8")
         except FileNotFoundError as e:
             raise CliExecutionError(f"Input file not found: {path}") from e
-        except yaml.YAMLError as e:
-            raise CliExecutionError(f"Invalid YAML in {path}: {e}") from e
-        if not isinstance(data, dict):
-            raise CliExecutionError(f"Expected YAML mapping at top level of {path}, got {type(data).__name__}")
-        return cast(Dict[str, object], data)
+        except OSError as e:
+            raise CliExecutionError(f"Failed to read {path}: {e}") from e
+        return self.loads(text, path, fmt)
 
-    def loads(self, text: str, source: str = "<stdin>") -> Dict[str, object]:
-        """Parse YAML text (used for ``--file -`` stdin input).
+    def loads(self, text: str, source: str = "<stdin>", document_format: str = "yaml") -> Dict[str, object]:
+        """Parse document text.
 
         Args:
-            text: YAML document text.
+            text: Document text.
             source: Label used in error messages.
-
-        Returns:
-            Parsed YAML mapping as a dict.
-
-        Raises:
-            CliExecutionError: If YAML is invalid or the top-level value is not
-                a mapping.
+            document_format: ``yaml`` (default) or ``json``.
         """
+        if document_format == "json":
+            try:
+                data = json.loads(text)
+            except json.JSONDecodeError as e:
+                raise CliExecutionError(f"Invalid JSON in {source}: {e}") from e
+            if not isinstance(data, dict):
+                raise CliExecutionError(f"Expected JSON mapping at top level of {source}, got {type(data).__name__}")
+            return cast(Dict[str, object], data)
         try:
             data = yaml.safe_load(text)
         except yaml.YAMLError as e:
@@ -65,26 +78,25 @@ class RhapsodyYaml:
             raise CliExecutionError(f"Expected YAML mapping at top level of {source}, got {type(data).__name__}")
         return cast(Dict[str, object], data)
 
-    def dumps(self, data: Dict[str, object]) -> str:
-        """Serialize a dict to YAML text (used for ``--file -`` stdout output)."""
+    def dumps(self, data: Dict[str, object], document_format: str = "yaml") -> str:
+        """Serialize a mapping to document text."""
+        if document_format == "json":
+            return json.dumps(data, indent=2, ensure_ascii=False)
         try:
             return str(yaml.safe_dump(data, sort_keys=False, default_flow_style=False, allow_unicode=True))
         except yaml.YAMLError as e:
             raise CliExecutionError(f"Failed to serialize YAML: {e}") from e
 
-    def write(self, path: str, data: Dict[str, object]) -> None:
-        """Write a dict to a YAML file.
+    def write(self, path: str, data: Dict[str, object], document_format: Optional[str] = None) -> None:
+        """Write a document atomically, inferring format from the extension.
 
         Args:
             path: Output file path.
-            data: Dict to serialize.
-
-        Raises:
-            CliExecutionError: If the file cannot be written.
+            data: Mapping to serialize.
+            document_format: Optional override for the inferred format.
         """
-        # Atomic write: serialize in memory, write a sibling temp file, then
-        # os.replace — a failure never leaves a truncated file behind.
-        text = self.dumps(data)
+        fmt = document_format or format_for_path(path)
+        text = self.dumps(data, fmt)
         temp = Path(path).with_name(Path(path).name + ".tmp")
         try:
             with open(temp, "w", encoding="utf-8") as f:

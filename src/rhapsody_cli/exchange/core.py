@@ -6,13 +6,11 @@ SWR_XCH_010: Reusable Model Manipulation API
 """
 
 import logging
-from typing import TYPE_CHECKING, Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set
 
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
 logger = logging.getLogger(__name__)
 
@@ -280,10 +278,19 @@ class RhapsodyModelHelper:
     # ------------------------------------------------------------------
 
     def resolve_classifier(self, name: str) -> Optional[IRPModelElement]:
-        """Find a classifier by name anywhere in the project. Returns None if not found."""
+        """Find a classifier by name anywhere in the project.
+
+        Built-in types (for example ``RhpBoolean``) are not nested under the
+        model root, so fall back to the project's type lookup.
+        """
         if self.project is None:
             return None
-        return self._find_element_by_name(self.project, name)
+        found = self._find_element_by_name(self.project, name)
+        if found is not None:
+            return found
+        if isinstance(self.project, IRPProject):
+            return self.project.find_type(name)
+        return None
 
     def get_classifier_name(self, classifier: Optional[IRPModelElement]) -> Optional[str]:
         """Return classifier's name, or None if classifier is None or unreadable."""

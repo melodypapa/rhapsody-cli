@@ -39,7 +39,7 @@ class TestConnectAction:
 
         session_data = json.loads(session_file.read_text())
         assert session_data["connected"] is True
-        assert session_data["timeout_minutes"] == 5  # Default
+        assert session_data["timeout_minutes"] == 0  # Default: no expiry
         assert session_data["instance_type"] == "attached"
 
     def test_connect_records_launched_instance(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -78,6 +78,85 @@ class TestConnectAction:
 
         # Should not raise, just inform user
         action.execute(args)
+
+    def test_connect_json_output_on_new_session(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+        """--format json makes connect emit a structured result on stdout."""
+        session_dir = tmp_path / ".rhapsody-cli"
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        mock_app = MagicMock()
+        mock_app.connected_via_attach = True
+        mock_app.get_application_connection_string.return_value = "RAP-JSON"
+
+        with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
+            action = ConnectAction()
+            args = argparse.Namespace(timeout=None, attach_only=False, no_gui=False, format="json")
+            action.execute(args)
+
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["connected"] is True
+        assert payload["already_connected"] is False
+        assert payload["instance_type"] == "attached"
+        assert payload["timeout_minutes"] == 0
+        assert payload["connection_string"] == "RAP-JSON"
+
+    def test_connect_json_output_when_already_connected(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+        session_dir = tmp_path / ".rhapsody-cli"
+        session_dir.mkdir(parents=True)
+        (session_dir / "session.json").write_text(
+            json.dumps(
+                {
+                    "connected": True,
+                    "instance_type": "attached",
+                    "connected_at": datetime.now().isoformat(),
+                    "last_activity": datetime.now().isoformat(),
+                    "timeout_minutes": 7,
+                    "connection_string": "RAP-EXISTING",
+                }
+            )
+        )
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        action = ConnectAction()
+        args = argparse.Namespace(timeout=None, attach_only=False, no_gui=False, format="json")
+        action.execute(args)
+
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["connected"] is True
+        assert payload["already_connected"] is True
+        assert payload["instance_type"] == "attached"
+        assert payload["timeout_minutes"] == 7
+        assert payload["connection_string"] == "RAP-EXISTING"
+
+    def test_connect_csv_output(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+        session_dir = tmp_path / ".rhapsody-cli"
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        mock_app = MagicMock()
+        mock_app.connected_via_attach = False
+
+        with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
+            ConnectAction().execute(argparse.Namespace(timeout=None, attach_only=False, no_gui=False, format="csv"))
+
+        out = capsys.readouterr().out
+        assert "Field,Value" in out
+        assert "connected,True" in out
+        assert "instance_type,launched" in out
+
+    def test_connect_default_keeps_log_only(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+        """Without --format, connect keeps its legacy logger.info behavior."""
+        session_dir = tmp_path / ".rhapsody-cli"
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        mock_app = MagicMock()
+        mock_app.connected_via_attach = True
+
+        with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
+            with patch("rhapsody_cli.actions.session.connect.logger.info") as mock_info:
+                ConnectAction().execute(argparse.Namespace(timeout=None, attach_only=False, no_gui=False))
+
+        assert capsys.readouterr().out == ""
+        mock_info.assert_called_once()
 
     def test_connect_with_custom_timeout(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """Connect uses custom timeout when provided."""
@@ -203,7 +282,7 @@ class TestConnectAction:
 
         session_file = session_dir / "session.json"
         session_data = json.loads(session_file.read_text())
-        assert session_data["timeout_minutes"] == 5  # Default
+        assert session_data["timeout_minutes"] == 0  # Default: no expiry
 
     def test_connect_zero_timeout(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """Connect allows zero timeout (no timeout)."""
@@ -227,6 +306,43 @@ class TestConnectAction:
 @pytest.mark.no_session
 class TestDisconnectAction:
     """Tests for DisconnectAction."""
+
+    def test_disconnect_json_output(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+        """--format json makes disconnect emit a structured payload."""
+        session_dir = tmp_path / ".rhapsody-cli"
+        session_dir.mkdir(parents=True)
+        (session_dir / "session.json").write_text(
+            json.dumps(
+                {
+                    "connected": True,
+                    "instance_type": "attached",
+                    "connected_at": datetime.now().isoformat(),
+                    "last_activity": datetime.now().isoformat(),
+                    "timeout_minutes": 5,
+                }
+            )
+        )
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        DisconnectAction().execute(argparse.Namespace(format="json"))
+
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["connected"] is False
+        assert payload["was_connected"] is True
+        assert payload["instance_type"] == "attached"
+        assert payload["closed_rhapsody"] is False
+
+    def test_disconnect_json_output_when_not_connected(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+        session_dir = tmp_path / ".rhapsody-cli"
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        DisconnectAction().execute(argparse.Namespace(format="json"))
+
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["connected"] is False
+        assert payload["was_connected"] is False
+        assert payload["instance_type"] is None
+        assert payload["closed_rhapsody"] is False
 
     def test_disconnect_launched_instance(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """Disconnect calls quit() for launched instances."""
@@ -468,6 +584,42 @@ class TestStatusAction:
 @pytest.mark.no_session
 class TestVersionAction:
     """Tests for VersionAction."""
+
+    def test_version_json_output(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+        """--format json makes version emit a structured payload."""
+        session_dir = tmp_path / ".rhapsody-cli"
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        action = VersionAction()
+        action.execute(argparse.Namespace(format="json"))
+
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["cli_version"]
+        assert payload["rhapsody_version"] is None
+
+    def test_version_json_output_when_connected(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+        session_dir = tmp_path / ".rhapsody-cli"
+        session_dir.mkdir(parents=True)
+        (session_dir / "session.json").write_text(
+            json.dumps(
+                {
+                    "connected": True,
+                    "instance_type": "attached",
+                    "connected_at": datetime.now().isoformat(),
+                    "last_activity": datetime.now().isoformat(),
+                    "timeout_minutes": 5,
+                }
+            )
+        )
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        mock_app = MagicMock()
+        mock_app.version.return_value = "9.0.0"
+        with patch("rhapsody_cli.actions.session.version.RhapsodyApplication.connect", return_value=mock_app):
+            VersionAction().execute(argparse.Namespace(format="json"))
+
+        payload = json.loads(capsys.readouterr().out)
+        assert payload["rhapsody_version"] == "9.0.0"
 
     def test_version_shows_cli_version(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
         """Version shows CLI version (no session → CLI version only)."""

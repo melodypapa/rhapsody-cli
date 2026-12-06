@@ -35,6 +35,12 @@ def pytest_addoption(parser: Config) -> None:
         default=False,
         help="Keep test artifacts after integration test run for debugging",
     )
+    parser.addoption(
+        "--java-api-tests",
+        action="store_true",
+        default=False,
+        help="Run the in-process JVM bridge self-tests (native JVM threads call COM without CoInitialize)",
+    )
 
 
 def _safe_cleanup_test_project(app: RhapsodyApplication, project_dir: Path) -> None:
@@ -148,9 +154,9 @@ def rhapsody_session(rhapsody_app: Optional[RhapsodyApplication]) -> Generator[O
     a ``connected: true`` record with no live instance would mislead CLI
     commands that discover the app through the session file.
 
-    A new Rhapsody instance is launched with the GUI hidden by default; driving
-    the visible GUI through COM can crash Rhapsody's BCGControlBar library. Use
-    ``--rhapsody-visible-ui`` only for tests that assert visible rendering.
+    A new Rhapsody instance is launched with the GUI hidden by default for
+    stability; ``--rhapsody-visible-ui`` opts into the visible GUI for cases
+    that exercise visible rendering.
 
     The session file is stored in the user's home directory and has a
     long timeout (30 minutes) to accommodate slow test runs.
@@ -228,8 +234,15 @@ def test_project(rhapsody_app: RhapsodyApplication, _test_project_directory: Pat
 
 
 @pytest.fixture(scope="session")
-def java_bridge() -> Generator[JavaApiBridge, None, None]:
-    """One JVM for the whole integration session, for the Java bridge tests only."""
+def java_bridge(request: FixtureRequest) -> Generator[JavaApiBridge, None, None]:
+    """One JVM for the whole integration session, for the Java bridge tests only.
+
+    Skipped by default: Rhapsody's JNI layer calls COM from native JVM threads
+    that were never COM-initialized, producing ``Windows fatal exception: code
+    0x800401f0``. Opt in with ``--java-api-tests`` in a fresh process.
+    """
+    if not request.config.getoption("--java-api-tests", default=False):
+        pytest.skip("Java API bridge requires --java-api-tests (native JVM threads call COM without CoInitialize)")
     bridge = JavaApiBridge()
     bridge.start()
     try:
@@ -239,7 +252,7 @@ def java_bridge() -> Generator[JavaApiBridge, None, None]:
 
 
 @pytest.fixture
-def java_spec_and_slot(test_project: IRPProject) -> Generator[Tuple[IRPInstanceSpecification, IRPInstanceSlot, IRPInstanceSpecification], None, None]:
+def spec_and_slot(test_project: IRPProject) -> Generator[Tuple[IRPInstanceSpecification, IRPInstanceSlot, IRPInstanceSpecification], None, None]:
     """Build a real InstanceSpecification through COM only.
 
     pywin32 lacks ``addInstanceSpecification``; the wrapper uses the documented

@@ -297,15 +297,20 @@ class IRPTransition(IRPModelElement):
         return IRPCollection(self.call_com(lambda: self._com.itsCompoundSource()))
 
     def override_inheritance(self) -> None:
-        """Overrides the inherited transition.
+        """Breaks the inheritance relationship with the base transition.
+
+        Note: The Java API probe reports ``RhapsodyRuntimeException: Not
+        implemented`` for this member, matching the COM ``E_NOTIMPL`` result.
+        The catalog-exposed COM member is therefore replaced by a no-dispatch
+        stub recorded in ``java_api_not_implemented``.
 
         Raises:
-            RhapsodyRuntimeException: If the operation fails.
+            NotImplementedError: Always; the Java API reports Not implemented.
 
         Reference:
             com.telelogic.rhapsody.core.IRPTransition::overrideInheritance()
         """
-        self.call_com(lambda: self._com.overrideInheritance())
+        raise NotImplementedError("overrideInheritance: Java API reports 'Not implemented'; see java_api_not_implemented.")
 
     def reset_label_inheritance(self) -> IRPTransition:
         """Resets the label inheritance of the transition.
@@ -395,15 +400,20 @@ class IRPTransition(IRPModelElement):
         return cast(IRPTrigger, self.wrap(self.call_com(lambda: self._com.setItsTrigger(trigger))))
 
     def unoverride_inheritance(self) -> None:
-        """Removes the override of the inherited transition.
+        """Restores the base transition's inheritance.
+
+        Note: The Java API probe reports ``RhapsodyRuntimeException: Not
+        implemented`` for this member, matching the COM ``E_NOTIMPL`` result.
+        The catalog-exposed COM member is therefore replaced by a no-dispatch
+        stub recorded in ``java_api_not_implemented``.
 
         Raises:
-            RhapsodyRuntimeException: If the operation fails.
+            NotImplementedError: Always; the Java API reports Not implemented.
 
         Reference:
             com.telelogic.rhapsody.core.IRPTransition::unoverrideInheritance()
         """
-        self.call_com(lambda: self._com.unoverrideInheritance())
+        raise NotImplementedError("unoverrideInheritance: Java API reports 'Not implemented'; see java_api_not_implemented.")
 
 
 IRPModelElement.register_wrapper("Transition", IRPTransition)

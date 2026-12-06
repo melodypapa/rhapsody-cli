@@ -77,7 +77,7 @@ class OperationUpdateAction(AbstractOperationAction):
 
         self._set_attributes(classifier, operation, data)
 
-        self.logger.info("Successfully updated operation: %s", operation.name)
+        self.emit_result(f"Successfully updated operation: {operation.name}", {"updated": operation.name})
 
     def _load_json_data(self, attributes_input: str) -> Dict[str, object]:
         """Load JSON data via the shared helper (see actions.support)."""

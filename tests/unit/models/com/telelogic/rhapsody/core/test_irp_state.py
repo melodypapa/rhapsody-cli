@@ -2,6 +2,7 @@
 
 import pytest
 
+from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
 from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPState
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_connector import IRPConnector
@@ -109,15 +110,15 @@ def test_create_default_transition_unwraps_source() -> None:
     assert created._com is result
 
 
-def test_create_nested_statechart_uses_catalog_member() -> None:
+def test_create_nested_statechart_is_deprecated_stub() -> None:
     fake = make_fake_element("State")
     result = make_fake_element("Statechart")
     fake.createNestedStatechart.return_value = result
 
-    created = IRPState(fake).create_nested_statechart()
+    with pytest.raises(RhapsodyDeprecatedException, match="createSubStatechart"):
+        IRPState(fake).create_nested_statechart()
 
-    fake.createNestedStatechart.assert_called_once_with()
-    assert created._com is result
+    fake.createNestedStatechart.assert_not_called()
 
 
 def test_create_sub_statechart_is_documented_unavailable() -> None:

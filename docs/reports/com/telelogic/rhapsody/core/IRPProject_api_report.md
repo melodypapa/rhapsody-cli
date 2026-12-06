@@ -3,10 +3,10 @@
 ## Summary
 - Java package: `com.telelogic.rhapsody.core`
 - Target wrapper: `IRPProject` (`src/rhapsody_cli/models/com/telelogic/rhapsody/core/irp_project.py`)
-- Members: Python `71`, Java `70`, pywin32 `66`
-- Deviation items: `2` (actionable `0`, expected binding differences `2`, wrapper backlog `0`)
-- Resolved stubs (not counted as deviations): `3` (JavaDoc member implemented as a NotImplementedError stub; `UNAVAILABLE_DOCUMENTED` or `JAVA_API_NOT_IMPLEMENTED`)
-- Status legend: `MATCH` verified binding · `UNAVAILABLE_DOCUMENTED` pywin32 lacks the member (NotImplementedError stub) · `JAVA_API_NOT_IMPLEMENTED` Java API reports 'Not implemented' (NotImplementedError stub) · `ALIAS_DOCUMENTED` documented alias · actionable rows are named by code in `Comparison details`
+- Members: Python `71`, Java `72`, pywin32 `66`
+- Deviation items: `0` (actionable `0`, expected binding differences `0`, wrapper backlog `0`)
+- Resolved stubs (not counted as deviations): `7` (member resolved by an evidence-backed stub; `UNAVAILABLE_DOCUMENTED`, `JAVA_API_NOT_IMPLEMENTED`, or `JAVA_API_DEPRECATED`)
+- Status legend: `MATCH` verified binding · `UNAVAILABLE_DOCUMENTED` pywin32 lacks the member (NotImplementedError stub) · `JAVA_API_NOT_IMPLEMENTED` Java API reports 'Not implemented' (NotImplementedError stub) · `JAVA_API_DEPRECATED` Java API rejects the removed feature with 'Rhapsody deprecated API' (RhapsodyDeprecatedException stub) · `ALIAS_DOCUMENTED` documented alias · actionable rows are named by code in `Comparison details`
 
 ## Comparison details
 
@@ -17,8 +17,7 @@
 
 | Python model wrapper | Java API | pywin32 | Status | Recommended change |
 | --- | --- | --- | --- | --- |
-| is_resolve_on_demand() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| set_resolve_on_demand() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
+| — | — | — | — | — |
 
 ## Resolved Stubs (not deviations)
 
@@ -26,7 +25,11 @@
 | --- | --- | --- | --- | --- |
 | enable_rhapsody_model_manager() (no static COM member) | enableRhapsodyModelManager (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
 | set_global_configuration() (no static COM member) | setGlobalConfiguration (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| is_resolve_on_demand() (no static COM member) | isResolveOnDemand (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
 | migrate_design_manager_links() (no static COM member) | migrateDesignManagerLinks (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| set_resolve_on_demand() (no static COM member) | setResolveOnDemand (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| move_to_design_manager() (no static COM member) | moveToDesignManager (method) | moveToDesignManager (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
+| move_to_design_manager_after_login() (no static COM member) | moveToDesignManagerAfterLogin (method) | moveToDesignManagerAfterLogin (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
 
 ## Wrapper Backlog
 
@@ -35,7 +38,7 @@
 | — | — | — | — | — |
 
 <details>
-<summary>Correct items (63) — bindings verified against pywin32</summary>
+<summary>Correct items (61) — bindings verified against pywin32</summary>
 
 
 ## Correct Items
@@ -88,8 +91,6 @@
 | is_actively_managed() -> isActivelyManaged | isActivelyManaged (method) | isActivelyManaged (method) | MATCH | — |
 | is_modified_recursive() -> isModifiedRecursive | isModifiedRecursive (method) | isModifiedRecursive (method) | MATCH | — |
 | locate_in_ide() -> locateInIDE | locateInIDE (method) | locateInIDE (method) | MATCH | — |
-| move_to_design_manager() -> moveToDesignManager | moveToDesignManager (method) | moveToDesignManager (method) | MATCH | — |
-| move_to_design_manager_after_login() -> moveToDesignManagerAfterLogin | moveToDesignManagerAfterLogin (method) | moveToDesignManagerAfterLogin (method) | MATCH | — |
 | open_csv_file() -> openCSVFile | openCSVFile (method) | openCSVFile (method) | MATCH | — |
 | profiles (property) -> profiles | getProfiles (method) | profiles (property) | MATCH | — |
 | recalculate_events_base_ids() -> recalculateEventsBaseIds | recalculateEventsBaseIds (method) | recalculateEventsBaseIds (method) | MATCH | — |

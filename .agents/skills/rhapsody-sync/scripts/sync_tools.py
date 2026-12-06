@@ -6,7 +6,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple, Union
 
 _INTERFACE_PATTERN = re.compile(r"^# Rhapsody API Validation: (IRP[A-Za-z0-9_]+)$", re.MULTILINE)
 _WRAPPER_PATTERN = re.compile(r"^- Target wrapper: `([^`]+)` \(`([^`]+)`\)$", re.MULTILINE)
@@ -352,7 +352,7 @@ def _annotation_text(node: ast.expr) -> str:
     return "object"
 
 
-def _property_accessor_kind(function: ast.FunctionDef) -> Optional[str]:
+def _property_accessor_kind(function: Union[ast.FunctionDef, ast.AsyncFunctionDef]) -> Optional[str]:
     """Return ``'getter'`` or ``'setter'`` when the function decorates a property accessor."""
     for decorator in function.decorator_list:
         if isinstance(decorator, ast.Name) and decorator.id in _PROPERTY_DECORATORS:
@@ -484,7 +484,15 @@ _BINDING_CALL_ATTRS = {"call_com", "get_com_property", "set_com_property"}
 _CONVERSION_FUNCTIONS = {"bool": "bool", "int": "int", "str": "str", "float": "float"}
 
 
-def _return_conversion(function: ast.FunctionDef) -> Optional[str]:
+def _signature_parameter_types(signature_entry: Dict[str, object]) -> List[str]:
+    """Read catalog parameter types after narrowing the JSON value to a list."""
+    raw_types = signature_entry.get("types")
+    if not isinstance(raw_types, list):
+        return []
+    return [str(item) for item in raw_types]
+
+
+def _return_conversion(function: Union[ast.FunctionDef, ast.AsyncFunctionDef]) -> Optional[str]:
     """Return the primitive type the body converts the COM result to, if it does.
 
     A ``return bool(self.get_com_property(...))`` statement defines the
@@ -502,37 +510,27 @@ def _return_conversion(function: ast.FunctionDef) -> Optional[str]:
     return None
 
 
-def _is_direct_com_call(node: ast.AST) -> bool:
-    """Return whether ``node`` is a ``self._com.<Name>(...)`` call."""
-    return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "_com"
-
-
-def _param_conversions(function: ast.FunctionDef) -> Dict[str, str]:
+def _param_conversions(function: Union[ast.FunctionDef, ast.AsyncFunctionDef]) -> Dict[str, str]:
     """Return parameters the body immediately converts at the COM boundary.
 
-    Recognised shapes: ``set_com_property(..., 1 if param else 0)`` and
-    ``set_com_property(..., int(param))`` — the annotation then describes what
-    callers pass (e.g. ``bool``) while the COM boundary receives the integer.
-    The same shapes count when they sit inside the ``call_com`` lambda
-    (``call_com(lambda: self._com.setName(1 if param else 0))``), because the
-    COM boundary is the inner ``self._com`` call, not the helper.
+    Recognised shapes: ``1 if param else 0`` and ``int(param)`` passed to a
+    binding call, either directly (``set_com_property(..., 1 if param else 0)``)
+    or inside a ``call_com(lambda: self._com.Name(...))`` body. The annotation
+    then describes what callers pass (e.g. ``bool``) while the COM boundary
+    receives the integer.
     """
     conversions: Dict[str, str] = {}
     for node in ast.walk(function):
-        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) or node.func.attr not in _BINDING_CALL_ATTRS:
-            continue
-        arguments = list(node.args)
-        for inner in ast.walk(node):
-            if _is_direct_com_call(inner):
-                arguments.extend(inner.args)
-        for argument in arguments:
-            if isinstance(argument, ast.IfExp) and isinstance(argument.body, ast.Constant) and isinstance(argument.orelse, ast.Constant):
-                for name_node in ast.walk(argument.test):
-                    if isinstance(name_node, ast.Name):
-                        conversions[name_node.id] = "bool"
-            if isinstance(argument, ast.Call) and isinstance(argument.func, ast.Name) and argument.func.id in _CONVERSION_FUNCTIONS:
-                if argument.args and isinstance(argument.args[0], ast.Name):
-                    conversions[argument.args[0].id] = _CONVERSION_FUNCTIONS[argument.func.id]
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in _BINDING_CALL_ATTRS:
+            for argument in node.args:
+                for candidate in ast.walk(argument):
+                    if isinstance(candidate, ast.IfExp) and isinstance(candidate.body, ast.Constant) and isinstance(candidate.orelse, ast.Constant):
+                        for name_node in ast.walk(candidate.test):
+                            if isinstance(name_node, ast.Name):
+                                conversions[name_node.id] = "bool"
+                    if isinstance(candidate, ast.Call) and isinstance(candidate.func, ast.Name) and candidate.func.id in _CONVERSION_FUNCTIONS:
+                        if candidate.args and isinstance(candidate.args[0], ast.Name):
+                            conversions[candidate.args[0].id] = _CONVERSION_FUNCTIONS[candidate.func.id]
     return conversions
 
 
@@ -581,7 +579,7 @@ def _annotation_waiver_rows(root: Path, interface_name: str) -> List[Tuple[str, 
     return rows
 
 
-def _mapped_parameters(function: ast.FunctionDef) -> List[ast.arg]:
+def _mapped_parameters(function: Union[ast.FunctionDef, ast.AsyncFunctionDef]) -> List[ast.arg]:
     """Return the parameters the conformance checks map onto a signature, in declaration order.
 
     Positional-only, positional-or-keyword, and keyword-only parameters are
@@ -598,7 +596,7 @@ def _mapped_parameters(function: ast.FunctionDef) -> List[ast.arg]:
     return positional + list(arguments.kwonlyargs)
 
 
-def _missing_annotations(function: ast.FunctionDef) -> List[str]:
+def _missing_annotations(function: Union[ast.FunctionDef, ast.AsyncFunctionDef]) -> List[str]:
     """Return the unannotated parts of a member's signature (``return`` and parameter labels)."""
     missing: List[str] = []
     if function.returns is None:
@@ -642,7 +640,7 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
     waiver must stay an exact record of a live deviation.
     """
     issues: List[str] = []
-    lowered_signatures: Dict[str, dict] = {}
+    lowered_signatures: Dict[str, Dict[str, object]] = {}
     catalog_path = root / "docs" / "reports" / "pywin32_authority.json"
     if catalog_path.is_file():
         try:
@@ -707,7 +705,7 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
                     if not java_sigs and shape == "property":
                         camel = com_name[:1].upper() + com_name[1:]
                         java_sigs = java_signatures_for(f"get{camel}")
-            elif any(_raises_not_implemented(candidate) for candidate in ast.walk(function)):
+            elif any(_raises_not_implemented(candidate) or _raises_deprecated(candidate) for candidate in ast.walk(function)):
                 reference = _COM_REFERENCE_PATTERN.search(ast.get_docstring(function) or "")
                 if reference is not None:
                     java_sigs = java_signatures_for(reference.group(1))
@@ -729,9 +727,7 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
                 actual_return = _normalized_annotation(function.returns)
                 expected_candidates = [_java_type_to_python(java_return) for java_return, _java_params in java_sigs]
                 available = [expected for expected in expected_candidates if expected is not None]
-                conforms = any(
-                    actual_return == expected or _is_covariant_refinement(base_index, actual_return, expected) for expected in available
-                )
+                conforms = any(actual_return == expected or _is_covariant_refinement(base_index, actual_return, expected) for expected in available)
                 if available and not conforms:
                     report(
                         function.name,
@@ -746,7 +742,7 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
                         "PARAMETER_COUNT_MISMATCH",
                         f"{interface_name} member '{function.name}' takes {len(params)} parameter(s) but JavaDoc declares {len(java_sigs[0][1])} (PARAMETER_COUNT_MISMATCH)",
                     )
-                catalog_types = [str(item) for item in signature_entry.get("types", [])] if isinstance(signature_entry, dict) else []
+                catalog_types = _signature_parameter_types(signature_entry) if signature_entry is not None else []
                 candidate_issues: List[List[str]] = []
                 for _java_return, java_params in java_sigs:
                     candidate: List[str] = []
@@ -788,11 +784,17 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
                                 f"{interface_name} member '{function.name}' declares {kind} '{argument.arg}' as '{actual_param}' but JavaDoc requires '{expected_param}' (PARAMETER_TYPE_MISMATCH)"
                             )
                     candidate_issues.append(candidate)
-                for message in min(candidate_issues, key=len):
-                    report(function.name, "PARAMETER_TYPE_MISMATCH", message)
+                if candidate_issues:
+                    best_candidate = candidate_issues[0]
+                    for candidate in candidate_issues[1:]:
+                        if len(candidate) < len(best_candidate):
+                            best_candidate = candidate
+                    issues.extend(best_candidate)
+                    for message in best_candidate:
+                        report(function.name, "PARAMETER_TYPE_MISMATCH", message)
 
             if signature_entry is not None and com_name is not None:
-                expected_types = [str(item) for item in signature_entry.get("types", [])]
+                expected_types = _signature_parameter_types(signature_entry)
                 for index in range(min(len(params), len(expected_types))):
                     argument = params[index]
                     if argument.annotation is None:
@@ -805,7 +807,8 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
                             function.name,
                             "COM_PARAMETER_TYPE_MISMATCH",
                             f"{interface_name} member '{function.name}' declares parameter '{argument.arg}' as '{actual_param}' "
-                            f"but the pywin32 signature for '{com_name}' records type '{expected_vocab}' (COM_PARAMETER_TYPE_MISMATCH)",
+                            f"but the pywin32 signature for '{com_name}' records type '{expected_vocab}' "
+                            f"(COM_PARAMETER_TYPE_MISMATCH)"
                         )
 
     # A waiver that suppressed nothing is stale. A code is only judged when
@@ -860,9 +863,12 @@ def sweep_wrapper_annotations(root: Path) -> List[Tuple[str, List[str]]]:
 
 
 def verify_integration_exception_catches(test_source: str) -> List[str]:
-    """Integration tests may only assert NotImplementedError (Java-only stubs).
+    """Integration tests may only assert stub exceptions before dispatch.
 
-    Any other exception assertion (pytest.raises(AttributeError,
+    Allowed: ``NotImplementedError`` (JavaDoc-defined/pywin32-absent stubs and
+    Java-API 'Not implemented' stubs) and ``RhapsodyDeprecatedException``
+    (catalog-exposed members the Java API hard-rejects with ``Rhapsody
+    deprecated API``). Any other exception assertion (pytest.raises(AttributeError,
     RhapsodyRuntimeException, TypeError, ValueError, ...) blesses a wrong
     binding and is forbidden by SKILL section 5. try/except handlers in test
     bodies are likewise forbidden — a caught failure masquerades as a pass —
@@ -871,7 +877,7 @@ def verify_integration_exception_catches(test_source: str) -> List[str]:
     """
     issues: List[str] = []
     tree = ast.parse(test_source)
-    allowed = {"NotImplementedError"}
+    allowed = {"NotImplementedError", "RhapsodyDeprecatedException"}
     for node in ast.walk(tree):
         if isinstance(node, ast.Try) and node.handlers:
             issues.append(f"try/except handler at line {node.lineno} catches exceptions in an integration test (SKILL section 5); assert the real outcome or record a blocker")
@@ -893,7 +899,9 @@ def verify_integration_exception_catches(test_source: str) -> List[str]:
                 names = set()
             bad = names - allowed
             if bad:
-                issues.append(f"integration test asserts disallowed exception(s) {sorted(bad)} at line {node.lineno} (only NotImplementedError for JavaDoc-defined/pywin32-absent stubs is allowed)")
+                issues.append(
+                    f"integration test asserts disallowed exception(s) {sorted(bad)} at line {node.lineno} (only NotImplementedError or evidence-backed RhapsodyDeprecatedException stubs are allowed)"
+                )
     return issues
 
 
@@ -1283,7 +1291,7 @@ _GETTER_DIFF_PREAMBLE = (
     "`python .agents/skills/rhapsody-sync/scripts/verify_sync.py <INTERFACE> --write-getter-diff`.\n\n"
     "Statuses: `match` — the bound COM member exists with the catalog's shape; `catalog-missing` — the bound member is absent\n"
     "from the catalog; `shape-mismatch` — the binding form differs from the catalog shape; `no-binding` — the property is pure\n"
-    "Python; `stub` — the property raises `NotImplementedError` (see the stub evidence ledger); `catalog-only` — a catalog\n"
+    "Python; `stub` — the property raises `NotImplementedError` or `RhapsodyDeprecatedException` (see the matching stub ledger); `catalog-only` — a catalog\n"
     "property has no Python property with the derived snake_case name anywhere in the wrapper MRO, a candidate gap for human\n"
     "review rather than a failure.\n\n"
     "## Summary\n\n"
@@ -1328,7 +1336,7 @@ def _getter_diff_binding_rows(wrapper_source: str, catalog: Dict[str, str]) -> L
     for name, getter in _property_getter_nodes(wrapper_source):
         bindings = _collect_bindings(getter)
         if not bindings:
-            status = "stub" if any(_raises_not_implemented(candidate) for candidate in ast.walk(getter)) else "no-binding"
+            status = "stub" if any(_raises_not_implemented(candidate) or _raises_deprecated(candidate) for candidate in ast.walk(getter)) else "no-binding"
             rows.append((name, _GETTER_DIFF_MISSING, _GETTER_DIFF_MISSING, _GETTER_DIFF_MISSING, status))
             continue
         for member, shape, _arity in bindings:
@@ -1635,6 +1643,8 @@ def write_getter_catalog_diff(root: Path, interface_name: str, report_path: Path
 _NOT_IMPLEMENTED_LEDGER_RELATIVE = Path("docs") / "reports" / "sync-todo" / "index.md"
 _NOT_IMPLEMENTED_LEDGER_HEADING = "## NotImplementedError stubs"
 _NOT_IMPLEMENTED_BASES = {"not-exposed", "java-doc-unimplemented", "runtime-stub", "java-api-not-implemented"}
+_DEPRECATED_LEDGER_HEADING = "## RhapsodyDeprecatedException stubs"
+_DEPRECATED_BASES = {"java-api-deprecated"}
 _ISO_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _COM_REFERENCE_PATTERN = re.compile(r"::(\w+)\(")
 
@@ -1642,6 +1652,18 @@ _COM_REFERENCE_PATTERN = re.compile(r"::(\w+)\(")
 def _raises_not_implemented(node: ast.AST) -> bool:
     """Return whether an AST node raises ``NotImplementedError`` directly."""
     return isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and isinstance(node.exc.func, ast.Name) and node.exc.func.id == "NotImplementedError"
+
+
+def _raises_deprecated(node: ast.AST) -> bool:
+    """Return whether an AST node raises ``RhapsodyDeprecatedException`` directly."""
+    return (
+        isinstance(node, ast.Raise)
+        and isinstance(node.exc, ast.Call)
+        and (
+            (isinstance(node.exc.func, ast.Name) and node.exc.func.id == "RhapsodyDeprecatedException")
+            or (isinstance(node.exc.func, ast.Attribute) and node.exc.func.attr == "RhapsodyDeprecatedException")
+        )
+    )
 
 
 def _collect_not_implemented_stubs(wrapper_source: str) -> List[Tuple[str, str, str, str]]:
@@ -1813,6 +1835,142 @@ def verify_not_implemented_evidence(root: Path, interface_name: str, wrapper_sou
     return issues
 
 
+def _collect_deprecated_stubs(wrapper_source: str) -> List[Tuple[str, str, str, str]]:
+    """Return (Python member, COM member, docstring, class name) for every deprecated stub.
+
+    Mirrors ``_collect_not_implemented_stubs`` for members that raise
+    ``RhapsodyDeprecatedException`` before dispatch: the Java API hard-rejects
+    the call with ``Rhapsody deprecated API`` (feature removed from Rhapsody),
+    so the wrapper raises instead of dispatching a doomed COM call.
+    """
+    stubs: List[Tuple[str, str, str, str]] = []
+    tree = ast.parse(wrapper_source)
+    for class_node in (node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)):
+        for function in class_node.body:
+            if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if not any(_raises_deprecated(candidate) for candidate in ast.walk(function)):
+                continue
+            docstring = ast.get_docstring(function) or ""
+            reference = _COM_REFERENCE_PATTERN.search(docstring)
+            stubs.append((function.name, reference.group(1) if reference else "", docstring, class_node.name))
+    return stubs
+
+
+def _parse_deprecated_ledger(root: Path, interface_name: str) -> Tuple[Dict[str, Tuple[str, str, str, str, str]], List[str]]:
+    """Return this interface's RhapsodyDeprecatedException ledger rows keyed by Python member."""
+    path = root / _NOT_IMPLEMENTED_LEDGER_RELATIVE
+    if not path.is_file():
+        return {}, [f"RhapsodyDeprecatedException evidence ledger not found: {path}"]
+    lines = path.read_text(encoding="utf-8").splitlines()
+    start: Optional[int] = None
+    for index, line in enumerate(lines):
+        if line.strip() == _DEPRECATED_LEDGER_HEADING:
+            start = index + 1
+            break
+    if start is None:
+        return {}, [f"{path} has no '{_DEPRECATED_LEDGER_HEADING}' section"]
+    rows: Dict[str, Tuple[str, str, str, str, str]] = {}
+    for line in lines[start:]:
+        if line.startswith("## "):
+            break
+        cells = _split_table_row(line)
+        if cells is None or len(cells) < 6:
+            continue
+        member = cells[1].strip("`").strip()
+        if cells[0].strip("`").strip() != interface_name or not member or member == "Python member" or set(cells[0]) <= {"-", ":", " "}:
+            continue
+        rows[member] = (member, cells[2].strip("`").strip(), cells[3].strip().lower(), cells[4].strip(), cells[5].strip())
+    return rows, []
+
+
+def _test_asserts_deprecated(path: Path, member: str) -> bool:
+    """Return whether a test function asserts this stub raises RhapsodyDeprecatedException."""
+    try:
+        source = path.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+    except (OSError, SyntaxError, UnicodeDecodeError):
+        return False
+    for function in (node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))):
+        segment = ast.get_source_segment(source, function) or ""
+        if member in segment and "RhapsodyDeprecatedException" in segment and "raises" in segment:
+            return True
+    return False
+
+
+def verify_deprecated_evidence(root: Path, interface_name: str, wrapper_source: str, unit_test_path: Optional[Path], integration_test_path: Optional[Path]) -> List[str]:
+    """Check every RhapsodyDeprecatedException stub against its ledger evidence row.
+
+    The sole basis is ``java-api-deprecated``: the pywin32 catalog exposes the
+    member, but the Rhapsody Java API hard-rejects the call with
+    ``RhapsodyRuntimeException: Rhapsody deprecated API`` (feature removed from
+    Rhapsody — Design Manager, release 8.4), probed live on 2026-12-04. One
+    ledger row per stub; a missing row, a stale row, a missing approval date,
+    a docstring that does not cite the Java API probe, or a stub that neither
+    mirrored test asserts fails Step 8.
+    """
+    stubs = _collect_deprecated_stubs(wrapper_source)
+    ledger_rows, parse_issues = _parse_deprecated_ledger(root, interface_name)
+    if not stubs:
+        return [f"RhapsodyDeprecatedException evidence ledger row for {interface_name}.{member} is stale: the wrapper no longer raises RhapsodyDeprecatedException" for member in sorted(ledger_rows)]
+    if parse_issues:
+        return parse_issues
+
+    catalog_path = root / "docs" / "reports" / "pywin32_authority.json"
+    try:
+        authority: object = json.loads(catalog_path.read_text(encoding="utf-8")) if catalog_path.is_file() else {}
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        return [f"Could not read pywin32 authority catalog {catalog_path}: {exc}"]
+    catalog: object = authority.get("catalog", {}).get(interface_name, {}) if isinstance(authority, dict) else {}
+    deprecated_map: object = authority.get("java_api_deprecated", {}) if isinstance(authority, dict) else {}
+    deprecated_entries: object = deprecated_map.get(interface_name, []) if isinstance(deprecated_map, dict) else []
+    deprecated_names = {str(name).lower() for name in deprecated_entries} if isinstance(deprecated_entries, list) else set()
+    catalog_names = {str(name).lower(): str(name) for name in catalog} if isinstance(catalog, dict) else {}
+
+    issues: List[str] = []
+    stub_members = {member for member, _, _, _ in stubs}
+    stub_java_names = {reference.lower() for _, reference, _, _ in stubs if reference}
+    for stale_member in sorted(deprecated_names - stub_java_names):
+        issues.append(f"{interface_name} java_api_deprecated entry '{stale_member}' has no matching RhapsodyDeprecatedException wrapper stub")
+    for member in sorted(set(ledger_rows) - stub_members):
+        issues.append(f"RhapsodyDeprecatedException evidence ledger row for {interface_name}.{member} is stale: the wrapper no longer raises RhapsodyDeprecatedException")
+
+    for member, reference, docstring, _class_name in stubs:
+        row = ledger_rows.get(member)
+        if row is None:
+            issues.append(f"{interface_name}.{member} raises RhapsodyDeprecatedException without an evidence row in {root / _NOT_IMPLEMENTED_LEDGER_RELATIVE}")
+            continue
+        _recorded, recorded_com, basis, evidence, approved = row
+        if not reference:
+            issues.append(f"{interface_name}.{member} stub docstring has no 'Reference: com.telelogic...::{member}(...)' line, so its JavaDoc member cannot be verified")
+        elif recorded_com.lower() not in {name.lower() for name in _accessor_property_names(reference)}:
+            issues.append(f"{interface_name}.{member} ledger records COM member '{recorded_com}' but its JavaDoc Reference names '{reference}'")
+        if basis not in _DEPRECATED_BASES:
+            issues.append(f"{interface_name}.{member} ledger basis '{basis}' is unknown (expected one of {', '.join(sorted(_DEPRECATED_BASES))})")
+            continue
+        if evidence in {"", "—", "-"}:
+            issues.append(f"{interface_name}.{member} ledger has no evidence text")
+        elif "java" not in evidence.lower():
+            issues.append(f"{interface_name}.{member} java-api-deprecated ledger has no Java API evidence text")
+        if "rhapsody deprecated api" not in evidence.lower():
+            issues.append(f"{interface_name}.{member} java-api-deprecated ledger must quote the exact 'Rhapsody deprecated API' message")
+        if not _ISO_DATE_PATTERN.match(approved):
+            issues.append(f"{interface_name}.{member} deprecated stub has no probe/approval date in the ledger (expected YYYY-MM-DD, found '{approved}')")
+        docstring_lower = docstring.lower()
+        if "java api" not in docstring_lower and "java-api" not in docstring_lower:
+            issues.append(f"{interface_name}.{member} java-api-deprecated docstring does not cite the Java API probe")
+        if "deprecated api" not in docstring_lower:
+            issues.append(f"{interface_name}.{member} java-api-deprecated docstring does not quote the Java API 'Rhapsody deprecated API' message")
+        candidates = {name.lower() for name in _accessor_property_names(recorded_com or reference)}
+        exposed = sorted(catalog_names[name] for name in candidates if name in catalog_names)
+        if not exposed:
+            issues.append(f"{interface_name}.{member} is recorded 'java-api-deprecated' but the catalog exposes no member among {', '.join(sorted(candidates))}")
+        for label, test_path in (("unit", unit_test_path), ("integration", integration_test_path)):
+            if test_path is None or not _test_asserts_deprecated(test_path, member):
+                issues.append(f"{interface_name}.{member} stub is not asserted as pytest.raises(RhapsodyDeprecatedException) in the {label} test file")
+    return issues
+
+
 def verify_sync_artifacts(root: Path, interface_name: str, report_path: Path, strict_getters: bool = False, inherited_notes: Optional[List[str]] = None, strict_inherited: bool = False) -> List[str]:
     """Check package placement, requirement entry, and RST coverage against a validator report."""
     issues: List[str] = []
@@ -1905,6 +2063,7 @@ def verify_sync_artifacts(root: Path, interface_name: str, report_path: Path, st
                 elif inherited_notes is not None:
                     inherited_notes.extend(notes)
     issues.extend(verify_not_implemented_evidence(root, simple_name, wrapper_source, test_paths.get("Unit"), test_paths.get("Integration")))
+    issues.extend(verify_deprecated_evidence(root, simple_name, wrapper_source, test_paths.get("Unit"), test_paths.get("Integration")))
     requirements_path = first_existing(root / "docs" / "requirements" / package_dir, "{stem}.md")
     if requirements_path is None:
         issues.append(f"Class requirement document not found: {root / 'docs' / 'requirements' / package_dir / f'{class_stem}.md'}")

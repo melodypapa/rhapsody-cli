@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
@@ -678,8 +679,19 @@ class IRPProject(IRPPackage):
         Reference:
             com.telelogic.rhapsody.core.IRPProject::moveToDesignManager(
                 java.lang.String userName, java.lang.String password, java.lang.String serverURL, java.lang.String projectAreaName, java.lang.String streamName)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        self.call_com(lambda: self._com.moveToDesignManager(user_name, password, server_url, project_area_name, stream_name))
+
+        raise RhapsodyDeprecatedException(
+            "move_to_design_manager is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def move_to_design_manager_after_login(self, server_url: str, project_area_name: str, stream_name: str) -> None:
         """Moves the project to Design Manager after login.
@@ -694,10 +706,20 @@ class IRPProject(IRPPackage):
 
         Reference:
             com.telelogic.rhapsody.core.IRPProject::moveToDesignManagerAfterLogin(java.lang.String serverURL, java.lang.String projectAreaName, java.lang.String streamName)
-        """
-        self.call_com(lambda: self._com.moveToDesignManagerAfterLogin(server_url, project_area_name, stream_name))
 
-    # --- Rose Import methods ---
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
+        """
+
+        raise RhapsodyDeprecatedException(
+            "move_to_design_manager_after_login is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
+
     def import_package_from_rose(self, project_name: str, package_name: str, log_file_name: str) -> IRPPackage:
         """Imports a package from a Rational Rose project.
 

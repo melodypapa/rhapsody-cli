@@ -3,10 +3,10 @@
 ## Summary
 - Java package: `com.telelogic.rhapsody.core`
 - Target wrapper: `IRPApplication` (`src/rhapsody_cli/models/com/telelogic/rhapsody/core/irp_application.py`)
-- Members: Python `192`, Java `176`, pywin32 `173`
-- Deviation items: `17` (actionable `0`, expected binding differences `17`, wrapper backlog `0`)
-- Resolved stubs (not counted as deviations): `0` (JavaDoc member implemented as a NotImplementedError stub; `UNAVAILABLE_DOCUMENTED` or `JAVA_API_NOT_IMPLEMENTED`)
-- Status legend: `MATCH` verified binding · `UNAVAILABLE_DOCUMENTED` pywin32 lacks the member (NotImplementedError stub) · `JAVA_API_NOT_IMPLEMENTED` Java API reports 'Not implemented' (NotImplementedError stub) · `ALIAS_DOCUMENTED` documented alias · actionable rows are named by code in `Comparison details`
+- Members: Python `192`, Java `195`, pywin32 `173`
+- Deviation items: `0` (actionable `0`, expected binding differences `0`, wrapper backlog `0`)
+- Resolved stubs (not counted as deviations): `27` (member resolved by an evidence-backed stub; `UNAVAILABLE_DOCUMENTED`, `JAVA_API_NOT_IMPLEMENTED`, or `JAVA_API_DEPRECATED`)
+- Status legend: `MATCH` verified binding · `UNAVAILABLE_DOCUMENTED` pywin32 lacks the member (NotImplementedError stub) · `JAVA_API_NOT_IMPLEMENTED` Java API reports 'Not implemented' (NotImplementedError stub) · `JAVA_API_DEPRECATED` Java API rejects the removed feature with 'Rhapsody deprecated API' (RhapsodyDeprecatedException stub) · `ALIAS_DOCUMENTED` documented alias · actionable rows are named by code in `Comparison details`
 
 ## Comparison details
 
@@ -17,29 +17,39 @@
 
 | Python model wrapper | Java API | pywin32 | Status | Recommended change |
 | --- | --- | --- | --- | --- |
-| allow_rmm_remote_oslc_links_load() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| apply_window_layout() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| create_embedded_web_view_window() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| create_progress_bar() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| delete_window_layout() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| export_window_layout() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| get_helper_status() (no static COM member); set_helper_status() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| import_window_layout() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| is_valid_web_view() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| get_progress_bar() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| remove_progress_bar() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| rename_window_layout() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| reset_window_layout() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| save_check_model_result() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| save_window_layout() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| get_web_view_url() (no static COM member); set_web_view_url() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
-| get_window_layout_list() (no static COM member) | — | — | PYTHON_ONLY_MEMBER | Keep this as a local facade helper or map it to a documented API member. |
+| — | — | — | — | — |
 
 ## Resolved Stubs (not deviations)
 
 | Python model wrapper | Java API | pywin32 | Status | Recommended change |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+| allow_rmm_remote_oslc_links_load() (no static COM member) | allowRmmRemoteOslcLinksLoad (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| apply_window_layout() (no static COM member) | applyWindowLayout (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| create_embedded_web_view_window() (no static COM member) | createEmbeddedWebViewWindow (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| create_progress_bar() (no static COM member) | createProgressBar (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| delete_window_layout() (no static COM member) | deleteWindowLayout (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| export_window_layout() (no static COM member) | exportWindowLayout (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| get_helper_status() (no static COM member); set_helper_status() (no static COM member) | getHelperStatus (method); setHelperStatus (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| import_window_layout() (no static COM member) | importWindowLayout (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| is_valid_web_view() (no static COM member) | isValidWebView (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| get_progress_bar() (no static COM member) | getProgressBar (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| remove_progress_bar() (no static COM member) | removeProgressBar (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| rename_window_layout() (no static COM member) | renameWindowLayout (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| reset_window_layout() (no static COM member) | resetWindowLayout (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| save_check_model_result() (no static COM member) | saveCheckModelResult (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| save_window_layout() (no static COM member) | saveWindowLayout (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| get_web_view_url() (no static COM member); set_web_view_url() (no static COM member) | getWebViewURL (method); setWebViewURL (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| get_window_layout_list() (no static COM member) | getWindowLayoutList (method) | — | UNAVAILABLE_DOCUMENTED | Documented decision: intentionally unsupported; no change. |
+| connect_to_imported_model() (no static COM member) | connectToImportedModel (method) | connectToImportedModel (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
+| create_domain_from_profile() (no static COM member) | createDomainFromProfile (method) | createDomainFromProfile (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
+| d_m_refresh_recursive() (no static COM member) | dMRefreshRecursive (method) | dMRefreshRecursive (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
+| d_m_sync_and_refresh() (no static COM member) | dMSyncAndRefresh (method) | dMSyncAndRefresh (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
+| get_dm_bool_property() (no static COM member); set_dm_bool_property() (no static COM member) | getDMBoolProperty (method); setDMBoolProperty (method) | getDMBoolProperty (method); setDMBoolProperty (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
+| get_dm_model_workspace_folder() (no static COM member) | getDMModelWorkspaceFolder (method) | getDMModelWorkspaceFolder (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
+| insert_project_from_design_manager() (no static COM member) | insertProjectFromDesignManager (method) | insertProjectFromDesignManager (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
+| new_project_on_design_manager() (no static COM member) | newProjectOnDesignManager (method) | newProjectOnDesignManager (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
+| open_project_from_design_manager() (no static COM member) | openProjectFromDesignManager (method) | openProjectFromDesignManager (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
+| open_project_from_design_manager_after_login() (no static COM member) | openProjectFromDesignManagerAfterLogin (method) | openProjectFromDesignManagerAfterLogin (method) | JAVA_API_DEPRECATED | Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub. |
 
 ## Wrapper Backlog
 
@@ -48,7 +58,7 @@
 | — | — | — | — | — |
 
 <details>
-<summary>Correct items (169) — bindings verified against pywin32</summary>
+<summary>Correct items (159) — bindings verified against pywin32</summary>
 
 
 ## Correct Items
@@ -83,14 +93,10 @@
 | close_all_animated_sequence_diagrams() -> closeAllAnimatedSequenceDiagrams | closeAllAnimatedSequenceDiagrams (method) | closeAllAnimatedSequenceDiagrams (method) | MATCH | — |
 | compare_sequence_diagram() -> compareSequenceDiagram | compareSequenceDiagram (method) | compareSequenceDiagram (method) | MATCH | — |
 | connect_to_archive() -> connectToArchive | connectToArchive (method) | connectToArchive (method) | MATCH | — |
-| connect_to_imported_model() -> connectToImportedModel | connectToImportedModel (method) | connectToImportedModel (method) | MATCH | — |
 | connect_to_target() -> connectToTarget | connectToTarget (method) | connectToTarget (method) | MATCH | — |
 | create_and_insert_project() -> createAndInsertProject | createAndInsertProject (method) | createAndInsertProject (method) | MATCH | — |
-| create_domain_from_profile() -> createDomainFromProfile | createDomainFromProfile (method) | createDomainFromProfile (method) | MATCH | — |
 | create_new_collection() -> createNewCollection | createNewCollection (method) | createNewCollection (method) | MATCH | — |
 | create_new_project() -> createNewProject | createNewProject (method) | createNewProject (method) | MATCH | — |
-| d_m_refresh_recursive() -> dMRefreshRecursive | dMRefreshRecursive (method) | dMRefreshRecursive (method) | MATCH | — |
-| d_m_sync_and_refresh() -> dMSyncAndRefresh | dMSyncAndRefresh (method) | dMSyncAndRefresh (method) | MATCH | — |
 | dbg_check_com_in() -> dbgCheckComIn | dbgCheckComIn (method) | dbgCheckComIn (method) | MATCH | — |
 | dbg_check_com_out() -> dbgCheckComOut | dbgCheckComOut (method) | dbgCheckComOut (method) | MATCH | — |
 | deferred_add_to_model() -> deferredAddToModel | deferredAddToModel (method) | deferredAddToModel (method) | MATCH | — |
@@ -119,9 +125,7 @@
 | get_code_gen_simplifiers_registry() -> getCodeGenSimplifiersRegistry | getCodeGenSimplifiersRegistry (method) | getCodeGenSimplifiersRegistry (method) | MATCH | — |
 | get_diag_synth_api() -> getDiagSynthAPI | getDiagSynthAPI (method) | getDiagSynthAPI (method) | MATCH | — |
 | get_diagram_of_selected_element() -> getDiagramOfSelectedElement | getDiagramOfSelectedElement (method) | getDiagramOfSelectedElement (method) | MATCH | — |
-| get_dm_bool_property() -> getDMBoolProperty; set_dm_bool_property() -> setDMBoolProperty | getDMBoolProperty (method); setDMBoolProperty (method) | getDMBoolProperty (method); setDMBoolProperty (method) | MATCH | — |
-| get_dm_model_workspace_folder() -> getDMModelWorkspaceFolder | getDMModelWorkspaceFolder (method) | getDMModelWorkspaceFolder (method) | MATCH | — |
-| get_dm_property() -> getDMProperty; set_dm_property() -> setDMProperty | getDMProperty (method); setDMProperty (method) | getDMProperty (method); setDMProperty (method) | MATCH | — |
+| get_dm_property() (no static COM member); set_dm_property() -> setDMProperty | getDMProperty (method); setDMProperty (method) | getDMProperty (method); setDMProperty (method) | MATCH | — |
 | get_executable_folder() -> getExecutableFolder | getExecutableFolder (method) | getExecutableFolder (method) | MATCH | — |
 | get_external_checker_registry() -> getExternalCheckerRegistry | getExternalCheckerRegistry (method) | getExternalCheckerRegistry (method) | MATCH | — |
 | get_external_ide_registry() -> getExternalIDERegistry | getExternalIDERegistry (method) | getExternalIDERegistry (method) | MATCH | — |
@@ -153,7 +157,6 @@
 | import_sync_simulink_block2() -> importSyncSimulinkBlock2 | importSyncSimulinkBlock2 (method) | importSyncSimulinkBlock2 (method) | MATCH | — |
 | import_tlb() -> importTlb | importTlb (method) | importTlb (method) | MATCH | — |
 | insert_project() -> insertProject | insertProject (method) | insertProject (method) | MATCH | — |
-| insert_project_from_design_manager() -> insertProjectFromDesignManager | insertProjectFromDesignManager (method) | insertProjectFromDesignManager (method) | MATCH | — |
 | interface_name (property) -> interfaceName | getInterfaceName (method) | interfaceName (property) | MATCH | — |
 | invoke_plugins_method() -> invokePluginsMethod | invokePluginsMethod (method) | invokePluginsMethod (method) | MATCH | — |
 | invoke_rpe() -> invokeRPE | invokeRPE (method) | invokeRPE (method) | MATCH | — |
@@ -168,7 +171,6 @@
 | login_to_design_manager_with_username() -> loginToDesignManagerWithUsername | loginToDesignManagerWithUsername (method) | loginToDesignManagerWithUsername (method) | MATCH | — |
 | make() -> make | make (method) | make (method) | MATCH | — |
 | merge_elements() -> mergeElements | mergeElements (method) | mergeElements (method) | MATCH | — |
-| new_project_on_design_manager() -> newProjectOnDesignManager | newProjectOnDesignManager (method) | newProjectOnDesignManager (method) | MATCH | — |
 | notify_file_changed() -> notifyFileChanged | notifyFileChanged (method) | notifyFileChanged (method) | MATCH | — |
 | omroot (property) -> OMROOT | getOMROOT (method) | OMROOT (property) | MATCH | — |
 | open_active_x_view() -> OpenActiveXView | openActiveXView (method) | OpenActiveXView (method) | MATCH | — |
@@ -176,8 +178,6 @@
 | open_diagram_view() -> OpenDiagramView | openDiagramView (method) | OpenDiagramView (method) | MATCH | — |
 | open_file_list() -> openFileList | openFileList (method) | openFileList (method) | MATCH | — |
 | open_project() -> openProject | openProject (method) | openProject (method) | MATCH | — |
-| open_project_from_design_manager() -> openProjectFromDesignManager | openProjectFromDesignManager (method) | openProjectFromDesignManager (method) | MATCH | — |
-| open_project_from_design_manager_after_login() -> openProjectFromDesignManagerAfterLogin | openProjectFromDesignManagerAfterLogin (method) | openProjectFromDesignManagerAfterLogin (method) | MATCH | — |
 | open_project_from_url() -> openProjectFromURL | openProjectFromURL (method) | openProjectFromURL (method) | MATCH | — |
 | open_project_with_last_session() -> openProjectWithLastSession | openProjectWithLastSession (method) | openProjectWithLastSession (method) | MATCH | — |
 | open_project_without_sub_units() -> openProjectWithoutSubUnits | openProjectWithoutSubUnits (method) | openProjectWithoutSubUnits (method) | MATCH | — |

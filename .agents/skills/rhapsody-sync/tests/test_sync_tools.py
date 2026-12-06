@@ -514,6 +514,16 @@ def test_stub():
     assert tools.verify_integration_exception_catches(ok) == []
 
 
+def test_integration_check_allows_rhapsody_deprecated_exception() -> None:
+    tools = _load_sync_tools()
+    ok = """
+def test_deprecated_stub():
+    with pytest.raises(RhapsodyDeprecatedException):
+        wrapper.deprecated_method()
+"""
+    assert tools.verify_integration_exception_catches(ok) == []
+
+
 def test_integration_check_flags_disallowed_exceptions() -> None:
     tools = _load_sync_tools()
     bad = """
@@ -532,6 +542,103 @@ def test_c():
     assert any("AttributeError" in i for i in issues)
     assert any("RhapsodyRuntimeException" in i for i in issues)
     assert any("TypeError" in i and "ValueError" in i for i in issues)
+
+
+def test_deprecated_stub_evidence_accepts_java_api_deprecated_binding(tmp_path: Path) -> None:
+    tools = _load_sync_tools()
+    root = tmp_path / "repo"
+    (root / "docs" / "reports" / "sync-todo").mkdir(parents=True)
+    authority_path = root / "docs" / "reports" / "pywin32_authority.json"
+    authority_path.write_text(
+        '{"catalog": {"IRPThing": {"oldThing": "method"}}, "java_api_deprecated": {"IRPThing": ["oldThing"]}}',
+        encoding="utf-8",
+    )
+    (root / "docs" / "reports" / "sync-todo" / "index.md").write_text(
+        """# Ledger
+
+## RhapsodyDeprecatedException stubs
+
+| Interface | Python member | COM member | Basis | Evidence | Approved |
+| --- | --- | --- | --- | --- | --- |
+| IRPThing | `old_thing` | `oldThing` | java-api-deprecated | Java API probe: Rhapsody deprecated API. | 2026-12-04 |
+""",
+        encoding="utf-8",
+    )
+    wrapper = '''
+class IRPThing:
+    def old_thing(self, name: str) -> None:
+        """Java API probe reports Rhapsody deprecated API.
+
+        Reference:
+            com.telelogic.rhapsody.core.IRPThing::oldThing(java.lang.String name)
+        """
+        raise RhapsodyDeprecatedException("old_thing is deprecated")
+'''
+    test_source = """import pytest
+
+def test_old_thing():
+    with pytest.raises(RhapsodyDeprecatedException):
+        wrapper.old_thing('model-name')
+"""
+    unit = root / "tests" / "unit" / "test_irp_thing.py"
+    integration = root / "tests" / "integration" / "test_irp_thing.py"
+    unit.parent.mkdir(parents=True)
+    integration.parent.mkdir(parents=True)
+    unit.write_text(test_source, encoding="utf-8")
+    integration.write_text(test_source, encoding="utf-8")
+
+    assert tools.verify_deprecated_evidence(root, "IRPThing", wrapper, unit, integration) == []
+
+    ledger = root / "docs" / "reports" / "sync-todo" / "index.md"
+    ledger.write_text(ledger.read_text(encoding="utf-8").replace("Java API probe: Rhapsody deprecated API.", "Java API probe returned Unspecified error."), encoding="utf-8")
+    issues = tools.verify_deprecated_evidence(root, "IRPThing", wrapper, unit, integration)
+    assert any("exact 'Rhapsody deprecated API'" in issue for issue in issues)
+
+
+def test_deprecated_stub_evidence_requires_integration_assertion(tmp_path: Path) -> None:
+    tools = _load_sync_tools()
+    root = tmp_path / "repo"
+    (root / "docs" / "reports" / "sync-todo").mkdir(parents=True)
+    (root / "docs" / "reports" / "pywin32_authority.json").write_text(
+        '{"catalog": {"IRPThing": {"oldThing": "method"}}, "java_api_deprecated": {"IRPThing": ["oldThing"]}}',
+        encoding="utf-8",
+    )
+    (root / "docs" / "reports" / "sync-todo" / "index.md").write_text(
+        """# Ledger
+
+## RhapsodyDeprecatedException stubs
+
+| Interface | Python member | COM member | Basis | Evidence | Approved |
+| --- | --- | --- | --- | --- | --- |
+| IRPThing | `old_thing` | `oldThing` | java-api-deprecated | Java API probe: Rhapsody deprecated API. | 2026-12-04 |
+""",
+        encoding="utf-8",
+    )
+    wrapper = '''
+class IRPThing:
+    def old_thing(self, name: str) -> None:
+        """Java API probe reports Rhapsody deprecated API.
+
+        Reference:
+            com.telelogic.rhapsody.core.IRPThing::oldThing(java.lang.String name)
+        """
+        raise RhapsodyDeprecatedException("old_thing is deprecated")
+'''
+    unit = root / "tests" / "unit" / "test_irp_thing.py"
+    integration = root / "tests" / "integration" / "test_irp_thing.py"
+    unit.parent.mkdir(parents=True)
+    integration.parent.mkdir(parents=True)
+    assertion = """import pytest
+def test_old_thing():
+    with pytest.raises(RhapsodyDeprecatedException):
+        wrapper.old_thing('model-name')
+"""
+    unit.write_text(assertion, encoding="utf-8")
+    integration.write_text("def test_old_thing():\n    assert True\n", encoding="utf-8")
+
+    issues = tools.verify_deprecated_evidence(root, "IRPThing", wrapper, unit, integration)
+
+    assert any("integration" in issue and "old_thing" in issue for issue in issues)
 
 
 def test_integration_check_flags_try_except_handlers() -> None:
@@ -1447,6 +1554,17 @@ def test_pywin32_exposed_members_require_direct_or_inherited_implementation() ->
     assert "`documented_intentionally_unsupported` is a legacy catalog field and must not be added or used to waive a pywin32-exposed member in a new sync." in skill_text
 
 
+def test_skill_documents_java_api_deprecated_stub_policy() -> None:
+    skill_text = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+
+    assert "RhapsodyDeprecatedException" in skill_text
+    assert "Rhapsody deprecated API" in skill_text
+    assert "java-api-deprecated" in skill_text
+    assert "java_api_deprecated" in skill_text
+    assert "pytest.raises(RhapsodyDeprecatedException)" in skill_text
+    assert "generic `Unspecified error`" in skill_text
+
+
 def test_getter_inventory_excludes_write_only_property_setters() -> None:
     tools = _load_sync_tools()
     wrapper_source = (
@@ -1478,17 +1596,18 @@ _JAVADOC_PACKAGE_PARTS = ("com", "telelogic", "rhapsody", "core")
 def _write_annotation_javadoc(tmp_path: Path, interface_name: str, pre_blocks: str) -> Path:
     java_dir = tmp_path / "docs" / "java_api" / Path(*_JAVADOC_PACKAGE_PARTS)
     java_dir.mkdir(parents=True, exist_ok=True)
-    java_doc = (
-        "<HTML><BODY>\n"
-        f'{pre_blocks}\n'
-        "</BODY></HTML>\n"
-    )
+    java_doc = f"<HTML><BODY>\n{pre_blocks}\n</BODY></HTML>\n"
     java_doc_path = java_dir / f"{interface_name}.html"
     java_doc_path.write_text(java_doc, encoding="utf-8")
     return java_doc_path
 
 
-def _write_annotation_catalog(tmp_path: Path, interface_name: str, members: dict, signatures: dict) -> None:
+def _write_annotation_catalog(
+    tmp_path: Path,
+    interface_name: str,
+    members: dict[str, str],
+    signatures: dict[str, dict[str, object]],
+) -> None:
     reports = tmp_path / "docs" / "reports"
     reports.mkdir(parents=True, exist_ok=True)
     catalog = {"catalog": {interface_name: members}, "signatures": {interface_name: signatures}}
@@ -1519,8 +1638,7 @@ def test_annotation_check_flags_missing_parameter_annotation(tmp_path: Path) -> 
     _write_annotation_javadoc(
         tmp_path,
         "IRPType",
-        '<A NAME="addExample(java.lang.String)"><!-- --></A><H3>\naddExample</H3>\n'
-        "<PRE>\nvoid <B>addExample</B>(java.lang.String&nbsp;name)</PRE>\n",
+        '<A NAME="addExample(java.lang.String)"><!-- --></A><H3>\naddExample</H3>\n<PRE>\nvoid <B>addExample</B>(java.lang.String&nbsp;name)</PRE>\n',
     )
     _write_annotation_catalog(tmp_path, "IRPType", {"addExample": "method"}, {})
     wrapper = """
@@ -1587,8 +1705,7 @@ def test_annotation_check_flags_parameter_count_mismatch(tmp_path: Path) -> None
     _write_annotation_javadoc(
         tmp_path,
         "IRPType",
-        '<A NAME="addExample(java.lang.String)"><!-- --></A><H3>\naddExample</H3>\n'
-        "<PRE>\nvoid <B>addExample</B>(java.lang.String&nbsp;name)</PRE>\n",
+        '<A NAME="addExample(java.lang.String)"><!-- --></A><H3>\naddExample</H3>\n<PRE>\nvoid <B>addExample</B>(java.lang.String&nbsp;name)</PRE>\n',
     )
     _write_annotation_catalog(tmp_path, "IRPType", {}, {})
     wrapper = '''
@@ -1636,8 +1753,7 @@ def test_annotation_check_flags_stub_with_wrong_signature(tmp_path: Path) -> Non
     _write_annotation_javadoc(
         tmp_path,
         "IRPType",
-        '<A NAME="addThingWithMode(int)"><!-- --></A><H3>\naddThingWithMode</H3>\n'
-        "<PRE>\nvoid <B>addThingWithMode</B>(int&nbsp;mode)</PRE>\n",
+        '<A NAME="addThingWithMode(int)"><!-- --></A><H3>\naddThingWithMode</H3>\n<PRE>\nvoid <B>addThingWithMode</B>(int&nbsp;mode)</PRE>\n',
     )
     _write_annotation_catalog(tmp_path, "IRPType", {}, {})
     wrapper = '''
@@ -1664,9 +1780,9 @@ def test_annotation_check_accepts_conforming_wrapper(tmp_path: Path) -> None:
         '<A NAME="addExample(java.lang.String)"><!-- --></A><H3>\naddExample</H3>\n'
         "<PRE>\nvoid <B>addExample</B>(java.lang.String&nbsp;name)</PRE>\n"
         '<A NAME="getThings()"><!-- --></A><H3>\ngetThings</H3>\n'
-        "<PRE>\n<A HREF=\"../../../../com/telelogic/rhapsody/core/IRPCollection.html\" title=\"interface in com.telelogic.rhapsody.core\">IRPCollection</A> <B>getThings</B>()</PRE>\n"
+        '<PRE>\n<A HREF="../../../../com/telelogic/rhapsody/core/IRPCollection.html" title="interface in com.telelogic.rhapsody.core">IRPCollection</A> <B>getThings</B>()</PRE>\n'
         '<A NAME="findThing(java.lang.String)"><!-- --></A><H3>\nfindThing</H3>\n'
-        "<PRE>\n<A HREF=\"../../../../com/telelogic/rhapsody/core/IRPThing.html\" title=\"interface in com.telelogic.rhapsody.core\">IRPThing</A> <B>findThing</B>(java.lang.String&nbsp;name)</PRE>\n"
+        '<PRE>\n<A HREF="../../../../com/telelogic/rhapsody/core/IRPThing.html" title="interface in com.telelogic.rhapsody.core">IRPThing</A> <B>findThing</B>(java.lang.String&nbsp;name)</PRE>\n'
         '<A NAME="isReady()"><!-- --></A><H3>\nisReady</H3>\n<PRE>\nboolean <B>isReady</B>()</PRE>\n'
         '<A NAME="setWeight(int)"><!-- --></A><H3>\nsetWeight</H3>\n<PRE>\nvoid <B>setWeight</B>(int&nbsp;weight)</PRE>\n',
     )
@@ -1799,6 +1915,28 @@ class IRPType:
     assert tools.verify_wrapper_annotations(tmp_path, "IRPType", wrapper) == []
 
 
+def test_annotation_check_accepts_lambda_wrapped_param_conversion(tmp_path: Path) -> None:
+    """A bool->int conversion inside call_com(lambda: ...) defines the Python-facing param type."""
+    tools = _load_sync_tools()
+    _write_annotation_javadoc(
+        tmp_path,
+        "IRPUnit",
+        '<A NAME="setReadOnly(int)"><!-- --></A><H3>\nsetReadOnly</H3>\n<PRE>\nvoid <B>setReadOnly</B>(int readOnly)</PRE>\n',
+    )
+    _write_annotation_catalog(
+        tmp_path,
+        "IRPUnit",
+        {"setReadOnly": "method"},
+        {"setReadOnly": {"codes": [3], "count": 1, "names": ["pVal"], "types": ["int"]}},
+    )
+    wrapper = """
+class IRPUnit:
+    def set_read_only(self, read_only: bool) -> None:
+        self.call_com(lambda: self._com.setReadOnly(1 if read_only else 0))
+"""
+    assert tools.verify_wrapper_annotations(tmp_path, "IRPUnit", wrapper) == []
+
+
 def test_annotation_check_flags_annotation_lying_about_body_conversion(tmp_path: Path) -> None:
     """A conversion body whose annotation does not match the converted type is still flagged."""
     tools = _load_sync_tools()
@@ -1812,28 +1950,6 @@ class IRPType:
 """
     issues = tools.verify_wrapper_annotations(tmp_path, "IRPType", wrapper)
     assert any("is_ready" in issue and "RETURN_TYPE_MISMATCH" in issue for issue in issues)
-
-
-def test_annotation_check_accepts_conversion_inside_call_com_lambda(tmp_path: Path) -> None:
-    """A boundary conversion passed inside the ``call_com`` lambda defines what callers pass."""
-    tools = _load_sync_tools()
-    _write_annotation_javadoc(
-        tmp_path,
-        "IRPType",
-        '<A NAME="setReadOnly(int)"><!-- --></A><H3>setReadOnly</H3><PRE>\nvoid <B>setReadOnly</B>(int&nbsp;pVal)</PRE>\n',
-    )
-    _write_annotation_catalog(
-        tmp_path,
-        "IRPType",
-        {"setReadOnly": "method"},
-        {"setReadOnly": {"codes": [3], "count": 1, "names": ["pVal"], "types": ["int"]}},
-    )
-    wrapper = """
-class IRPType:
-    def set_read_only(self, read_only: bool) -> None:
-        self.call_com(lambda: self._com.setReadOnly(1 if read_only else 0))
-"""
-    assert tools.verify_wrapper_annotations(tmp_path, "IRPType", wrapper) == []
 
 
 def test_annotation_check_flags_annotation_lying_about_lambda_conversion(tmp_path: Path) -> None:
@@ -1866,15 +1982,14 @@ def test_annotation_check_accepts_covariant_application_return(tmp_path: Path) -
         tmp_path,
         "IRPType",
         '<A NAME="getApplication()"><!-- --></A><H3>\ngetApplication</H3>\n'
-        "<PRE>\n<A HREF=\"../../../../com/telelogic/rhapsody/core/IRPApplication.html\" title=\"interface in com.telelogic.rhapsody.core\">IRPApplication</A> <B>getApplication</B>()</PRE>\n",
+        '<PRE>\n<A HREF="../../../../com/telelogic/rhapsody/core/IRPApplication.html" title="interface in com.telelogic.rhapsody.core">IRPApplication</A> <B>getApplication</B>()</PRE>\n',
     )
     _write_annotation_catalog(tmp_path, "IRPType", {"getApplication": "method"}, {})
     root = tmp_path
     app_dir = root / "src" / "rhapsody_cli"
     app_dir.mkdir(parents=True, exist_ok=True)
     (app_dir / "application.py").write_text(
-        "from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_application import IRPApplication\n\n\n"
-        "class RhapsodyApplication(IRPApplication):\n    pass\n",
+        "from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_application import IRPApplication\n\n\nclass RhapsodyApplication(IRPApplication):\n    pass\n",
         encoding="utf-8",
     )
     (app_dir / "models").mkdir(exist_ok=True)
@@ -1898,9 +2013,11 @@ def test_annotation_check_com_type_overrides_javadoc_object_param(tmp_path: Path
     _write_annotation_javadoc(
         tmp_path,
         "IRPType",
-        '<A NAME="setActiveConfiguration(com.telelogic.rhapsody.core.IRPConfiguration)"><!-- --></A><H3>\nsetActiveConfiguration</H3>\n'
-        "<PRE>\nvoid <B>setActiveConfiguration</B>(<A HREF=\"../../../../com/telelogic/rhapsody/core/IRPConfiguration.html\" "
-        "title=\"interface in com.telelogic.rhapsody.core\">IRPConfiguration</A>&nbsp;configuration)</PRE>\n",
+        '<A NAME="setActiveConfiguration(com.telelogic.rhapsody.core.IRPConfiguration)"><!-- --></A>'
+        "<H3>\nsetActiveConfiguration</H3>\n"
+        "<PRE>\nvoid <B>setActiveConfiguration</B>("
+        '<A HREF="../../../../com/telelogic/rhapsody/core/IRPConfiguration.html" '
+        'title="interface in com.telelogic.rhapsody.core">IRPConfiguration</A>&nbsp;configuration)</PRE>\n',
     )
     _write_annotation_catalog(
         tmp_path,
@@ -1922,8 +2039,7 @@ def test_annotation_check_honors_waiver_ledger(tmp_path: Path) -> None:
     _write_annotation_javadoc(
         tmp_path,
         "IRPType",
-        '<A NAME="createNewProject(java.lang.String)"><!-- --></A><H3>\ncreateNewProject</H3>\n'
-        "<PRE>\nvoid <B>createNewProject</B>(java.lang.String&nbsp;projectLocation)</PRE>\n",
+        '<A NAME="createNewProject(java.lang.String)"><!-- --></A><H3>\ncreateNewProject</H3>\n<PRE>\nvoid <B>createNewProject</B>(java.lang.String&nbsp;projectLocation)</PRE>\n',
     )
     _write_annotation_catalog(tmp_path, "IRPType", {"createNewProject": "method"}, {})
     todo_dir = tmp_path / "docs" / "reports" / "sync-todo"
@@ -1956,11 +2072,7 @@ def test_annotation_check_waiver_does_not_suppress_other_members(tmp_path: Path)
     todo_dir = tmp_path / "docs" / "reports" / "sync-todo"
     todo_dir.mkdir(parents=True)
     (todo_dir / "annotation-waivers.md").write_text(
-        "# Annotation waivers\n\n"
-        "## IRPType\n\n"
-        "| Member | Code | Evidence |\n"
-        "| --- | --- | --- |\n"
-        "| other_member | RETURN_TYPE_MISMATCH | Unrelated waiver. |\n",
+        "# Annotation waivers\n\n## IRPType\n\n| Member | Code | Evidence |\n| --- | --- | --- |\n| other_member | RETURN_TYPE_MISMATCH | Unrelated waiver. |\n",
         encoding="utf-8",
     )
     wrapper = """

@@ -2,7 +2,7 @@
 
 Scope: only methods that IRPAttribute owns (the 12 is_*/multiplicity/visibility
 getters and setters declared on IRPAttribute). Parent-class behaviour
-(IRPVariable::set_declaration / get_type / set_default_value, IRPClassifier::
+(IRPVariable::set_declaration / type / default_value, IRPClassifier::
 add_attribute) is exercised in its own integration tests; here
 ``add_attribute`` is used purely to obtain an IRPAttribute instance.
 """

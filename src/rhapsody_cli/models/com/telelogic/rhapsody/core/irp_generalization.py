@@ -11,6 +11,10 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 class IRPGeneralization(IRPModelElement):
     """Wraps ``IRPGeneralization``: a generalization (inheritance) relationship."""
 
+    # addNewAggr returns a generic IRPModelElement dispatch; cast so the
+    # type-specific COM properties below are actually available.
+    _PYWIN_INTERFACE = "IRPGeneralization"
+
     # IRPGeneralization member parity checklist (COM property-shaped):
     # [x] base_class        [x] impl (property)  [x] docstring  [x] unit test  [x] integration test
     # [x] derived_class     [x] impl (property)  [x] docstring  [x] unit test  [x] integration test

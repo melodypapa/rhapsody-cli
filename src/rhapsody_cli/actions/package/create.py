@@ -133,7 +133,8 @@ class PackageCreateAction(AbstractPackageAction):
         else:
             full_path = f"{parent_path}/{name}"
 
-        self.logger.info("Created package: %s", full_path)
+        if self.output_format == "table":
+            self.logger.info("Created package: %s", full_path)
         return name
 
     def _check_package_not_exists(self, container: IRPModelElement, name: str, is_root: bool) -> None:
@@ -173,13 +174,13 @@ class PackageCreateAction(AbstractPackageAction):
             self.logger.debug("Could not enumerate existing packages to check for duplicates: %s", e)
 
     def _report_results(self, created: List[str], errors: List[str], total: int) -> None:
-        """Log summary of creation results."""
+        """Report creation results in the active output format."""
         if errors and not created:
             raise CliExecutionError(f"Created 0/{total} packages; all failed")
-        if created:
-            self.logger.info("Successfully created %d package%s", len(created), "s" if len(created) != 1 else "")
+        message = f"Created {len(created)}/{total} packages"
         if errors:
-            self.logger.info("Created %d/%d packages with %d error(s)", len(created), total, len(errors))
+            message += f" with {len(errors)} error(s)"
+        self.emit_result(message, {"created": created, "errors": errors, "total": total})
 
     def _load_json_data(self, attributes_input: str) -> Dict[str, object]:
         """Load JSON data via the shared helper (see actions.support)."""

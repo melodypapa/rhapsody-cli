@@ -102,3 +102,4 @@ class IRPTrigger(IRPModelElement):
 
 
 IRPModelElement.register_wrapper("Trigger", IRPTrigger)
+IRPModelElement.register_wrapper("InterfaceItemTrigger", IRPTrigger)

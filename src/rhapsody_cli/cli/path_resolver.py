@@ -10,7 +10,8 @@ class PathResolverError(Exception):
 class _Navigable(Protocol):
     """Structural type for anything PathResolver can navigate: needs a name and children."""
 
-    name: str
+    @property
+    def name(self) -> str: ...
 
     def get_nested_elements(self) -> object: ...  # pragma: no cover - structural protocol
 

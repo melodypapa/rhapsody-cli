@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state_vertex import IRPStateVertex
@@ -140,19 +141,21 @@ class IRPState(IRPStateVertex):
     def create_nested_statechart(self) -> IRPStatechart:
         """Creates a nested statechart for the state.
 
-        Deprecated in the Java API; retained because the registered pywin32
-        interface exposes ``createNestedStatechart``. Use
-        ``create_sub_statechart`` for new models.
+        Deprecated in the Java API; the wrapper raises before COM dispatch.
+        ``create_sub_statechart`` is likewise unavailable (no pywin32 binding),
+        so construct nested statecharts through the model API instead.
 
         Returns:
-            The statechart that was created.
+            The statechart that would have been created.
 
         Reference:
             com.telelogic.rhapsody.core.IRPState::createNestedStatechart()
-        """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
 
-        return cast(IRPStatechart, self.wrap(self.call_com(lambda: self._com.createNestedStatechart())))
+        Raises:
+            RhapsodyDeprecatedException: Always. The member is deprecated in the Java API.
+        """
+
+        raise RhapsodyDeprecatedException("createNestedStatechart is deprecated; use createSubStatechart() instead.")
 
     def create_sub_statechart(self) -> IRPStatechart:
         """Creates a sub-statechart for the state.

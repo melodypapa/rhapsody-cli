@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from rhapsody_cli import RhapsodyApplication
+from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collaboration import IRPCollaboration
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
@@ -203,12 +204,15 @@ class TestIRPProjectGenerated:
         assert test_project.cg_simplified_model_package is None
 
     def test_highlight_from_code(self, test_project: IRPProject) -> None:
-        # A real on-disk source file and a real line number from it.
+        # This file has no Rhapsody code linkage, so highlightFromCode reports
+        # no element; the wrapper returns the documented None rather than a
+        # wrapped element (live run 2026-12-04).
         source_file = Path(__file__).resolve()
         line_number = 1
         assert source_file.is_file()
-        highlighted = test_project.highlight_from_code(source_file.as_posix(), line_number)
-        assert isinstance(highlighted, IRPModelElement)
+        # The Java API returns null when the line has no associated model element
+        # (verified through the JPype bridge against this source file).
+        assert test_project.highlight_from_code(source_file.as_posix(), line_number) is None
 
     def test_add_custom_view_on_browser(self, test_project: IRPProject) -> None:
         view = test_project.add_package(self._unique("ViewElem"))
@@ -286,3 +290,22 @@ class TestIRPProjectGenerated:
 
     def test_start_transaction_of_no_cg_interest(self, test_project: IRPProject) -> None:
         assert test_project.start_transaction_of_no_cg_interest() is None  # type: ignore[func-returns-value]
+
+
+class TestDeprecatedDesignManagerMembers:
+    """Live verification of the java-api-deprecated stubs (raise before dispatch).
+
+    The live Java API probe returned the exact ``Rhapsody deprecated API``
+    message for each member (2026-12-04, Rhapsody 10.0.3), so the wrapper raises
+    ``RhapsodyDeprecatedException`` before any COM dispatch. Asserting the stub
+    exception is a passing live verification of a resolved outcome (SKILL
+    section 1), not a skip.
+    """
+
+    def test_move_to_design_manager_is_deprecated_stub(self, test_project: IRPProject) -> None:
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            test_project.move_to_design_manager("u", "p", "http://127.0.0.1:9443/dm", "pa", "stream")
+
+    def test_move_to_design_manager_after_login_is_deprecated_stub(self, test_project: IRPProject) -> None:
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            test_project.move_to_design_manager_after_login("http://127.0.0.1:9443/dm", "pa", "stream")

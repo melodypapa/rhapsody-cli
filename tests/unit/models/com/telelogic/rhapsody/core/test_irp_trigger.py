@@ -19,6 +19,14 @@ class TestIRPTrigger:
         wrapped = IRPModelElement.wrap(fake)
         assert isinstance(wrapped, IRPTrigger)
 
+    def test_interface_item_trigger_meta_class_is_registered(self) -> None:
+        fake = make_fake_element("InterfaceItemTrigger", properties={"name": "Trg1", "body": "touchdown"})
+
+        wrapped = IRPModelElement.wrap(fake)
+
+        assert isinstance(wrapped, IRPTrigger)
+        assert wrapped.body == "touchdown"
+
     def test_body_reads_property(self) -> None:
         fake = make_fake_element("Trigger", properties={"body": "evt"})
         trigger = IRPTrigger(fake)

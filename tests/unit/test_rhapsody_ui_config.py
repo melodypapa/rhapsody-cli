@@ -20,5 +20,5 @@ def test_ui_is_hidden_by_default() -> None:
 
 
 def test_ui_is_visible_only_when_opted_in() -> None:
-    """The visible-UI flag is the single way to restore the old behavior."""
+    """The visible-UI flag is the single way to restore the GUI."""
     assert ui_is_hidden(_FakeConfig(visible=True)) is False

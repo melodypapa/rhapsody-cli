@@ -34,9 +34,14 @@ class TestCLIParsing:
         assert "Unknown command" in result.stderr or "invalid choice" in result.stderr.lower() or "Error" in result.stderr
 
     def test_cli_verbose_flag_accepted(self) -> None:
-        """Test that the global verbose flag is accepted before the command."""
+        """Test that the global verbose flag is accepted before the command (legacy form)."""
         result = _run_cli("-v", "class", "list", "--path", "DummyPkg")
         # May fail with Rhapsody error, but should not have unrecognized arguments
+        assert "unrecognized arguments" not in result.stderr.lower()
+
+    def test_cli_verbose_flag_accepted_after_command(self) -> None:
+        """Test that the global verbose flag is accepted in the preferred trailing form."""
+        result = _run_cli("class", "list", "--path", "DummyPkg", "-v")
         assert "unrecognized arguments" not in result.stderr.lower()
 
     def test_class_create_missing_path(self) -> None:

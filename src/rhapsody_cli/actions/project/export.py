@@ -20,8 +20,9 @@ class ProjectExportAction(RhapsodyContextAction):
         super().__init__(command_id="export")
 
     def init_arguments(self, sub_parser: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-        parser = sub_parser.add_parser(self.command_id, help="Export the active project to a YAML file")
-        parser.add_argument("--file", required=True, help="Output YAML file path (use '-' for stdout)")
+        parser = sub_parser.add_parser(self.command_id, help="Export the active project to a YAML/JSON file")
+        parser.add_argument("--file", required=True, help="Output YAML/JSON file path (use '-' for stdout; format inferred from the extension)")
+        parser.add_argument("--file-format", choices=["yaml", "json"], help="Exchange file format (default: inferred from --file extension)")
         parser.add_argument("--force", action="store_true", help="Overwrite an existing file")
 
     def execute(self, args: argparse.Namespace) -> None:
@@ -38,13 +39,19 @@ class ProjectExportAction(RhapsodyContextAction):
             app = self._connect_app()
             exporter = RhapsodyExporter(app=app)
             data = exporter.export(project)
+            document_format = getattr(args, "file_format", None)
+            if document_format not in ("yaml", "json"):
+                document_format = None
             yaml_io = RhapsodyYaml()
             if args.file == "-":
-                sys.stdout.write(yaml_io.dumps(data))
+                sys.stdout.write(yaml_io.dumps(data) if document_format is None else yaml_io.dumps(data, document_format))
                 self.logger.info("Exported project to stdout")
                 return
-            yaml_io.write(args.file, data)
-            self.logger.info("Exported project to %s", args.file)
+            if document_format is None:
+                yaml_io.write(args.file, data)
+            else:
+                yaml_io.write(args.file, data, document_format)
+            self.emit_result(f"Exported project to {args.file}", {"file": args.file})
         except RhapsodyConnectionError as e:
             self._handle_connection_error(e, "export project")
         except CliExecutionError:

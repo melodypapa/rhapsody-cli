@@ -1,8 +1,8 @@
 """Integration coverage for IRPInstanceSpecification.
 
 The two NotImplementedError stubs are asserted without COM dispatch. The
-populated cases use a real InstanceSpecification created through the Java API
-(no pywin32 factory exists), then wrap it through pywin32's concrete interface.
+populated cases use a real InstanceSpecification created through COM, then
+wrap it through pywin32's concrete interface.
 """
 
 from unittest.mock import MagicMock
@@ -26,20 +26,20 @@ def test_is_root_instance_specification_stub() -> None:
 
 
 @pytest.mark.integration
-def test_classifier_returns_real_classifier(java_spec_and_slot: tuple[IRPInstanceSpecification, IRPInstanceSlot, IRPInstanceSpecification]) -> None:
-    spec, _slot, _value_spec = java_spec_and_slot
+def test_classifier_returns_real_classifier(spec_and_slot: tuple[IRPInstanceSpecification, IRPInstanceSlot, IRPInstanceSpecification]) -> None:
+    spec, _slot, _value_spec = spec_and_slot
     classifier = spec.classifier
     assert classifier is not None
     assert classifier.name == "SpecCls"
 
 
 @pytest.mark.integration
-def test_instance_slots_contains_real_slot(java_spec_and_slot: tuple[IRPInstanceSpecification, IRPInstanceSlot, IRPInstanceSpecification]) -> None:
-    spec, slot, _value_spec = java_spec_and_slot
+def test_instance_slots_contains_real_slot(spec_and_slot: tuple[IRPInstanceSpecification, IRPInstanceSlot, IRPInstanceSpecification]) -> None:
+    spec, slot, _value_spec = spec_and_slot
     assert slot in list(spec.instance_slots)
 
 
 @pytest.mark.integration
-def test_populate_slots_succeeds_on_real_specification(java_spec_and_slot: tuple[IRPInstanceSpecification, IRPInstanceSlot, IRPInstanceSpecification]) -> None:
-    spec, _slot, _value_spec = java_spec_and_slot
+def test_populate_slots_succeeds_on_real_specification(spec_and_slot: tuple[IRPInstanceSpecification, IRPInstanceSlot, IRPInstanceSpecification]) -> None:
+    spec, _slot, _value_spec = spec_and_slot
     spec.populate_slots()

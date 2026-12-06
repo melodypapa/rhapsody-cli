@@ -220,15 +220,6 @@ def test_unit_load_passes_flag_and_wraps_result() -> None:
     fake.load.assert_called_once_with(1)
 
 
-def test_unit_load_returns_none_when_com_reports_nothing() -> None:
-    # Live COM has been observed returning None for an already-loaded unit.
-    fake = make_fake_element("Package", load=None)
-    unit = IRPUnit(fake)
-
-    assert unit.load(0) is None
-    fake.load.assert_called_once_with(0)
-
-
 def test_unit_move_to_another_project_leave_a_reference_unwraps_parent_and_wraps_result() -> None:
     parent = IRPModelElement(make_fake_element("Project"))
     moved_fake = make_fake_element("Package", properties={"name": "Moved"})

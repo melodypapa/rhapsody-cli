@@ -58,9 +58,19 @@ class ComHelper:
     @classmethod
     def _wrap_if_element(cls, value: Any) -> Any:
         """Wrap ``value`` if it looks like a Rhapsody model element."""
-        if hasattr(value, "getMetaClass") or hasattr(value, "metaClass") or hasattr(value, "interfaceName"):
-            return cls.wrap(value)
-        return value
+        is_element = False
+        try:
+            is_element = hasattr(value, "getMetaClass") or hasattr(value, "metaClass")
+        except Exception:
+            # A COM dispatch may raise on a missing property instead of
+            # AttributeError; the interface-name probe below still applies.
+            pass
+        if not is_element:
+            try:
+                is_element = hasattr(value, "interfaceName")
+            except Exception:
+                pass
+        return cls.wrap(value) if is_element else value
 
     @classmethod
     def wrap(cls, com_obj: object) -> IRPModelElement | None:

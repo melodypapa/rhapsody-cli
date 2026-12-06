@@ -146,4 +146,4 @@ class PackageUpdateAction(AbstractPackageAction):
             package = self._resolve_and_validate_package(args.path)
         data = self._load_json_data(args)
         self._set_attributes(package, data)
-        self.logger.info("Successfully updated package: %s", package.name)
+        self.emit_result(f"Successfully updated package: {package.name}", {"updated": package.name})

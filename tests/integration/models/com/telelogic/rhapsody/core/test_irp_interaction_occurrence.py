@@ -42,7 +42,8 @@ class TestIRPInteractionOccurrenceIntegration:
 
             occurrence.reference_sequence_diagram = diagram
 
-            assert occurrence.reference_sequence_diagram is not None
-            assert occurrence.reference_sequence_diagram.name == diagram.name
+            reference_sequence_diagram = occurrence.reference_sequence_diagram
+            assert reference_sequence_diagram is not None
+            assert reference_sequence_diagram.name == diagram.name
         finally:
             pkg.delete_from_project()

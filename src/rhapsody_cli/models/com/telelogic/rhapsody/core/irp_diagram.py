@@ -319,7 +319,7 @@ class IRPDiagram(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPDiagram::openDiagramView()
         """
-        return IRPAXViewCtrl(self.call_com(lambda: self._com.openDiagramView()))
+        return IRPAXViewCtrl(self.call_com(lambda: self._com.OpenDiagramView()))
 
     def rearrange_ports(self, graph_nodes: IRPCollection) -> None:
         """Rearranges the ports on the specified graph nodes.

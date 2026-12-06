@@ -99,6 +99,15 @@ def test_variable_set_type_declaration_delegates_to_com() -> None:
 # =============================================================================
 
 
+def test_attribute_inherits_default_value_property() -> None:
+    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
+
+    fake = make_fake_element("Attribute", properties={"defaultValue": "true"})
+    attribute = IRPAttribute(fake)
+
+    assert attribute.default_value == "true"
+
+
 def test_attribute_get_is_constant_returns_int() -> None:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 

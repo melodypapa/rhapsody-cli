@@ -5176,7 +5176,9 @@
       "updateViewOnServer"
     ],
     "IRPModelElement": [
-      "getRmmUrl"
+      "getRmmUrl",
+      "getStereotype",
+      "setStereotype"
     ],
     "IRPOperation": [
       "updateContainedDiagramsOnServer"
@@ -5228,6 +5230,30 @@
     "IRPStatechart": [
       "overrideInheritance",
       "unoverrideInheritance"
+    ],
+    "IRPTransition": [
+      "overrideInheritance",
+      "unoverrideInheritance"
+    ]
+  },
+  "java_api_deprecated": {
+    "IRPApplication": [
+      "connectToImportedModel",
+      "createDomainFromProfile",
+      "getDMBoolProperty",
+      "setDMBoolProperty",
+      "getDMModelWorkspaceFolder",
+      "getDMProperty",
+      "dMRefreshRecursive",
+      "dMSyncAndRefresh",
+      "insertProjectFromDesignManager",
+      "newProjectOnDesignManager",
+      "openProjectFromDesignManager",
+      "openProjectFromDesignManagerAfterLogin"
+    ],
+    "IRPProject": [
+      "moveToDesignManager",
+      "moveToDesignManagerAfterLogin"
     ]
   },
   "signatures": {

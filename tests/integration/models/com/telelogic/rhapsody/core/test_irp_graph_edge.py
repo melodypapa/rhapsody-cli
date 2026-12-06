@@ -95,8 +95,10 @@ class TestIRPGraphEdgeIntegration:
     def test_embed_flow_uses_the_given_flow(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("EdgeFlowPkg"))
         try:
-            edge, _ = self._association_edge(pkg)
-            flow = pkg.add_flows(self._unique("EdgeFlow"))
+            edge, (source, _target) = self._association_edge(pkg)
+            flow = source.add_flows(self._unique("EdgeFlow"))
+            flow.end1 = source
+            flow.end2 = _target
 
             embedded = edge.embed_flow(flow)
 

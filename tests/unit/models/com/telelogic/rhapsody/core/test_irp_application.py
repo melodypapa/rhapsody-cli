@@ -8,14 +8,17 @@ connection lifecycle (connect/attach/launch/disconnect) is owned by the
 
 from __future__ import annotations
 
+from typing import cast
 from unittest.mock import MagicMock
 
 import pytest
 
+from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_application import IRPApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_progress_bar import IRPProgressBar
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from tests.unit.models.fakes import make_fake_collection, make_fake_element
 
@@ -579,8 +582,9 @@ def test_connect_to_archive() -> None:
 def test_connect_to_imported_model() -> None:
     fake = make_fake_element("Application")
     app = _app(fake)
-    app.connect_to_imported_model("value", "value", "value")
-    fake.connectToImportedModel.assert_called_once_with("value", "value", "value")
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.connect_to_imported_model("value", "value", "value")
+    fake.connectToImportedModel.assert_not_called()
 
 
 def test_connect_to_target() -> None:
@@ -603,8 +607,9 @@ def test_create_domain_from_profile() -> None:
     fake = make_fake_element("Application")
     arg_0 = make_fake_element("Element")
     app = _app(fake)
-    app.create_domain_from_profile(arg_0, "value")
-    fake.createDomainFromProfile.assert_called_once_with(arg_0._com, "value")
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.create_domain_from_profile(arg_0, "value")
+    fake.createDomainFromProfile.assert_not_called()
 
 
 def test_create_embedded_web_view_window() -> None:
@@ -625,59 +630,60 @@ def test_create_progress_bar() -> None:
 
 def test_get_dm_bool_property() -> None:
     fake = make_fake_element("Application")
-    fake.getDMBoolProperty.return_value = 7
     app = _app(fake)
-    result = app.get_dm_bool_property("value")
-    fake.getDMBoolProperty.assert_called_once_with("value")
-    assert isinstance(result, int)
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.get_dm_bool_property("value")
+    fake.getDMBoolProperty.assert_not_called()
 
 
 def test_set_dm_bool_property() -> None:
     fake = make_fake_element("Application")
     app = _app(fake)
-    app.set_dm_bool_property("value", 3)
-    fake.setDMBoolProperty.assert_called_once_with("value", 3)
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.set_dm_bool_property("value", 3)
+    fake.setDMBoolProperty.assert_not_called()
 
 
 def test_get_dm_model_workspace_folder() -> None:
     fake = make_fake_element("Application")
-    fake.getDMModelWorkspaceFolder.return_value = "result"
     app = _app(fake)
-    result = app.get_dm_model_workspace_folder()
-    fake.getDMModelWorkspaceFolder.assert_called_once_with()
-    assert isinstance(result, str)
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.get_dm_model_workspace_folder()
+    fake.getDMModelWorkspaceFolder.assert_not_called()
 
 
 def test_get_dm_property() -> None:
     fake = make_fake_element("Application")
-    fake.getDMProperty.return_value = "result"
     app = _app(fake)
-    result = app.get_dm_property("value")
-    fake.getDMProperty.assert_called_once_with("value")
-    assert isinstance(result, str)
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.get_dm_property("value")
+    fake.getDMProperty.assert_not_called()
 
 
 def test_set_dm_property() -> None:
     fake = make_fake_element("Application")
     app = _app(fake)
-    app.set_dm_property("value", "value")
-    fake.setDMProperty.assert_called_once_with("value", "value")
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.set_dm_property("value", "value")
+    fake.setDMProperty.assert_not_called()
 
 
 def test_d_m_refresh_recursive() -> None:
     fake = make_fake_element("Application")
     arg_0 = make_fake_element("Element")
     app = _app(fake)
-    app.d_m_refresh_recursive(arg_0)
-    fake.dMRefreshRecursive.assert_called_once_with(arg_0._com)
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.d_m_refresh_recursive(arg_0)
+    fake.dMRefreshRecursive.assert_not_called()
 
 
 def test_d_m_sync_and_refresh() -> None:
     fake = make_fake_element("Application")
     arg_0 = make_fake_element("Element")
     app = _app(fake)
-    app.d_m_sync_and_refresh(arg_0, 3, 3)
-    fake.dMSyncAndRefresh.assert_called_once_with(arg_0._com, 3, 3)
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.d_m_sync_and_refresh(arg_0, 3, 3)
+    fake.dMSyncAndRefresh.assert_not_called()
 
 
 def test_dbg_check_com_in() -> None:
@@ -975,11 +981,10 @@ def test_insert_project() -> None:
 
 def test_insert_project_from_design_manager() -> None:
     fake = make_fake_element("Application")
-    fake.insertProjectFromDesignManager.return_value = make_fake_element("Element")
     app = _app(fake)
-    result = app.insert_project_from_design_manager("value", "value", "value", "value", "value", "value")
-    fake.insertProjectFromDesignManager.assert_called_once_with("value", "value", "value", "value", "value", "value")
-    assert result is not None
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.insert_project_from_design_manager("value", "value", "value", "value", "value", "value")
+    fake.insertProjectFromDesignManager.assert_not_called()
 
 
 def test_get_interface_name() -> None:
@@ -1156,11 +1161,10 @@ def test_get_model_element_from_source() -> None:
 
 def test_new_project_on_design_manager() -> None:
     fake = make_fake_element("Application")
-    fake.newProjectOnDesignManager.return_value = make_fake_element("Element")
     app = _app(fake)
-    result = app.new_project_on_design_manager("value", "value", "value", "value", "value", "value")
-    fake.newProjectOnDesignManager.assert_called_once_with("value", "value", "value", "value", "value", "value")
-    assert result is not None
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.new_project_on_design_manager("value", "value", "value", "value", "value", "value")
+    fake.newProjectOnDesignManager.assert_not_called()
 
 
 def test_notify_file_changed() -> None:
@@ -1207,20 +1211,18 @@ def test_open_file_list() -> None:
 
 def test_open_project_from_design_manager() -> None:
     fake = make_fake_element("Application")
-    fake.openProjectFromDesignManager.return_value = make_fake_element("Element")
     app = _app(fake)
-    result = app.open_project_from_design_manager("value", "value", "value", "value", "value", "value")
-    fake.openProjectFromDesignManager.assert_called_once_with("value", "value", "value", "value", "value", "value")
-    assert result is not None
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.open_project_from_design_manager("value", "value", "value", "value", "value", "value")
+    fake.openProjectFromDesignManager.assert_not_called()
 
 
 def test_open_project_from_design_manager_after_login() -> None:
     fake = make_fake_element("Application")
-    fake.openProjectFromDesignManagerAfterLogin.return_value = make_fake_element("Element")
     app = _app(fake)
-    result = app.open_project_from_design_manager_after_login("value", "value", "value", "value")
-    fake.openProjectFromDesignManagerAfterLogin.assert_called_once_with("value", "value", "value", "value")
-    assert result is not None
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        app.open_project_from_design_manager_after_login("value", "value", "value", "value")
+    fake.openProjectFromDesignManagerAfterLogin.assert_not_called()
 
 
 def test_open_project_from_url() -> None:
@@ -1340,7 +1342,7 @@ def test_register_com_client() -> None:
 
 def test_remove_progress_bar() -> None:
     fake = make_fake_element("Application")
-    progress = IRPModelElement(make_fake_element("ProgressBar"))
+    progress = cast(IRPProgressBar, IRPModelElement(make_fake_element("ProgressBar")))
     app = _app(fake)
     with pytest.raises(NotImplementedError):
         app.remove_progress_bar(progress)
@@ -1680,3 +1682,116 @@ def test_get_plug_in_window() -> None:
 
     fake.GetPlugInWindow.assert_called_once_with(1, 2, 1)
     assert result is not None
+
+
+class TestDeprecatedDesignManagerMembers:
+    """JavaDoc-deprecated Design Manager members (feature removed in Rhapsody 8.4).
+
+    Disposition (java-api-deprecated stub ledger): the pywin32 catalog still
+    exposes these members, and the live Java API probe returned the exact
+    ``Rhapsody deprecated API`` message for each (2026-12-04, Rhapsody 10.0.3),
+    so the wrapper raises ``RhapsodyDeprecatedException`` before any COM
+    dispatch. Replacement:
+    Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
+    """
+
+    def test_connect_to_imported_model_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.connect_to_imported_model("url", "pa", "stream")
+        fake.connectToImportedModel.assert_not_called()
+
+    def test_create_domain_from_profile_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        profile = make_fake_element("Profile")
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.create_domain_from_profile(profile, "url")
+        fake.createDomainFromProfile.assert_not_called()
+
+    def test_get_dm_bool_property_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        fake.getDMBoolProperty.return_value = 1
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.get_dm_bool_property("key")
+        fake.getDMBoolProperty.assert_not_called()
+
+    def test_set_dm_bool_property_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.set_dm_bool_property("key", 1)
+        fake.setDMBoolProperty.assert_not_called()
+
+    def test_get_dm_model_workspace_folder_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        fake.getDMModelWorkspaceFolder.return_value = "folder"
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.get_dm_model_workspace_folder()
+        fake.getDMModelWorkspaceFolder.assert_not_called()
+
+    def test_get_dm_property_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        fake.getDMProperty.return_value = "value"
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.get_dm_property("key")
+        fake.getDMProperty.assert_not_called()
+
+    def test_set_dm_property_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.set_dm_property("key", "value")
+        fake.setDMProperty.assert_not_called()
+
+    def test_d_m_refresh_recursive_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        unit = make_fake_element("Unit")
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.d_m_refresh_recursive(unit)
+        fake.dMRefreshRecursive.assert_not_called()
+
+    def test_d_m_sync_and_refresh_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        project = make_fake_element("Project")
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.d_m_sync_and_refresh(project, 1, 0)
+        fake.dMSyncAndRefresh.assert_not_called()
+
+    def test_insert_project_from_design_manager_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        fake.insertProjectFromDesignManager.return_value = make_fake_element("Element")
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.insert_project_from_design_manager("u", "p", "url", "pa", "stream", "model")
+        fake.insertProjectFromDesignManager.assert_not_called()
+
+    def test_new_project_on_design_manager_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        fake.newProjectOnDesignManager.return_value = make_fake_element("Element")
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.new_project_on_design_manager("u", "p", "url", "pa", "stream", "model")
+        fake.newProjectOnDesignManager.assert_not_called()
+
+    def test_open_project_from_design_manager_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        fake.openProjectFromDesignManager.return_value = make_fake_element("Element")
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.open_project_from_design_manager("u", "p", "url", "pa", "stream", "model")
+        fake.openProjectFromDesignManager.assert_not_called()
+
+    def test_open_project_from_design_manager_after_login_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Application")
+        fake.openProjectFromDesignManagerAfterLogin.return_value = make_fake_element("Element")
+        app = _app(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            app.open_project_from_design_manager_after_login("url", "pa", "stream", "model")
+        fake.openProjectFromDesignManagerAfterLogin.assert_not_called()

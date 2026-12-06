@@ -43,7 +43,9 @@ class TestIRPEventReceptionIntegration:
     def test_get_event_returns_the_reception_event(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("ReceptionUnsetPkg"))
         try:
-            reception = self._reception(pkg)
+            classifier = pkg.add_class(self._unique("ReceptionClass"))
+            reception_name = self._unique("Reception")
+            reception = classifier.add_event_reception(reception_name)
 
             # Live contract (2026-11-30): a reception always carries an event,
             # auto-created and named after the reception itself.

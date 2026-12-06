@@ -66,4 +66,4 @@ class IRPExternalIDERegistry(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPExternalIDERegistry::sendIDETextMessage(java.lang.String message)
         """
-        self.call_com(lambda: self._com.sendIDETextMessage(message))
+        self.call_com(lambda: self._com.SendIDETextMessage(message))

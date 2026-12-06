@@ -4,13 +4,61 @@ UTS_XCH_00086: project export action writes YAML file
 UTS_XCH_00087: project import action reads YAML and imports into project
 """
 
+import argparse
+import json
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from rhapsody_cli.actions.project import ProjectExportAction, ProjectImportAction
+from rhapsody_cli.actions.project import ProjectExportAction, ProjectImportAction, ProjectListAction
 from rhapsody_cli.exceptions import CliExecutionError
+
+
+class TestProjectListFormat:
+    """--format json turns `project list` into a structured payload."""
+
+    def test_list_json_output(self, capsys: pytest.CaptureFixture) -> None:
+        action = ProjectListAction()
+        first = MagicMock()
+        first.name = "PkgA"
+        first.filename = "a.rpy"
+        second = MagicMock()
+        second.name = "PkgB"
+        second.filename = "b.rpy"
+        fake_app = MagicMock()
+        fake_app.projects = [first, second]
+
+        with patch.object(action, "_connect_app", return_value=fake_app):
+            action.execute(argparse.Namespace(format="json"))
+
+        payload = json.loads(capsys.readouterr().out)
+        assert payload == {"projects": [{"name": "PkgA", "filename": "a.rpy"}, {"name": "PkgB", "filename": "b.rpy"}]}
+
+    def test_list_json_output_when_empty(self, capsys: pytest.CaptureFixture) -> None:
+        action = ProjectListAction()
+        fake_app = MagicMock()
+        fake_app.projects = []
+
+        with patch.object(action, "_connect_app", return_value=fake_app):
+            action.execute(argparse.Namespace(format="json"))
+
+        payload = json.loads(capsys.readouterr().out)
+        assert payload == {"projects": []}
+
+    def test_list_default_stays_table(self, capsys: pytest.CaptureFixture) -> None:
+        action = ProjectListAction()
+        project = MagicMock()
+        project.name = "PkgA"
+        project.filename = "a.rpy"
+        fake_app = MagicMock()
+        fake_app.projects = [project]
+
+        with patch.object(action, "_connect_app", return_value=fake_app):
+            action.execute(argparse.Namespace())
+
+        out = capsys.readouterr().out
+        assert "PkgA" in out and "a.rpy" in out
 
 
 class TestProjectExportAction:

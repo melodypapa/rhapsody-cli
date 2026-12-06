@@ -48,6 +48,6 @@ class ClassDeleteAction(AbstractClassAction):
 
         try:
             cls.delete_from_project()
-            self.logger.info("Deleted class: %s", label)
+            self.emit_result(f"Deleted class: {label}", {"deleted": label})
         except Exception as e:
             self._handle_execution_error(e, f"Failed to delete class '{label}'")

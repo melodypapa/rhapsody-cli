@@ -24,7 +24,7 @@ class ProjectOpenAction(RhapsodyContextAction):
         try:
             app = self._connect_app()
             self._project = app.open_project(project_path)
-            self.logger.info("Opened project: %s", project_path)
+            self.emit_result(f"Opened project: {project_path}", {"opened": project_path})
         except RhapsodyConnectionError as e:
             self._handle_connection_error(e, "Failed to open project")
         except Exception as e:

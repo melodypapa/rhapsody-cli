@@ -131,4 +131,4 @@ class ClassUpdateAction(AbstractClassAction):
             cls = self._resolve_and_validate_class(args.path)
         data = self._load_json_data(args)
         self._set_attributes(cls, data)
-        self.logger.info("Successfully updated class: %s", cls.name)
+        self.emit_result(f"Successfully updated class: {cls.name}", {"updated": cls.name})

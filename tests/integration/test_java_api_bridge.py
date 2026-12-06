@@ -1,8 +1,11 @@
-"""Integration coverage for the optional Java API bridge.
+"""Opt-in integration coverage for the optional Java API bridge.
 
-These tests attach to the Rhapsody instance already owned by the integration
-fixtures; they never launch a second instance. Java-side exception messages are
-captured for comparison with the pywin32 COM messages.
+Starting a JVM inside the pytest process lets Rhapsody's JNI layer call COM
+from native JVM threads that were never COM-initialized, which produces
+``Windows fatal exception: code 0x800401f0``. The default suite therefore
+skips these self-tests; pass ``--java-api-tests`` to run them deliberately in
+a fresh process. Java-side exception messages are captured for comparison with
+the pywin32 COM messages.
 """
 
 import uuid

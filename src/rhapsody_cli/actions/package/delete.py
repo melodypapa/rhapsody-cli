@@ -37,6 +37,6 @@ class PackageDeleteAction(AbstractPackageAction):
         try:
             self.logger.info("Deleting package '%s'...", args.path)
             package.delete_from_project()
-            self.logger.info("Successfully deleted package '%s'", args.path)
+            self.emit_result(f"Successfully deleted package '{args.path}'", {"deleted": args.path})
         except Exception as e:
             self._handle_execution_error(e, f"Failed to delete package '{args.path}'")

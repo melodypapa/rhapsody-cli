@@ -24,7 +24,8 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
         """Register the 'export' subcommand and its arguments."""
         parser = sub_parser.add_parser(self.command_id, help="Export a package to a YAML file")
         self.add_path_argument(parser, required=False, help_text="Path to package (defaults to root)")
-        parser.add_argument("--file", required=True, help="Output YAML file path (use '-' for stdout)")
+        parser.add_argument("--file", required=True, help="Output YAML/JSON file path (use '-' for stdout; format inferred from the extension)")
+        parser.add_argument("--file-format", choices=["yaml", "json"], help="Exchange file format (default: inferred from --file extension)")
         parser.add_argument("--force", action="store_true", help="Overwrite an existing file")
 
     def execute(self, args: argparse.Namespace) -> None:
@@ -45,13 +46,19 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
             package = self._get_active_root() if not args.path else self._resolve_and_validate_package(args.path)
             exporter = RhapsodyExporter(app=app)
             data = exporter.export(package)
+            document_format = getattr(args, "file_format", None)
+            if document_format not in ("yaml", "json"):
+                document_format = None
             yaml_io = RhapsodyYaml()
             if to_stdout:
-                # Stdout carries the YAML document only; the summary would corrupt it.
-                sys.stdout.write(yaml_io.dumps(data))
+                # Stdout carries the exchange document only; the summary would corrupt it.
+                sys.stdout.write(yaml_io.dumps(data) if document_format is None else yaml_io.dumps(data, document_format))
                 self.logger.info("Exported package to stdout")
                 return
-            yaml_io.write(args.file, data)
+            if document_format is None:
+                yaml_io.write(args.file, data)
+            else:
+                yaml_io.write(args.file, data, document_format)
             stats = exporter.exchange_stats
             payload = {
                 "file": args.file,

@@ -2,6 +2,8 @@
 
 from typing import TYPE_CHECKING, cast
 
+import pytest
+
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
@@ -142,11 +144,11 @@ class TestIRPTransition:
         assert isinstance(transition.its_compound_source(), IRPCollection)
         fake.itsCompoundSource.assert_called_once_with()
 
-    def test_override_inheritance_calls_com_method(self) -> None:
+    def test_override_inheritance_is_java_api_not_implemented_stub(self) -> None:
         fake = make_fake_element("Transition")
-        transition = IRPTransition(fake)
-        transition.override_inheritance()
-        fake.overrideInheritance.assert_called_once_with()
+        with pytest.raises(NotImplementedError, match="overrideInheritance: Java API reports 'Not implemented'"):
+            IRPTransition(fake).override_inheritance()
+        fake.overrideInheritance.assert_not_called()
 
     def test_reset_label_inheritance_wraps_result(self) -> None:
         fake = make_fake_element("Transition", properties={"name": "T1"})
@@ -189,8 +191,8 @@ class TestIRPTransition:
         assert result.name == "Trg1"
         fake.setItsTrigger.assert_called_once_with("evt")
 
-    def test_unoverride_inheritance_calls_com_method(self) -> None:
+    def test_unoverride_inheritance_is_java_api_not_implemented_stub(self) -> None:
         fake = make_fake_element("Transition")
-        transition = IRPTransition(fake)
-        transition.unoverride_inheritance()
-        fake.unoverrideInheritance.assert_called_once_with()
+        with pytest.raises(NotImplementedError, match="unoverrideInheritance: Java API reports 'Not implemented'"):
+            IRPTransition(fake).unoverride_inheritance()
+        fake.unoverrideInheritance.assert_not_called()

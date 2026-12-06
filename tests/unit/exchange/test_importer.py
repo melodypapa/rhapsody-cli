@@ -43,6 +43,17 @@ if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
 
+class _UnsupportedFieldElement:
+    """Fake element whose COM surface rejects specific field assignments."""
+
+    name = "limited"
+
+    def __setattr__(self, key: str, value: object) -> None:
+        if key in {"derived_class", "base_class", "visibility", "is_virtual", "multiplicity", "is_static"}:
+            raise AttributeError(f"object has no attribute '{key}'")
+        object.__setattr__(self, key, value)
+
+
 def _make_importer(project: Optional[IRPModelElement] = None) -> RhapsodyImporter:
     """Build a RhapsodyImporter with mocked app and project (skips connect)."""
     importer = RhapsodyImporter.__new__(RhapsodyImporter)
@@ -305,6 +316,15 @@ class TestApplyAttributeExtras:
         assert attr.multiplicity == "1"
         assert attr.is_static is True
 
+    def test_unsupported_visibility_is_skipped(self) -> None:
+        """A COM build without Attribute.visibility must not abort the import."""
+        importer = _make_importer()
+        attr = _UnsupportedFieldElement()
+
+        importer._apply_attribute_extras(cast(IRPModelElement, attr), {"visibility": "public"})
+
+        assert not hasattr(attr, "visibility")
+
 
 class TestApplyTypeExtras:
     """UTS_XCH_00055: _apply_type_extras creates enumeration literals."""
@@ -405,6 +425,16 @@ class TestApplyGeneralizationExtras:
         assert generalization.base_class is base
         assert generalization.visibility == "public"
         assert generalization.is_virtual is True
+
+    def test_unsupported_fields_are_skipped(self) -> None:
+        """A COM build without these members must not abort the import."""
+        importer = _make_importer()
+        generalization = _UnsupportedFieldElement()
+
+        importer._apply_generalization_extras(cast(IRPModelElement, generalization), {"visibility": "public", "is_virtual": True}, MagicMock())
+
+        assert not hasattr(generalization, "derived_class")
+        assert not hasattr(generalization, "visibility")
 
 
 class TestApplyRelationExtras:
@@ -815,3 +845,16 @@ class TestNewMetaclasses:
 
         assert requirement.requirement_id == "REQ-7"
         assert requirement.body == "text"
+
+
+def test_specific_wrappers_cast_generic_com_dispatches() -> None:
+    """Elements created via addNewAggr arrive as generic COM dispatches."""
+    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
+    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
+    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
+    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
+
+    assert IRPGeneralization._PYWIN_INTERFACE == "IRPGeneralization"
+    assert IRPAttribute._PYWIN_INTERFACE == "IRPAttribute"
+    assert IRPEventReception._PYWIN_INTERFACE == "IRPEventReception"
+    assert IRPEvent._PYWIN_INTERFACE == "IRPEvent"

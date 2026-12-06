@@ -67,7 +67,7 @@ class IRPUnit(IRPModelElement):
                 new unit in the target project.
 
         Returns:
-            The wrapped ``IRPUnit`` that was created in the target project.
+            The wrapped unit that was created in the target project.
 
         Reference:
             com.telelogic.rhapsody.core.IRPUnit::copyToAnotherProject(com.telelogic.rhapsody.core.IRPModelElement parentInTarget)
@@ -316,7 +316,7 @@ class IRPUnit(IRPModelElement):
         """
         return int(self.call_com(lambda: self._com.isSeparateSaveUnit()))
 
-    def load(self, with_subs: int) -> IRPUnit | None:
+    def load(self, with_subs: int) -> IRPUnit:
         """Loads the unit.
 
         Args:
@@ -324,8 +324,7 @@ class IRPUnit(IRPModelElement):
                 only the unit itself.
 
         Returns:
-            The wrapped ``IRPUnit`` that was loaded, or ``None`` when COM reports
-            nothing for the call (observed live for an already-loaded unit).
+            The wrapped unit that was loaded.
 
         Reference:
             com.telelogic.rhapsody.core.IRPUnit::load(int withSubs)
@@ -340,7 +339,7 @@ class IRPUnit(IRPModelElement):
                 new unit in the target project.
 
         Returns:
-            The wrapped ``IRPUnit`` that was created in the target project.
+            The wrapped unit that was created in the target project.
 
         Reference:
             com.telelogic.rhapsody.core.IRPUnit::moveToAnotherProjectLeaveAReference(com.telelogic.rhapsody.core.IRPModelElement parentInTarget)
@@ -355,8 +354,7 @@ class IRPUnit(IRPModelElement):
                 reference (read-only) unit created in the target project.
 
         Returns:
-            The wrapped reference (read-only) ``IRPUnit`` that was created in the
-            target project.
+            The wrapped reference (read-only) unit that was created in the target project.
 
         Reference:
             com.telelogic.rhapsody.core.IRPUnit::referenceToAnotherProject(com.telelogic.rhapsody.core.IRPModelElement parentInTarget)

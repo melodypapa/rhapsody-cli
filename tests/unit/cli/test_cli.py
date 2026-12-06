@@ -1,6 +1,7 @@
 """Tests for the registry-driven root CLI dispatcher (rhapsody_cli.cli.cli)."""
 
 import argparse
+from typing import List
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -34,6 +35,7 @@ def test_registry_covers_all_commands() -> None:
         "requirement",
         "history",
         "diagram",
+        "demo",
     }
 
 
@@ -131,16 +133,60 @@ def test_global_format_before_group_is_accepted() -> None:
     assert namespace.format == "json"
 
 
-def test_format_after_group_is_rejected() -> None:
-    """--format inside/after the group is rejected once consolidation completes."""
+def test_format_after_root_command_is_accepted() -> None:
+    """The preferred grammar is ``command [subcommand] [options]``."""
     parser = build_root_parser(build_registry())
-    with pytest.raises(SystemExit) as exc_info:
-        parser.parse_args(["package", "list", "--path", "X", "--format", "json"])
-    assert exc_info.value.code == 2
+    namespace = parser.parse_args(["status", "--format", "json"])
+    assert namespace.format == "json"
+    assert namespace.command == "status"
+
+
+def test_format_after_subcommand_is_accepted() -> None:
+    """--format after a group's subcommand is no longer an unknown option."""
+    parser = build_root_parser(build_registry())
+    namespace = parser.parse_args(["package", "list", "--path", "X", "--format", "json"])
+    assert namespace.format == "json"
+    assert namespace.subcommand == "list"
+
+
+def test_verbose_after_root_command_is_accepted() -> None:
+    """``rhapsody-cli status -v`` is the supported form."""
+    parser = build_root_parser(build_registry())
+    namespace = parser.parse_args(["status", "-v"])
+    assert namespace.verbose is True
+
+
+def test_verbose_long_flag_after_subcommand_is_accepted() -> None:
+    parser = build_root_parser(build_registry())
+    namespace = parser.parse_args(["project", "list", "--verbose"])
+    assert namespace.verbose is True
+
+
+def test_verbose_after_group_before_subcommand_is_accepted() -> None:
+    parser = build_root_parser(build_registry())
+    namespace = parser.parse_args(["project", "-v", "list"])
+    assert namespace.verbose is True
 
 
 def test_global_verbose_flag_propagates() -> None:
-    """-v before the group lands on the namespace (strictly global)."""
+    """The legacy leading form keeps working for backwards compatibility."""
     parser = build_root_parser(build_registry())
     namespace = parser.parse_args(["-v", "project", "list"])
     assert namespace.verbose is True
+
+
+def test_every_command_and_subcommand_accepts_global_flags() -> None:
+    """No command may opt out of --format/-v in the trailing position."""
+    parser = build_root_parser(build_registry())
+    pending: List[argparse.ArgumentParser] = [parser]
+    visited: List[str] = []
+    while pending:
+        current = pending.pop()
+        options = {option for action in current._actions for option in action.option_strings}
+        assert "--format" in options, f"{current.prog} is missing --format"
+        assert "-v" in options and "--verbose" in options, f"{current.prog} is missing -v/--verbose"
+        visited.append(current.prog)
+        for action in current._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                pending.extend(action.choices.values())
+    assert len(visited) > 60

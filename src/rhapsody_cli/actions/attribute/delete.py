@@ -54,6 +54,6 @@ class AttributeDeleteAction(AbstractAttributeAction):
 
         try:
             classifier.delete_attribute(attribute)  # type: ignore[attr-defined]
-            self.logger.info("Deleted attribute: %s", label)
+            self.emit_result(f"Deleted attribute: {label}", {"deleted": label})
         except Exception as e:
             self._handle_execution_error(e, f"Failed to delete attribute '{label}'")

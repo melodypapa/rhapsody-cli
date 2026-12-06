@@ -214,6 +214,23 @@ class TestSessionManagerIsValid:
         result = manager.is_valid(session)
         assert result is True
 
+    def test_is_valid_missing_timeout_defaults_to_no_expiry(self) -> None:
+        """A session without timeout_minutes must not expire (default is 0)."""
+        from rhapsody_cli.session import Session, SessionManager
+
+        old_activity = datetime.now() - timedelta(minutes=100)
+        session: Session = {
+            "connected": True,
+            "instance_type": "attached",
+            "connected_at": old_activity.isoformat(),
+            "last_activity": old_activity.isoformat(),
+            "timeout_minutes": 0,
+        }
+        del session["timeout_minutes"]  # type: ignore[misc]
+
+        manager = SessionManager()
+        assert manager.is_valid(session) is True
+
 
 @pytest.mark.no_session
 class TestSessionManagerUpdateActivity:

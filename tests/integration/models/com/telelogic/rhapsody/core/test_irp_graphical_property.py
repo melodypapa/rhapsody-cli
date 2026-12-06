@@ -68,6 +68,6 @@ class TestIRPGraphicalPropertyIntegration:
         try:
             prop = self._property(pkg)
 
-            assert prop.interface_name == "int"
+            assert prop.interface_name == "IRPGraphicalProperty"
         finally:
             pkg.delete_from_project()

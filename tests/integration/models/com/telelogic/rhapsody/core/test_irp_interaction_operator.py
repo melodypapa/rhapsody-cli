@@ -5,6 +5,7 @@ import uuid
 import pytest
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collaboration import IRPCollaboration
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interaction_operand import IRPInteractionOperand
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interaction_operator import IRPInteractionOperator
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
@@ -29,10 +30,11 @@ class TestIRPInteractionOperatorIntegration:
         pkg = test_project.add_package(self._unique("OperatorOperandsPkg"))
         try:
             operator = self._operator(pkg)
+            operand_name = self._unique("Operand")
+            operand = operator.add_new_aggr("InteractionOperand", operand_name)
+            assert isinstance(operand, IRPInteractionOperand)
 
-            # Live contract (2026-11-30): a fresh operator has no operands;
-            # no documented COM/Java member creates one programmatically.
-            assert operator.interaction_operands.count == 0
+            assert operand in list(operator.interaction_operands)
         finally:
             pkg.delete_from_project()
 

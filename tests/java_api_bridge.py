@@ -8,12 +8,11 @@ installed Rhapsody, not copied into the repository.
 
 from __future__ import annotations
 
+import importlib
 import os
 import sys
 from pathlib import Path
 from typing import Iterator, Protocol, cast
-
-from jpype import JClass, shutdownJVM, startJVM
 
 _RHAPSODY_CLSID = "{c1e0f602-2b50-11e8-9927-463500000031}"
 
@@ -46,6 +45,25 @@ class JavaProject(Protocol):
 
 class JavaApplication(Protocol):
     def activeProject(self) -> JavaProject: ...  # noqa: N802
+
+
+class _RhapsodyAppServer(Protocol):
+    def getActiveRhapsodyApplication(self) -> JavaApplication: ...  # noqa: N802
+
+
+class _JPypeModule(Protocol):
+    def JClass(self, name: str) -> _RhapsodyAppServer: ...  # noqa: N802
+
+    def startJVM(self, *args: str, **kwargs: object) -> None: ...  # noqa: N802
+
+    def shutdownJVM(self) -> None: ...  # noqa: N802
+
+
+def _jpype_module() -> _JPypeModule:
+    try:
+        return cast(_JPypeModule, importlib.import_module("jpype"))
+    except ImportError as exc:
+        raise RuntimeError("The Java API bridge requires the optional JPype1 dependency") from exc
 
 
 def _rhapsody_install_dir() -> Path:
@@ -97,7 +115,7 @@ class JavaApiBridge:
     def start(self) -> None:
         if self._started:
             return
-        startJVM(
+        _jpype_module().startJVM(
             str(self.jvm_path),
             f"-Djava.class.path={self.java_api_dir / 'rhapsody.jar'}",
             f"-Djava.library.path={self.java_api_dir}",
@@ -108,12 +126,12 @@ class JavaApiBridge:
     def attach(self) -> JavaApplication:
         if not self._started:
             self.start()
-        server = JClass("com.telelogic.rhapsody.core.RhapsodyAppServer")
-        return cast(JavaApplication, server.getActiveRhapsodyApplication())
+        server = _jpype_module().JClass("com.telelogic.rhapsody.core.RhapsodyAppServer")
+        return server.getActiveRhapsodyApplication()
 
     def shutdown(self) -> None:
         if self._started:
-            shutdownJVM()
+            _jpype_module().shutdownJVM()
             self._started = False
 
 

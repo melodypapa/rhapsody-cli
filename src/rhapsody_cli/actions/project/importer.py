@@ -21,8 +21,9 @@ class ProjectImportAction(RhapsodyContextAction):
         super().__init__(command_id="import")
 
     def init_arguments(self, sub_parser: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
-        parser = sub_parser.add_parser(self.command_id, help="Import a YAML file into the active project")
-        parser.add_argument("--file", required=True, help="Input YAML file path (use '-' for stdin)")
+        parser = sub_parser.add_parser(self.command_id, help="Import a YAML/JSON file into the active project")
+        parser.add_argument("--file", required=True, help="Input YAML/JSON file path (use '-' for stdin; format inferred from the extension)")
+        parser.add_argument("--file-format", choices=["yaml", "json"], help="Exchange file format (default: inferred from --file extension)")
         parser.add_argument("--dry-run", action="store_true", help="Validate the YAML and summarize without importing")
         parser.add_argument("--no-save", action="store_true", help="Import without saving the project")
         parser.add_argument("--strict", action="store_true", help="Fail when any reference cannot be resolved")
@@ -32,11 +33,15 @@ class ProjectImportAction(RhapsodyContextAction):
         try:
             project = self._get_active_project()
             app = self._connect_app()
+            document_format = getattr(args, "file_format", None)
+            if document_format not in ("yaml", "json"):
+                document_format = None
             yaml_io = RhapsodyYaml()
             if args.file == "-":
-                data = yaml_io.loads(sys.stdin.read())
+                text = sys.stdin.read()
+                data = yaml_io.loads(text) if document_format is None else yaml_io.loads(text, "<stdin>", document_format)
             else:
-                data = yaml_io.read(args.file)
+                data = yaml_io.read(args.file) if document_format is None else yaml_io.read(args.file, document_format)
             if getattr(args, "dry_run", False) is True:
                 elements_by_type: Dict[str, int] = {}
                 for spec in cast(List[Dict[str, object]], data.get("rhapsody-model", [])):

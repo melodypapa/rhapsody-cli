@@ -22,9 +22,11 @@ registered interface exposes only `prop_map_put`. The `set_active_component`
 and `set_active_configuration` methods take the catalog's string `name` argument
 (the pywin32 overload), and `set_wait_dialog_watchdog_value` takes a string.
 
-`move_to_design_manager` and `move_to_design_manager_after_login` retain direct
-bindings because pywin32 exposes them, although JavaDoc deprecates them and notes
-Design Manager support was removed in Rhapsody 8.4. `enable_rhapsody_model_manager`,
+`move_to_design_manager` and `move_to_design_manager_after_login` preserve their
+Java signatures but raise `RhapsodyDeprecatedException` before dispatch: the
+2026-12-04 Java API probe returned the exact `Rhapsody deprecated API` message
+for both catalog-exposed methods. Their `java-api-deprecated` evidence and
+unit/integration assertions are recorded in the sync ledger. `enable_rhapsody_model_manager`,
 `migrate_design_manager_links`, `set_global_configuration`,
 `is_resolve_on_demand`, and `set_resolve_on_demand` are JavaDoc-defined but absent
 from pywin32; their documented `NotImplementedError` stubs raise before COM
@@ -158,17 +160,18 @@ is available.
 **Implementation:** src/rhapsody_cli/models/com/telelogic/rhapsody/core/irp_project.py:IRPProject.cg_simplified_model_package
 **Last Changed:** 2026-11-26
 
-## SWR_ELEM_00040: Deprecated Design Manager project methods lack live fixture
+## SWR_ELEM_00040: Removed Design Manager methods raise the dedicated exception
 
 **ID:** SWR_ELEM_00040
-**Title:** move_to_design_manager bindings are exposed but cannot be verified live
-**Status:** Blocked
+**Title:** Raise RhapsodyDeprecatedException for the Java API hard rejection
+**Status:** Implemented
 **Priority:** Low
 **Description:**
-`move_to_design_manager` and `move_to_design_manager_after_login` forward to the
-exact pywin32 methods and have fake-COM unit tests. JavaDoc marks both deprecated
-because Design Manager support was removed in Rhapsody 8.4; no supported server
-fixture is available for live execution. Keep the bindings and leave integration
-verification open rather than asserting the expected COM failure.
+`move_to_design_manager` and `move_to_design_manager_after_login` preserve their
+Java signatures and raise `RhapsodyDeprecatedException` before COM dispatch. The
+Java API bridge returned the exact `Rhapsody deprecated API` message for both
+members on Rhapsody 10.0.3 (2026-12-04); the dedicated evidence ledger tracks the
+probe, and mirrored unit/integration tests verify the resolved exception without
+attempting COM dispatch.
 **Implementation:** src/rhapsody_cli/models/com/telelogic/rhapsody/core/irp_project.py:IRPProject
-**Last Changed:** 2026-11-26
+**Last Changed:** 2026-12-04

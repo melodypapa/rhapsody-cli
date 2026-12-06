@@ -17,7 +17,8 @@
 
 | Python model wrapper | Java API | pywin32 | Status | Recommended change |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+| override_inheritance() (no static COM member) | overrideInheritance (method) | overrideInheritance (method) | JAVA_API_NOT_IMPLEMENTED | Java API reports 'Not implemented'; NotImplementedError stub. |
+| unoverride_inheritance() (no static COM member) | unoverrideInheritance (method) | unoverrideInheritance (method) | JAVA_API_NOT_IMPLEMENTED | Java API reports 'Not implemented'; NotImplementedError stub. |
 
 ## Resolved Stubs (not deviations)
 
@@ -32,7 +33,7 @@
 | — | — | — | — | — |
 
 <details>
-<summary>Correct items (16) — bindings verified against pywin32</summary>
+<summary>Correct items (14) — bindings verified against pywin32</summary>
 
 
 ## Correct Items
@@ -52,11 +53,12 @@
 | its_source (property) -> itsSource | getItsSource (method); setItsSource (method) | itsSource (property) | MATCH | — |
 | its_statechart (property) -> itsStatechart | getItsStatechart (method); setItsStatechart (method) | itsStatechart (property) | MATCH | — |
 | its_target (property) -> itsTarget | getItsTarget (method); setItsTarget (method) | itsTarget (property) | MATCH | — |
-| override_inheritance() -> overrideInheritance | overrideInheritance (method) | overrideInheritance (method) | MATCH | — |
 | reset_label_inheritance() -> resetLabelInheritance | resetLabelInheritance (method) | resetLabelInheritance (method) | MATCH | — |
-| unoverride_inheritance() -> unoverrideInheritance | unoverrideInheritance (method) | unoverrideInheritance (method) | MATCH | — |
 
 </details>
 
 ## AI Fix Guidance
-No deviations require changes.
+The two `JAVA_API_NOT_IMPLEMENTED` rows are expected binding differences: the
+Java API probe reports `RhapsodyRuntimeException: Not implemented` for
+`overrideInheritance` and `unoverrideInheritance`, so the wrapper raises
+`NotImplementedError` without COM dispatch.

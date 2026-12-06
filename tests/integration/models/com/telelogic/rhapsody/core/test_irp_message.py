@@ -3,7 +3,9 @@
 import uuid
 
 import pytest
+from win32com.client import CastTo
 
+from rhapsody_cli.exceptions.core import RhapsodyRuntimeException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collaboration import IRPCollaboration
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
@@ -36,6 +38,12 @@ class TestIRPMessageIntegration:
         assert isinstance(message, IRPMessage)
         return message, sender, receiver, operation
 
+    @staticmethod
+    def _collaboration_for(message: IRPMessage) -> IRPCollaboration:
+        owner = message.owner
+        assert isinstance(owner, IRPCollaboration)
+        return IRPCollaboration(CastTo(owner._com, "IRPCollaboration"))
+
     def test_actual_parameter_list(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("MsgParamPkg"))
         try:
@@ -66,10 +74,11 @@ class TestIRPMessageIntegration:
     def test_condition(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("MsgConditionPkg"))
         try:
-            message, _, _, _ = self._message(pkg)
+            message, sender, _, _ = self._message(pkg)
+            condition_mark = self._collaboration_for(message).add_condition_mark(sender)
 
-            message.condition = "success"
-            assert message.condition == "success"
+            condition_mark.condition = "x > 0"
+            assert condition_mark.condition == "x > 0"
         finally:
             pkg.delete_from_project()
 
@@ -83,10 +92,14 @@ class TestIRPMessageIntegration:
     def test_duration_constraint(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("MsgDurationConstraintPkg"))
         try:
-            message, _, _, _ = self._message(pkg)
+            message, sender, _, _ = self._message(pkg)
+            collaboration = self._collaboration_for(message)
+            start_state = collaboration.add_state_invariant("start", sender)
+            end_state = collaboration.add_state_invariant("end", sender)
+            duration = collaboration.add_duration_constraint("{1,2} UserTime", start_state, end_state)
 
-            message.duration_constraint = "{1,2} UserTime"
-            assert message.duration_constraint == "{1,2} UserTime"
+            duration.duration_constraint = "{2,3} UserTime"
+            assert duration.duration_constraint == "{2,3} UserTime"
         finally:
             pkg.delete_from_project()
 
@@ -100,10 +113,14 @@ class TestIRPMessageIntegration:
     def test_duration_observation(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("MsgDurationObservationPkg"))
         try:
-            message, _, _, _ = self._message(pkg)
+            message, sender, _, _ = self._message(pkg)
+            collaboration = self._collaboration_for(message)
+            start_state = collaboration.add_state_invariant("start", sender)
+            end_state = collaboration.add_state_invariant("end", sender)
+            observation = collaboration.add_duration_observation("{1,2}", start_state, end_state)
 
-            message.duration_observation = "{1,2}"
-            assert message.duration_observation == "{1,2}"
+            observation.duration_observation = "{3,4}"
+            assert observation.duration_observation == "{3,4}"
         finally:
             pkg.delete_from_project()
 
@@ -136,11 +153,13 @@ class TestIRPMessageIntegration:
     def test_formal_type(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("MsgFormalTypePkg"))
         try:
-            message, _, _, _ = self._message(pkg)
-            formal_type = pkg.add_class(self._unique("MsgFormalTypeClass"))
+            message, sender, _, _ = self._message(pkg)
+            formal_type = sender.formal_classifier
+            assert formal_type is not None
+            condition_mark = self._collaboration_for(message).add_condition_mark(sender)
 
-            message.formal_type = formal_type
-            resolved = message.formal_type
+            condition_mark.formal_type = formal_type
+            resolved = condition_mark.formal_type
             assert resolved is not None
             assert resolved.name == formal_type.name
         finally:
@@ -156,10 +175,14 @@ class TestIRPMessageIntegration:
     def test_invariant(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("MsgInvariantPkg"))
         try:
-            message, _, _, _ = self._message(pkg)
+            message, sender, _, _ = self._message(pkg)
+            state_invariant = self._collaboration_for(message).add_state_invariant("true", sender)
 
-            message.invariant = "not empty"
-            assert message.invariant == "not empty"
+            # Both the Java API and COM report "Rhapsody COM API not available"
+            # for invariant access in this build, so the wrapper surfaces the
+            # runtime error instead of a value.
+            with pytest.raises(RhapsodyRuntimeException):
+                state_invariant.invariant = "false"
         finally:
             pkg.delete_from_project()
 
@@ -254,10 +277,13 @@ class TestIRPMessageIntegration:
     def test_time_constraint(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("MsgTimeConstraintPkg"))
         try:
-            message, _, _, _ = self._message(pkg)
+            message, sender, _, _ = self._message(pkg)
+            collaboration = self._collaboration_for(message)
+            state_invariant = collaboration.add_state_invariant("timed state", sender)
+            time_constraint = collaboration.add_time_constraint("{d..t} UserTime", state_invariant)
 
-            message.time_constraint = "{d..t} UserTime"
-            assert message.time_constraint == "{d..t} UserTime"
+            time_constraint.time_constraint = "{t..u} UserTime"
+            assert time_constraint.time_constraint == "{t..u} UserTime"
         finally:
             pkg.delete_from_project()
 
@@ -271,10 +297,13 @@ class TestIRPMessageIntegration:
     def test_time_observation(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("MsgTimeObservationPkg"))
         try:
-            message, _, _, _ = self._message(pkg)
+            message, sender, _, _ = self._message(pkg)
+            collaboration = self._collaboration_for(message)
+            state_invariant = collaboration.add_state_invariant("observed state", sender)
+            time_observation = collaboration.add_time_observation("{now}", state_invariant)
 
-            message.time_observation = "{now}"
-            assert message.time_observation == "{now}"
+            time_observation.time_observation = "{later}"
+            assert time_observation.time_observation == "{later}"
         finally:
             pkg.delete_from_project()
 
@@ -288,10 +317,11 @@ class TestIRPMessageIntegration:
     def test_timer_value(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("MsgTimerPkg"))
         try:
-            message, _, _, _ = self._message(pkg)
+            message, sender, receiver, operation = self._message(pkg)
+            timeout = self._collaboration_for(message).add_timeout(operation, "100", sender, receiver)
 
-            message.timer_value = "100"
-            assert message.timer_value == "100"
+            timeout.timer_value = "200"
+            assert timeout.timer_value == "(200)"
         finally:
             pkg.delete_from_project()
 
@@ -366,7 +396,10 @@ class TestIRPMessageIntegration:
     def test_set_formal_interface_item(self, test_project: IRPProject) -> None:
         pkg = test_project.add_package(self._unique("MsgSetFormalItemPkg"))
         try:
-            message, _, _, operation = self._message(pkg)
+            message, _, receiver, _ = self._message(pkg)
+            receiver_class = receiver.formal_classifier
+            assert receiver_class is not None
+            operation = receiver_class.add_operation(self._unique("FormalItemOp"))
 
             message.set_formal_interface_item(operation)
 

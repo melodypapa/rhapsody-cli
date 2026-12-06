@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
         IRPJavaPlugins,
         IRPowPaneMgr,
         IRPProfile,
+        IRPProgressBar,
         IRPRoundTrip,
         IRPSearchManager,
         IRPSelection,
@@ -920,13 +922,21 @@ class IRPApplication(IRPModelElement):
             project_area_name: See JavaDoc for projectAreaName.
             stream_name: See JavaDoc for streamName.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::connectToImportedModel
+            com.telelogic.rhapsody.core.IRPApplication::connectToImportedModel(str serverURL, str projectAreaName, str streamName)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        self.call_com(lambda: self._com.connectToImportedModel(server_url, project_area_name, stream_name))
+
+        raise RhapsodyDeprecatedException(
+            "connect_to_imported_model is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def connect_to_target(self, target_name: str) -> None:
         """connectToTarget
@@ -967,13 +977,21 @@ class IRPApplication(IRPModelElement):
             profile_arg: See JavaDoc for profileArg.
             server_url: See JavaDoc for serverURL.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::createDomainFromProfile
+            com.telelogic.rhapsody.core.IRPApplication::createDomainFromProfile(com profileArg, str serverURL)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        self.call_com(lambda: self._com.createDomainFromProfile(profile_arg._com, server_url))
+
+        raise RhapsodyDeprecatedException(
+            "create_domain_from_profile is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def create_embedded_web_view_window(self, html_file: str, window_kind: str, window_location: str) -> int:
         """creates new web viewer window when model is opened
@@ -994,14 +1012,14 @@ class IRPApplication(IRPModelElement):
         """
         raise NotImplementedError("createEmbeddedWebViewWindow is not exposed by the registered pywin32 interface.")
 
-    def create_progress_bar(self, name: str) -> object:
+    def create_progress_bar(self, name: str) -> IRPProgressBar:
         """Creates a new progress bar with the specified name
 
         Args:
             name: See JavaDoc for name.
 
         Returns:
-            object: See JavaDoc.
+            IRPProgressBar: See JavaDoc.
 
         Raises:
             NotImplementedError: The registered pywin32 interface does not expose this JavaDoc method.
@@ -1020,13 +1038,21 @@ class IRPApplication(IRPModelElement):
         Returns:
             int: See JavaDoc.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::getDMBoolProperty
+            com.telelogic.rhapsody.core.IRPApplication::getDMBoolProperty(str pKey)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        return int(self.call_com(lambda: self._com.getDMBoolProperty(p_key)))
+
+        raise RhapsodyDeprecatedException(
+            "get_dm_bool_property is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def set_dm_bool_property(self, p_key: str, val: int) -> None:
         """Deprecated. Support for Design Manager was removed from Rhapsody in release 8.4
@@ -1035,13 +1061,21 @@ class IRPApplication(IRPModelElement):
             p_key: See JavaDoc for pKey.
             val: See JavaDoc for val.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::setDMBoolProperty
+            com.telelogic.rhapsody.core.IRPApplication::setDMBoolProperty(str pKey, int val)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        self.call_com(lambda: self._com.setDMBoolProperty(p_key, val))
+
+        raise RhapsodyDeprecatedException(
+            "set_dm_bool_property is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def get_dm_model_workspace_folder(self) -> str:
         """Deprecated. Support for Design Manager was removed from Rhapsody in release 8.4
@@ -1049,13 +1083,21 @@ class IRPApplication(IRPModelElement):
         Returns:
             str: See JavaDoc.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::getDMModelWorkspaceFolder
+            com.telelogic.rhapsody.core.IRPApplication::getDMModelWorkspaceFolder()
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        return str(self.call_com(lambda: self._com.getDMModelWorkspaceFolder()))
+
+        raise RhapsodyDeprecatedException(
+            "get_dm_model_workspace_folder is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def get_dm_property(self, p_key: str) -> str:
         """Deprecated. Support for Design Manager was removed from Rhapsody in release 8.4
@@ -1066,13 +1108,21 @@ class IRPApplication(IRPModelElement):
         Returns:
             str: See JavaDoc.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::getDMProperty
+            com.telelogic.rhapsody.core.IRPApplication::getDMProperty(str pKey)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        return str(self.call_com(lambda: self._com.getDMProperty(p_key)))
+
+        raise RhapsodyDeprecatedException(
+            "get_dm_property is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def set_dm_property(self, p_key: str, val: str) -> None:
         """Deprecated. Support for Design Manager was removed from Rhapsody in release 8.4
@@ -1081,13 +1131,20 @@ class IRPApplication(IRPModelElement):
             p_key: See JavaDoc for pKey.
             val: See JavaDoc for val.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::setDMProperty
+            com.telelogic.rhapsody.core.IRPApplication::setDMProperty(str pKey, str val)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the wrapper raises before COM dispatch.
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        self.call_com(lambda: self._com.setDMProperty(p_key, val))
+
+        raise RhapsodyDeprecatedException(
+            "set_dm_property is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def d_m_refresh_recursive(self, p_unit: IRPUnit) -> None:
         """Deprecated. Support for Design Manager was removed from Rhapsody in release 8.4
@@ -1095,13 +1152,21 @@ class IRPApplication(IRPModelElement):
         Args:
             p_unit: See JavaDoc for pUnit.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::dMRefreshRecursive
+            com.telelogic.rhapsody.core.IRPApplication::dMRefreshRecursive(com pUnit)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        self.call_com(lambda: self._com.dMRefreshRecursive(p_unit._com))
+
+        raise RhapsodyDeprecatedException(
+            "d_m_refresh_recursive is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def d_m_sync_and_refresh(self, project_arg: IRPProject, sync: int, refresh: int) -> None:
         """Deprecated. Support for Design Manager was removed from Rhapsody in release 8.4
@@ -1111,13 +1176,21 @@ class IRPApplication(IRPModelElement):
             sync: See JavaDoc for sync.
             refresh: See JavaDoc for refresh.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::dMSyncAndRefresh
+            com.telelogic.rhapsody.core.IRPApplication::dMSyncAndRefresh(com projectArg, int sync, int refresh)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        self.call_com(lambda: self._com.dMSyncAndRefresh(project_arg._com, sync, refresh))
+
+        raise RhapsodyDeprecatedException(
+            "d_m_sync_and_refresh is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def dbg_check_com_in(self, i: int) -> None:
         """For debug - check communication in
@@ -1665,13 +1738,21 @@ class IRPApplication(IRPModelElement):
         Returns:
             IRPProject: See JavaDoc.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::insertProjectFromDesignManager
+            com.telelogic.rhapsody.core.IRPApplication::insertProjectFromDesignManager(str userName, str passwd, str serverURL, str projectAreaName, str streamName, str modelName)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        return IRPProject(self.call_com(lambda: self._com.insertProjectFromDesignManager(user_name, passwd, server_url, project_area_name, stream_name, model_name)))
+
+        raise RhapsodyDeprecatedException(
+            "insert_project_from_design_manager is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     @property
     def interface_name(self) -> str:
@@ -1774,7 +1855,7 @@ class IRPApplication(IRPModelElement):
         """
         return int(self.call_com(lambda: self._com.isRhapsodyFileType(extension)))
 
-    def is_valid_web_view(self, n_handle: object) -> int:
+    def is_valid_web_view(self, n_handle: int) -> int:
         """Checks weather provided Handle of WebView Window is valid or not
 
         Args:
@@ -2007,13 +2088,21 @@ class IRPApplication(IRPModelElement):
         Returns:
             IRPProject: See JavaDoc.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::newProjectOnDesignManager
+            com.telelogic.rhapsody.core.IRPApplication::newProjectOnDesignManager(str userName, str password, str serverURL, str projectAreaName, str streamName, str modelName)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        return IRPProject(self.call_com(lambda: self._com.newProjectOnDesignManager(user_name, password, server_url, project_area_name, stream_name, model_name)))
+
+        raise RhapsodyDeprecatedException(
+            "new_project_on_design_manager is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def notify_file_changed(self, filename: str, content_changed: int) -> None:
         """File change notification
@@ -2105,13 +2194,21 @@ class IRPApplication(IRPModelElement):
         Returns:
             IRPProject: See JavaDoc.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::openProjectFromDesignManager
+            com.telelogic.rhapsody.core.IRPApplication::openProjectFromDesignManager(str userName, str password, str serverURL, str projectAreaName, str streamName, str modelName)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        return IRPProject(self.call_com(lambda: self._com.openProjectFromDesignManager(user_name, password, server_url, project_area_name, stream_name, model_name)))
+
+        raise RhapsodyDeprecatedException(
+            "open_project_from_design_manager is deprecated: Design Manager support was removed from Rhapsody in release 8.4; use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def open_project_from_design_manager_after_login(self, server_url: str, project_area_name: str, stream_name: str, model_name: str) -> IRPProject:
         """Deprecated. Support for Design Manager was removed from Rhapsody in release 8.4
@@ -2125,13 +2222,22 @@ class IRPApplication(IRPModelElement):
         Returns:
             IRPProject: See JavaDoc.
 
-        Raises:
-            RhapsodyRuntimeException: If the underlying COM call fails.
-
         Reference:
-            com.telelogic.rhapsody.core.IRPApplication::openProjectFromDesignManagerAfterLogin
+            com.telelogic.rhapsody.core.IRPApplication::openProjectFromDesignManagerAfterLogin(str serverURL, str projectAreaName, str streamName, str modelName)
+
+        Raises:
+            RhapsodyDeprecatedException: Always. The Design Manager feature was removed from Rhapsody in
+                release 8.4; the Java API rejects every call with ``Rhapsody deprecated API`` (live probe
+                2026-12-04, Rhapsody 10.0.3).
+
+        Replacement:
+            Rhapsody Model Manager (RMM) via the RMM profile/Gateway.
         """
-        return IRPProject(self.call_com(lambda: self._com.openProjectFromDesignManagerAfterLogin(server_url, project_area_name, stream_name, model_name)))
+
+        raise RhapsodyDeprecatedException(
+            "open_project_from_design_manager_after_login is deprecated: Design Manager support was removed from Rhapsody in release 8.4; "
+            "use Rhapsody Model Manager (RMM) via the RMM profile/Gateway instead."
+        )
 
     def open_project_from_url(self, purl: str) -> None:
         """open Project From URL
@@ -2195,14 +2301,14 @@ class IRPApplication(IRPModelElement):
         """
         return str(self.call_com(lambda: self._com.getOutputWindowText()))
 
-    def get_progress_bar(self, s_id: str) -> object:
+    def get_progress_bar(self, s_id: str) -> IRPProgressBar:
         """Retrieves a progress bar by its unique identifier
 
         Args:
             s_id: See JavaDoc for sID.
 
         Returns:
-            object: See JavaDoc.
+            IRPProgressBar: See JavaDoc.
 
         Raises:
             NotImplementedError: The registered pywin32 interface does not expose this JavaDoc method.
@@ -2336,7 +2442,7 @@ class IRPApplication(IRPModelElement):
         """
         self.call_com(lambda: self._com.registerCOMClient(process_id, client_filename, magic_number))
 
-    def remove_progress_bar(self, progress: IRPModelElement) -> int:
+    def remove_progress_bar(self, progress: IRPProgressBar) -> int:
         """Removes a progress bar
 
         Args:
@@ -2882,7 +2988,7 @@ class IRPApplication(IRPModelElement):
         """
         return str(self.call_com(lambda: self._com.versionNumberLong()))
 
-    def get_web_view_url(self, n_handle: object) -> str:
+    def get_web_view_url(self, n_handle: int) -> str:
         """Returns the current URL loaded in WebView Note : This method will run asynchronously in Rhapsody application
 
         Args:
@@ -2899,7 +3005,7 @@ class IRPApplication(IRPModelElement):
         """
         raise NotImplementedError("getWebViewURL is not exposed by the registered pywin32 interface.")
 
-    def set_web_view_url(self, n_handle: object, s_url: str) -> None:
+    def set_web_view_url(self, n_handle: int, s_url: str) -> None:
         """Set the URL to a webview, Load the html file or URL of webpage
 
         Args:

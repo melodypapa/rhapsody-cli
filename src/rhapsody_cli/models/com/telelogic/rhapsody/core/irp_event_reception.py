@@ -18,6 +18,10 @@ class IRPEventReception(IRPInterfaceItem):
     ``setEvent``), so the wrapper keeps methods.
     """
 
+    # addNewAggr returns a generic IRPModelElement dispatch; cast so the
+    # type-specific COM methods below are actually available.
+    _PYWIN_INTERFACE = "IRPEventReception"
+
     # IRPEventReception method parity checklist:
     # [x] get_event                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] set_event                     [x] impl  [x] docstring  [x] unit test  [ ] integration test

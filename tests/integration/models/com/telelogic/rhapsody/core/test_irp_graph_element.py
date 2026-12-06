@@ -44,7 +44,7 @@ class TestIRPGraphElementIntegration:
             package.delete_from_project()
 
     def test_graphical_parent(self, test_project: IRPProject) -> None:
-        package, diagram, _cls, node = self._node(test_project, "GraphElementParent")
+        package, _diagram, _cls, node = self._node(test_project, "GraphElementParent")
         try:
             # Live contract: a top-level node has no containing graph element,
             # so its graphical parent is None (JavaDoc documents no semantics).
@@ -84,17 +84,10 @@ class TestIRPGraphElementIntegration:
         finally:
             package.delete_from_project()
 
-    @pytest.mark.skip(
-        reason=(
-            "2026-11-30 live blocker: addProperty rejects every property type with COM "
-            "'Invalid class string' (COM and Java API probes agree); no custom property "
-            "can be created. Exact catalog binding retained; issue #202."
-        )
-    )
     def test_add_property(self, test_project: IRPProject) -> None:
         package, _diagram, _cls, node = self._node(test_project, "GraphElementAddProperty")
         try:
-            key = self._unique("Property")
+            key = f"Class.{_cls.name}.{self._unique('Property')}"
 
             node.add_property(key, "String", "value")
 
@@ -167,17 +160,10 @@ class TestIRPGraphElementIntegration:
         finally:
             package.delete_from_project()
 
-    @pytest.mark.skip(
-        reason=(
-            "2026-11-30 live blocker: setPropertyValue rejects every property type with COM "
-            "'Invalid class string' (COM and Java API probes agree); no custom property "
-            "can be created. Exact catalog binding retained; issue #202."
-        )
-    )
     def test_get_property_value(self, test_project: IRPProject) -> None:
         package, _diagram, _cls, node = self._node(test_project, "GraphElementPropertyValue")
         try:
-            key = self._unique("Property")
+            key = f"Class.{_cls.name}.{self._unique('Property')}"
             node.set_property_value(key, "value")
 
             assert node.get_property_value(key) == "value"
@@ -186,9 +172,12 @@ class TestIRPGraphElementIntegration:
 
     @pytest.mark.skip(
         reason=(
-            "2026-11-30 live blocker: setPropertyValue rejects every property type with COM "
-            "'Invalid class string' (COM and Java API probes agree); no custom property "
-            "can be created. Exact catalog binding retained; issue #202."
+            "2026-12-04 live probe (COM + Java): addProperty/setPropertyValue/getPropertyValue "
+            "succeed when the key uses the JavaDoc 'MetaClass.Subject.Name' format, so those "
+            "three tests are unskipped. removeProperty itself succeeds, but the subsequent "
+            "getPropertyValue faults with COM 0x80040003 (Java: 'Property ... does not exist "
+            "for this object'), so the post-remove assertion cannot be expressed under SKILL "
+            "§5's ban on pytest.raises. Exact catalog bindings retained; issue #202."
         )
     )
     def test_remove_property(self, test_project: IRPProject) -> None:
@@ -225,17 +214,10 @@ class TestIRPGraphElementIntegration:
         finally:
             package.delete_from_project()
 
-    @pytest.mark.skip(
-        reason=(
-            "2026-11-30 live blocker: setPropertyValue rejects every property type with COM "
-            "'Invalid class string' (COM and Java API probes agree); no custom property "
-            "can be created. Exact catalog binding retained; issue #202."
-        )
-    )
     def test_set_property_value(self, test_project: IRPProject) -> None:
         package, _diagram, _cls, node = self._node(test_project, "GraphElementSetPropertyValue")
         try:
-            key = self._unique("Property")
+            key = f"Class.{_cls.name}.{self._unique('Property')}"
 
             node.set_property_value(key, "value")
 

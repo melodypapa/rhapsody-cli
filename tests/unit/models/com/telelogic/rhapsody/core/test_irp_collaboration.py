@@ -392,7 +392,9 @@ def test_add_state_invariant() -> None:
     assert result._com is message_com
 
 
-def test_add_system_border() -> None:
+def test_add_system_border_is_no_arg_and_returns_classifier_role() -> None:
+    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
+
     fake = make_fake_element("Collaboration")
     collab = IRPCollaboration(fake)
     role_com = make_fake_element("ClassifierRole", properties={"name": "Border1"})

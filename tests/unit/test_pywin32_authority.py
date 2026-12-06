@@ -44,6 +44,7 @@ def test_build_authority_starts_with_empty_exception_maps(tmp_path: Path) -> Non
     assert data["documented_aliases"] == {}
     assert data["documented_unavailable"] == {}
     assert data["documented_intentionally_unsupported"] == {}
+    assert data["java_api_deprecated"] == {}
 
 
 def test_build_authority_from_typelib_uses_registered_members(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -56,6 +57,7 @@ def test_build_authority_from_typelib_uses_registered_members(tmp_path: Path, mo
     assert data["documented_aliases"] == {}
     assert data["documented_unavailable"] == {}
     assert data["documented_intentionally_unsupported"] == {}
+    assert data["java_api_deprecated"] == {}
 
 
 def test_load_authority_reports_missing_snapshot(tmp_path: Path) -> None:
@@ -71,6 +73,7 @@ def test_load_authority_round_trip(tmp_path: Path) -> None:
         documented_unavailable={"IRPExample": ["toList"]},
         documented_intentionally_unsupported={"IRPExample": ["legacyItem"]},
         java_api_not_implemented={"IRPExample": ["overrideInheritance"]},
+        java_api_deprecated={"IRPExample": ["moveToDesignManager"]},
         signatures={},
     )
 

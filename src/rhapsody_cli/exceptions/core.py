@@ -16,6 +16,17 @@ class RhapsodyRuntimeException(Exception):  # noqa: N818 - mirrors Java API nami
     """
 
 
+class RhapsodyDeprecatedException(RhapsodyRuntimeException):
+    """Raised by wrapper members deprecated in the Rhapsody Java API.
+
+    Covers both members the API hard-rejects (the ``Rhapsody deprecated API``
+    rejection probed live 2026-12-04 on Rhapsody 10.0.3 via the JPype bridge,
+    e.g. Design Manager after release 8.4) and members still callable through
+    pywin32 but intentionally blocked by the wrapper. The wrapper raises before
+    any COM dispatch; the message names the documented replacement.
+    """
+
+
 class RhapsodyConnectionError(Exception):
     """Raised when rhapsody_cli cannot attach to or launch a Rhapsody instance."""
 

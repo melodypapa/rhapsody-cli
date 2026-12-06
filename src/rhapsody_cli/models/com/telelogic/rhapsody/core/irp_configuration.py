@@ -70,6 +70,10 @@ class IRPConfiguration(IRPUnit):
     def add_initial_instance(self, instance: IRPModelElement) -> None:
         """Adds an initial instance to the configuration.
 
+        The COM member accepts any model element; the getting-started guide
+        passes an ``IRPClass`` to instantiate objects of that class from the
+        generated main function.
+
         Args:
             instance: The model element to add as an initial instance.
 

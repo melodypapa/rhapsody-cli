@@ -4,6 +4,7 @@ from typing import Protocol, cast
 
 import pytest
 
+from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_configuration import IRPConfiguration
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
@@ -26,6 +27,31 @@ def test_project_is_a_package() -> None:
 
     assert isinstance(project, IRPPackage)
     assert project.name == "MyProject"
+
+
+class TestDeprecatedDesignManagerMembers:
+    """JavaDoc-deprecated Design Manager members (feature removed in Rhapsody 8.4).
+
+    Disposition per the ledger's 'Deprecated members' table: raise
+    ``RhapsodyDeprecatedException`` before COM dispatch, naming the replacement
+    (RMM via the RMM profile/Gateway). Live probe 2026-12-04 (Rhapsody 10.0.3):
+    the Java API rejects these calls with ``Rhapsody deprecated API`` and COM
+    fails with ``E_FAIL`` / ``0x80040010``.
+    """
+
+    def test_move_to_design_manager_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Project")
+        project = IRPProject(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            project.move_to_design_manager("u", "p", "url", "pa", "stream")
+        fake.moveToDesignManager.assert_not_called()
+
+    def test_move_to_design_manager_after_login_raises_before_dispatch(self) -> None:
+        fake = make_fake_element("Project")
+        project = IRPProject(fake)
+        with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+            project.move_to_design_manager_after_login("url", "pa", "stream")
+        fake.moveToDesignManagerAfterLogin.assert_not_called()
 
 
 @pytest.mark.parametrize("member_name", ["add_actor", "add_class", "add_node", "find_node", "nodes", "packages"])
@@ -155,20 +181,22 @@ def test_project_save_delegates_to_zero_argument_com_method() -> None:
     fake.save.assert_called_once_with()
 
 
-def test_project_move_to_design_manager_delegates_to_com() -> None:
+def test_project_move_to_design_manager_raises_deprecated_exception() -> None:
     fake = make_fake_element("Project")
 
-    IRPProject(fake).move_to_design_manager("user", "password", "https://server", "area", "stream")
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        IRPProject(fake).move_to_design_manager("user", "password", "https://server", "area", "stream")
 
-    fake.moveToDesignManager.assert_called_once_with("user", "password", "https://server", "area", "stream")
+    fake.moveToDesignManager.assert_not_called()
 
 
-def test_project_move_to_design_manager_after_login_delegates_to_com() -> None:
+def test_project_move_to_design_manager_after_login_raises_deprecated_exception() -> None:
     fake = make_fake_element("Project")
 
-    IRPProject(fake).move_to_design_manager_after_login("https://server", "area", "stream")
+    with pytest.raises(RhapsodyDeprecatedException, match="Design Manager"):
+        IRPProject(fake).move_to_design_manager_after_login("https://server", "area", "stream")
 
-    fake.moveToDesignManagerAfterLogin.assert_called_once_with("https://server", "area", "stream")
+    fake.moveToDesignManagerAfterLogin.assert_not_called()
 
 
 def test_project_save_as_delegates_to_com() -> None:

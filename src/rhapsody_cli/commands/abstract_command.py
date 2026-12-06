@@ -57,6 +57,7 @@ class AbstractCommand:
         if action is None:
             logger.error("Unknown subcommand '%s'", namespace.subcommand)
             raise CliExecutionError(f"Unknown subcommand '{namespace.subcommand}'", exit_code=2)
+        action.output_format = getattr(namespace, "format", "table")
         action.execute(namespace)
 
     def _command_name(self) -> str:

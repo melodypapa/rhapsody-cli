@@ -32,7 +32,7 @@
 
 `docs/reports/sync-todo/annotation-waivers.md` — one `## <INTERFACE>` section per wrapper, rows `| Member | Code | Evidence |`; a waiver suppresses exactly that (member, code) finding. Missing ledger = no waivers. Reviewed, evidence-required deviations only.
 
-## Sweep dispositions (93 raw findings → 31 after checker upgrades → 0; +5 on `IRPUnit` found by the 2026-12-06 review)
+## Sweep dispositions (93 raw findings → 31 after checker upgrades → target 0)
 
 **Fixed in wrappers (annotations tightened / bodies corrected):**
 
@@ -42,7 +42,6 @@
 - `IRPProject`: `delete_component`→`IRPComponent`, `add_profile`→`IRPProfile`, `highlight_from_code` now returns the wrapped `IRPModelElement`, custom-view params→`IRPPackage`, `apply_roundtrip_diff_merge`→`IRPProject`, `get_roundtrip_shadow_model`→`IRPProject | None`, `remove` now returns `int`, `set_object_explicit`/`set_object_implicit`→`IRPInstance`.
 - `IRPApplication`: `compare_sequence_diagram` params→`IRPSequenceDiagram`, `create_domain_from_profile`→`IRPProfile`, `open_diagram_view` param→`IRPDiagram`, `get_the_code_generator_interface`→`IRPCodeGenerator`, `get_the_external_code_generator_invoker`→`IRPExternalCodeGeneratorInvoker`, `get_the_integrator_interface`→`IRPIntegrator`, `get_the_java_plugins_interface`→`IRPJavaPlugins`, `get_the_roundtrip_interface`→`IRPRoundTrip` — the five `get_the_*` members previously leaked raw COM dispatches; now wrapped + cast per §5's return-conversion rule.
 - `IRPRhapsodyServer.initialize_application` / `IRPInternalOEMPlugin.rhp_plugin_set_application`: param widened to `IRPApplication` (bodies only use `._com`; JavaDoc-conformant).
-- `IRPUnit` (skipped by the first sweep's hand-written enumeration; found in the 2026-12-06 review): `copy_to_another_project` / `move_to_another_project_leave_a_reference` / `reference_to_another_project` → `IRPUnit`; `load` → `IRPUnit | None` (JavaDoc declares `IRPUnit`, and live COM has returned `None` for an already-loaded unit — the old non-optional `IRPModelElement` was already untrue). `set_read_only(read_only: bool)` is unchanged: its `1 if read_only else 0` sits inside the `call_com` lambda, which the checker now honours.
 
 **Waived (documented deliberate deviations, ledger rows with evidence):**
 
@@ -59,42 +58,52 @@
 - [x] GREEN: `verify_wrapper_annotations` implemented + wired into `verify_sync_artifacts`; defect fixture now fails with the three seeded codes.
 - [x] Checker upgrades (TDD): body-conversion contracts, covariant returns, COM-authoritative params, VT_BYREF `object` slots, overload-aware JavaDoc parsing, waiver ledger — 110 skill tests green.
 - [x] Sweep fixes: IRPPackage, IRPClass, IRPPort, IRPProject, IRPApplication (5 `get_the_*` wraps), IRPRhapsodyServer, IRPInternalOEMPlugin.
-- [x] Write `docs/reports/sync-todo/annotation-waivers.md` with the eight waiver rows + evidence (all eight verified live in the review: each suppresses exactly one finding).
-- [x] Update SKILL.md §3/§8 for the new semantics (conversion contracts, covariance, COM-authoritative params/overloads, waiver ledger) + red-flags row; keep skill-text test green.
-- [x] Unit-test call-site updates for tightened params (mypy full-tree gate): cast fakes at call sites that now pass `IRPModelElement` where specific types are declared.
-- [x] Full verification: sweep reports 0 findings, skill suite green, unit suite green, `ruff`/`black` clean on touched files, `scripts/ci-local.sh` before push.
-- [x] Review pass (2026-12-06): fix the `IRPUnit` findings the first sweep skipped and the checker defects it exposed (R1–R7 below).
-
-## Review pass (2026-12-06)
-
-The committed state (`b90f1de9`) claimed a 0-finding sweep, but the sweep had been an uncommitted `/tmp` script whose enumeration skipped `IRPUnit`: `verify_sync.py IRPUnit` failed with 5 findings where `main` passed. Review findings and their fixes:
-
-| # | Finding | Severity | Fix |
-| - | --- | --- | --- |
-| R1 | `IRPUnit` carried 5 annotation findings (4 too-wide returns, 1 false positive); Step 8 regressed from exit 0 on `main` to exit 1. | High | Annotations fixed (see Sweep dispositions); unit tests assert `IRPUnit`; integration `load()` assertion tightened to `IRPUnit`. |
-| R2 | `_param_conversions` only inspected the direct arguments of `set_com_property`, so a `1 if x else 0` inside `call_com(lambda: ...)` was invisible — the allowance the plan describes did not hold for method-shaped bindings. | High | Checker now reads the arguments of the inner `self._com.<Name>(...)` call; 2 tests added. |
-| R3 | The whole-tree sweep was a throwaway script — not reproducible, which is how R1 slipped through. | Medium | `verify_sync.py --sweep-annotations` (report-driven: all 127 wrappers have a report) + `sweep_wrapper_annotations()`; fails on a missing JavaDoc page instead of passing vacuously. 5 tests. |
-| R4 | Waiver rows were honored with an empty or missing Evidence cell, although plan/SKILL/docstring say "evidence-required". | Medium | Empty evidence fails Step 8. 1 test. |
-| R5 | Stale waivers were never detected (unlike the getter-matrix and stub ledgers). | Medium | A waiver that suppresses no finding is stale and fails; not judged when the JavaDoc page is absent (no such finding can fire). 2 tests. |
-| R6 | Unknown or unwaivable codes in the ledger were accepted silently (e.g. a `MISSING_ANNOTATION` waiver). | Low | Only the four waivable codes are accepted. 1 test. |
-| R7 | `MISSING_ANNOTATION` had blind spots: keyword-only args, the first arg of a `@staticmethod`, `*args`/`**kwargs`; positional-only args were miscounted (false `PARAMETER_COUNT_MISMATCH`). No wrapper uses these today. | Low | `_mapped_parameters` / `_missing_annotations` enumerate every kind. 2 tests. |
-
-Not changed (reported for a decision):
-
-- A body conversion still overrides an `IRP*`-typed JavaDoc return without complaint (`return int(...)` where JavaDoc declares `IRPX`). Documented allowance; no wrapper does it.
-- `IRPClass.is_abstract` is a getter-`bool` / setter-`int` stub property (plan decision: stub must preserve `setIsAbstract(int)`); `bool` is an `int` subclass so callers still type-check.
-- `verify_sync.py IRPPackage` fails on `main` already for two unrelated reasons: `add_instance_specification` binds the `classifier` property of the *instance* element (the binding gate looks it up under `IRPPackage`), and a stale `NotImplementedError` ledger row for `add_instance_specification`. This contradicts the ledger's "every one of the 127 reports passes" line and needs its own fix.
-
-### Windows-gated live rows (unverifiable from macOS)
-
-First live Windows run must watch: the `IRPUnit` returns (a non-`None` `load()` result must be an `IRPUnit` subclass instance), plus the rows already carried by this branch — `highlight_from_code` wrapping, `re_calculate_events_base_id` → `int`, `IRPClass.is_abstract` setter taking `int`, `remove` → `int`, and the five `IRPApplication.get_the_*` members returning wrapped dispatches.
+- [x] Write `docs/reports/sync-todo/annotation-waivers.md` with the seven waiver rows + evidence (committed in `b90f1de9`).
+- [x] Update SKILL.md §3/§8 for the new semantics (conversion contracts, covariance, COM-authoritative params/overloads, waiver ledger) + red-flags row; keep skill-text test green (v0.5.0, committed in `b90f1de9`).
+- [x] Follow-up sweep caught 11 findings missed by the first pass — all fixed in wrappers, no new waivers: IRPApplication ×6 (`create_progress_bar`/`get_progress_bar` → `IRPProgressBar`, `remove_progress_bar` param → `IRPProgressBar`, three `n_handle` params → `int`), IRPUnit ×5 (4 returns → `IRPUnit`; `set_read_only` resolved by the checker fix below).
+- [x] Checker gap fix (TDD): `_param_conversions` now sees `1 if x else 0` / `int(x)` inside `call_com(lambda: ...)`, the documented actor-setter shape — skill suite now 111 tests.
+- [x] Unit-test call-site updates for tightened params (mypy full-tree gate): `cast(IRPProgressBar, ...)` at the unit and integration `remove_progress_bar` call sites; full-tree mypy clean.
+- [x] Full verification: sweep reports 0 findings, skill suite green, unit suite green, `ruff`/`black` clean, full CI gate green on the Python 3.9 venv.
+- [x] Hardening pass (2026-12-06): the waiver ledger is validated (evidence required, only the four waivable codes, stale rows fail); `MISSING_ANNOTATION` covers every parameter kind; `verify_sync.py --sweep-annotations` replaces the throwaway `/tmp` sweep script — skill suite now 127 tests.
 
 ## Verification
 
 ```bash
 python3 .agents/skills/rhapsody-sync/scripts/verify_sync.py --sweep-annotations   # → "Annotation sweep verified for 127 interface report(s)." (needs docs/java_api)
-python -m pytest -o addopts= .agents/skills/rhapsody-sync/tests -q                  # 123 passed
-PYTHONPATH=src python -m pytest tests/unit -q -o addopts=
-ruff check src/ tests/ && black --check src/ tests/
-scripts/ci-local.sh                                   # before push (full CI gate incl. py3.9 mypy)
+python -m pytest -o addopts= .agents/skills/rhapsody-sync/tests -q              # 127 passed
+PYTHONPATH=src python -m pytest tests/unit -q -o addopts=                       # 2738 passed
+ruff check src/ tests/ && black --check src/ tests/                            # clean
+python -m mypy src/ tests/                                                     # 596 files, no issues
+
+# Full CI gate. scripts/ci-local.sh hardcodes the macOS venv bin/ path; on
+# Windows run its exact steps against .venv-ci/Scripts/ (Python 3.9.6):
+.venv-ci/Scripts/ruff.exe check src/ tests/
+.venv-ci/Scripts/black.exe --check src/ tests/
+.venv-ci/Scripts/mypy.exe src/ tests/
+.venv-ci/Scripts/python.exe -m pytest tests/unit -q                            # 2738 passed, 93.54%
+.venv-ci/Scripts/python.exe -m pytest tests/integration --collect-only -q      # 1005 collected
 ```
+
+## Hardening pass (2026-12-06)
+
+A review of the gate itself found checker defects. None is exercised by a wrapper today, but each would let a wrong annotation through. All fixed with tests (skill suite 111 → 127):
+
+| # | Finding | Severity | Fix |
+| - | --- | --- | --- |
+| H1 | The whole-tree sweep was an uncommitted `/tmp` script. Both earlier sweeps in this plan depended on a hand-written enumeration; that is how the first pass skipped `IRPUnit`. | Medium | `verify_sync.py --sweep-annotations` + `sweep_wrapper_annotations()` — report-driven (all 127 `IRP*` wrappers have a report) and failing on a missing JavaDoc page rather than passing vacuously. 5 tests. |
+| H2 | Waiver rows were honored with an empty or missing Evidence cell, although the rule says "evidence-required". | Medium | Empty evidence fails Step 8. 1 test. |
+| H3 | Stale waivers were never detected (unlike the getter-matrix and stub ledgers). | Medium | A waiver that suppresses no finding is stale and fails; not judged when the JavaDoc page is absent. 2 tests. |
+| H4 | Unknown or unwaivable codes in the ledger were accepted silently (e.g. a `MISSING_ANNOTATION` waiver). | Low | Only the four waivable codes are accepted. 1 test. |
+| H5 | `MISSING_ANNOTATION` had blind spots: keyword-only args, the first arg of a `@staticmethod`, `*args`/`**kwargs`; positional-only args were miscounted (false `PARAMETER_COUNT_MISMATCH`). No wrapper uses these today. | Low | `_mapped_parameters` / `_missing_annotations` enumerate every kind. 2 tests. |
+| H6 | An annotation contradicting a lambda-internal parameter conversion was untested. | Low | 1 test. |
+
+Process note: this pass began from a local clone whose `feature/annotation-type-verification` and `main` were both stale — it had never fetched `eaf408c4` or the PR #250 merge. Its first review therefore re-derived the `IRPUnit` ×5 and lambda-conversion findings as "new", and compared against a `main` that predated the checker. Fetch first, and take baselines from `origin/main`, never from a local `main`.
+
+All 8 waiver rows verified live: each suppresses exactly one finding. Sweep on the tree merged with `origin/main`: 127 interface reports, 0 findings.
+
+Not changed (reported for a decision):
+
+- A body conversion still overrides an `IRP*`-typed JavaDoc return without complaint (`return int(...)` where JavaDoc declares `IRPX`). Documented allowance; no wrapper does it.
+- `IRPClass.is_abstract` is a getter-`bool` / setter-`int` stub property (plan decision: a stub preserves `setIsAbstract(int)`); `bool` is an `int` subclass so callers still type-check.
+- `IRPUnit.load()` is annotated `IRPUnit` (non-optional, per "align with JavaDoc"), but `test_load_and_unload_roundtrip` records live COM returning `None` for an already-loaded unit. `IRPUnit | None` would match that evidence; left as merged.
+- `verify_sync.py` fails on `origin/main` for reasons unrelated to annotations: `IRPPackage` (`add_instance_specification` binds the `classifier` property of the instance element, which the binding gate looks up under `IRPPackage`; a stale `NotImplementedError` ledger row), and `IRPApplication.set_dm_property` / `IRPHyperLink.get_display_option` (`RhapsodyDeprecatedException` stubs without an evidence row).

@@ -63,4 +63,11 @@ class TestIRPGraphEdge:
 
         wrapped = IRPGraphEdge(fake).get_containing_arrow()
 
+        assert wrapped is not None
         assert wrapped.name == "arrow"
+
+    def test_get_containing_arrow_returns_none_for_uncontained_edge(self) -> None:
+        fake = make_fake_element("GraphEdge")
+        fake.getContainingArrow.return_value = None
+
+        assert IRPGraphEdge(fake).get_containing_arrow() is None

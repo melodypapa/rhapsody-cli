@@ -10,7 +10,7 @@ SWR_XCH_009: Error Handling and Skip-on-Unsupported
 import logging
 from typing import Dict, List, Optional, Tuple, cast
 
-from rhapsody_cli.exceptions import CliExecutionError
+from rhapsody_cli.exceptions import CliExecutionError, RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
 from rhapsody_cli.exchange.schema import MIN_SCHEMA_VERSION, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, VERSION_KEY
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -70,6 +70,18 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 stats["warnings"].append(str(message) % args if args else str(message))
             except TypeError:
                 stats["warnings"].append(str(message))
+
+    def _set_field(self, element: IRPModelElement, field: str, value: object, description: str) -> None:
+        """Assign an optional COM field, skipping it when this build lacks it."""
+        try:
+            setattr(element, field, value)
+        except (AttributeError, RhapsodyRuntimeException) as exc:
+            self._warn(
+                "Cannot set %s on '%s' (%s); skipped",
+                description,
+                getattr(element, "name", "?"),
+                exc,
+            )
 
     def resolve_classifier(self, name: str) -> Optional[IRPModelElement]:
         """Resolve a classifier by name, recording misses in the stats payload.
@@ -243,7 +255,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
             data_type = cast(str, spec["data_type"])
             classifier = self.resolve_classifier(data_type)
             if classifier is not None:
-                attr.type = classifier  # type: ignore[attr-defined]
+                self._set_field(attr, "type", classifier, "data_type")
             else:
                 self._warn(
                     "Cannot resolve data_type '%s' for attribute '%s'",
@@ -251,11 +263,11 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     attr.name,
                 )
         if "visibility" in spec:
-            attr.visibility = cast(str, spec["visibility"])  # type: ignore[attr-defined]
+            self._set_field(attr, "visibility", cast(str, spec["visibility"]), "visibility")
         if "multiplicity" in spec:
-            attr.multiplicity = cast(str, spec["multiplicity"])  # type: ignore[attr-defined]
+            self._set_field(attr, "multiplicity", cast(str, spec["multiplicity"]), "multiplicity")
         if "is_static" in spec:
-            attr.is_static = cast(bool, spec["is_static"])  # type: ignore[attr-defined]
+            self._set_field(attr, "is_static", cast(bool, spec["is_static"]), "is_static")
 
     def _apply_type_extras(self, type_element: IRPModelElement, spec: Dict[str, object]) -> None:
         """Apply Type-specific fields: enumeration literals (kind already set in find_or_create_type)."""
@@ -296,12 +308,12 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
     def _apply_generalization_extras(self, generalization: IRPModelElement, spec: Dict[str, object], parent: IRPModelElement) -> None:
         """Apply Generalization-specific fields: derived_class (parent), base_class, visibility, is_virtual."""
-        generalization.derived_class = parent  # type: ignore[attr-defined]
+        self._set_field(generalization, "derived_class", parent, "derived_class")
         if "base_class" in spec:
             base_class = cast(str, spec["base_class"])
             target = self.resolve_classifier(base_class)
             if target is not None:
-                generalization.base_class = target  # type: ignore[attr-defined]
+                self._set_field(generalization, "base_class", target, "base_class")
             else:
                 self._warn(
                     "Cannot resolve base_class '%s' for generalization '%s'",
@@ -309,9 +321,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     generalization.name,
                 )
         if "visibility" in spec:
-            generalization.visibility = cast(str, spec["visibility"])  # type: ignore[attr-defined]
+            self._set_field(generalization, "visibility", cast(str, spec["visibility"]), "visibility")
         if "is_virtual" in spec:
-            generalization.is_virtual = cast(bool, spec["is_virtual"])  # type: ignore[attr-defined]
+            self._set_field(generalization, "is_virtual", cast(bool, spec["is_virtual"]), "is_virtual")
 
     def _apply_relation_extras(self, relation: IRPModelElement, spec: Dict[str, object], parent: IRPModelElement) -> None:
         """Apply Relation-specific fields: from (source), to (target), relation_type, multiplicity, etc."""
@@ -422,7 +434,10 @@ class RhapsodyImporter(RhapsodyModelHelper):
             event_name = cast(str, spec["event"])
             target = self.resolve_classifier(event_name)
             if target is not None:
-                reception.set_event(target)  # type: ignore[attr-defined]
+                try:
+                    reception.set_event(target)  # type: ignore[attr-defined]
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set event '%s' on reception '%s' (%s); skipped", event_name, reception.name, exc)
             else:
                 self._warn(
                     "Cannot resolve event '%s' for reception '%s'",

@@ -102,9 +102,9 @@ class SessionManager:
         if not session.get("connected", False):
             return False
 
-        timeout_minutes = session.get("timeout_minutes", 5)
+        timeout_minutes = session.get("timeout_minutes", 0)
         if timeout_minutes < 0:
-            timeout_minutes = 5  # Use default for invalid values
+            timeout_minutes = 0  # Use default for invalid values (no expiry)
 
         # timeout_minutes == 0 means no timeout
         if timeout_minutes == 0:

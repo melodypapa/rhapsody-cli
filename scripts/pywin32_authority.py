@@ -20,6 +20,7 @@ class AuthorityData(TypedDict):
     documented_unavailable: Dict[str, List[str]]
     documented_intentionally_unsupported: Dict[str, List[str]]
     java_api_not_implemented: Dict[str, List[str]]
+    java_api_deprecated: Dict[str, List[str]]
     signatures: Dict[str, Dict[str, Dict[str, object]]]
 
 
@@ -54,6 +55,7 @@ def build_authority(reports_dir: Path) -> AuthorityData:
         documented_unavailable={},
         documented_intentionally_unsupported={},
         java_api_not_implemented={},
+        java_api_deprecated={},
         signatures={},
     )
 
@@ -76,7 +78,15 @@ def build_authority_from_typelib(reports_dir: Path) -> AuthorityData:
             signatures[interface_name] = collect_registered_pywin32_signatures(interface_name)
         except Exception:
             signatures[interface_name] = {}
-    return AuthorityData(catalog=catalog, documented_aliases={}, documented_unavailable={}, documented_intentionally_unsupported={}, java_api_not_implemented={}, signatures=signatures)
+    return AuthorityData(
+        catalog=catalog,
+        documented_aliases={},
+        documented_unavailable={},
+        documented_intentionally_unsupported={},
+        java_api_not_implemented={},
+        java_api_deprecated={},
+        signatures=signatures,
+    )
 
 
 def load_authority(path: Path = AUTHORITY_PATH) -> AuthorityData:
@@ -91,6 +101,7 @@ def load_authority(path: Path = AUTHORITY_PATH) -> AuthorityData:
         documented_unavailable=data["documented_unavailable"],
         documented_intentionally_unsupported=data.get("documented_intentionally_unsupported", {}),
         java_api_not_implemented=data.get("java_api_not_implemented", {}),
+        java_api_deprecated=data.get("java_api_deprecated", {}),
         signatures=data.get("signatures", {}),
     )
 

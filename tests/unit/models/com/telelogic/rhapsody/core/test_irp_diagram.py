@@ -30,6 +30,31 @@ def test_diagram_close_diagram_delegates_to_com() -> None:
     fake.closeDiagram.assert_called_once_with()
 
 
+def test_diagram_get_picture_passes_filename_to_com() -> None:
+    fake = make_fake_element("ObjectModelDiagram")
+    diagram = IRPDiagram(fake)
+
+    diagram.get_picture("out.omd")
+
+    fake.getPicture.assert_called_once_with("out.omd")
+
+
+def test_diagram_get_picture_as_passes_arguments_and_wraps_filenames() -> None:
+    fake = make_fake_element("ObjectModelDiagram")
+    diagram = IRPDiagram(fake)
+    diagram_map = IRPCollection(make_fake_collection([]))
+    original_map = diagram_map._com
+    filenames = make_fake_collection(["omd.jpg"])
+    returned_map = make_fake_collection(["image-map"])
+    fake.getPictureAs.return_value = (filenames, returned_map)
+
+    result = diagram.get_picture_as("omd.jpg", "JPG", 0, diagram_map)
+
+    fake.getPictureAs.assert_called_once_with("omd.jpg", "JPG", 0, original_map)
+    assert isinstance(result, IRPCollection)
+    assert result._com is filenames
+
+
 def test_diagram_get_picture_as_divided_metafiles_passes_first_filename() -> None:
     fake = make_fake_element("ActivityDiagram")
     returned_files = make_fake_collection([])
@@ -80,12 +105,12 @@ def test_diagram_get_picture_ex_passes_export_scale_and_smart_zoom() -> None:
 def test_diagram_open_diagram_view_returns_ax_view_ctrl() -> None:
     fake = make_fake_element("ActivityDiagram")
     view_ctrl = make_fake_element("AXViewCtrl")
-    fake.openDiagramView.return_value = view_ctrl
+    fake.OpenDiagramView.return_value = view_ctrl
     diagram = IRPDiagram(fake)
 
     result = diagram.open_diagram_view()
 
-    fake.openDiagramView.assert_called_once_with()
+    fake.OpenDiagramView.assert_called_once_with()
     assert isinstance(result, IRPAXViewCtrl)
     assert result._com is view_ctrl
 
@@ -384,14 +409,15 @@ def test_diagram_populate_diagram_passes_elements_relation_types_and_content_mod
 def test_diagram_get_pictures_with_image_map_passes_two_args_and_returns_file_names() -> None:
     fake = make_fake_element("ObjectModelDiagram")
     file_names = make_fake_collection([])
-    diagram_map_com = make_fake_collection([])
-    fake.getPicturesWithImageMap.return_value = (file_names, diagram_map_com)
+    input_map = make_fake_collection([])
+    returned_map = make_fake_collection([make_fake_element("ImageMap")])
+    fake.getPicturesWithImageMap.return_value = (file_names, returned_map)
     diagram = IRPDiagram(fake)
-    diagram_map = IRPCollection(diagram_map_com)
+    diagram_map = IRPCollection(input_map)
 
     result = diagram.get_pictures_with_image_map("output.emf", diagram_map)
 
-    fake.getPicturesWithImageMap.assert_called_once_with("output.emf", diagram_map._com)
+    fake.getPicturesWithImageMap.assert_called_once_with("output.emf", input_map)
     assert isinstance(result, IRPCollection)
     assert result._com is file_names
 

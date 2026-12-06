@@ -54,6 +54,6 @@ class OperationDeleteAction(AbstractOperationAction):
 
         try:
             classifier.delete_operation(operation)  # type: ignore[attr-defined]
-            self.logger.info("Deleted operation: %s", label)
+            self.emit_result(f"Deleted operation: {label}", {"deleted": label})
         except Exception as e:
             self._handle_execution_error(e, f"Failed to delete operation '{label}'")

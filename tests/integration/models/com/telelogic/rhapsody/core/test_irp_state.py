@@ -5,6 +5,7 @@ from typing import Tuple, cast
 
 import pytest
 
+from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_action import IRPAction
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_connector import IRPConnector
@@ -146,15 +147,14 @@ class TestIRPStateIntegration:
         finally:
             package.delete_from_project()
 
-    def test_create_nested_statechart(self, test_project: IRPProject) -> None:
+    def test_create_nested_statechart_is_deprecated_stub(self, test_project: IRPProject) -> None:
+        """Deprecated Java member raises before any COM dispatch."""
         package, _, _, root_state = self._create_statechart(test_project, "NestedStatechart")
         try:
             state = root_state.add_state(self._unique("NestedOwner"))
 
-            statechart = state.create_nested_statechart()
-
-            assert isinstance(statechart, IRPStatechart)
-            assert state.nested_statechart == statechart
+            with pytest.raises(RhapsodyDeprecatedException, match="createSubStatechart"):
+                state.create_nested_statechart()
         finally:
             package.delete_from_project()
 
@@ -378,7 +378,9 @@ class TestIRPStateIntegration:
         package, _, _, root_state = self._create_statechart(test_project, "NestedProperty")
         try:
             state = root_state.add_state(self._unique("NestedPropOwner"))
-            nested = state.create_nested_statechart()
+            # The wrapper hard-rejects create_nested_statechart as deprecated;
+            # build the fixture through its still-working COM binding instead.
+            nested = IRPStatechart(state._com.createNestedStatechart())
 
             assert state.nested_statechart == nested
         finally:

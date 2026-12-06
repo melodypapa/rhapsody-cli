@@ -25,7 +25,8 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
         """Register the 'import' subcommand and its arguments."""
         parser = sub_parser.add_parser(self.command_id, help="Import a YAML file into a package")
         self.add_path_argument(parser, required=False, help_text="Path to target package (defaults to root)")
-        parser.add_argument("--file", required=True, help="Input YAML file path (use '-' for stdin)")
+        parser.add_argument("--file", required=True, help="Input YAML/JSON file path (use '-' for stdin; format inferred from the extension)")
+        parser.add_argument("--file-format", choices=["yaml", "json"], help="Exchange file format (default: inferred from --file extension)")
         parser.add_argument("--dry-run", action="store_true", help="Validate the YAML and summarize without importing")
         parser.add_argument("--no-save", action="store_true", help="Import without saving the project")
         parser.add_argument("--strict", action="store_true", help="Fail when any reference cannot be resolved")
@@ -39,11 +40,15 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             # With no --path the importer targets the project root, which is an
             # IRPProject rather than an IRPPackage. The importer supports both.
             package = self._get_active_root() if not args.path else self._resolve_and_validate_package(args.path)
+            document_format = getattr(args, "file_format", None)
+            if document_format not in ("yaml", "json"):
+                document_format = None
             yaml_io = RhapsodyYaml()
             if args.file == "-":
-                data = yaml_io.loads(sys.stdin.read())
+                text = sys.stdin.read()
+                data = yaml_io.loads(text) if document_format is None else yaml_io.loads(text, "<stdin>", document_format)
             else:
-                data = yaml_io.read(args.file)
+                data = yaml_io.read(args.file) if document_format is None else yaml_io.read(args.file, document_format)
             if getattr(args, "dry_run", False):
                 elements_by_type: Dict[str, int] = {}
                 for spec in cast(List[Dict[str, object]], data.get("rhapsody-model", [])):

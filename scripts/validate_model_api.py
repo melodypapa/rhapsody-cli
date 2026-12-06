@@ -502,7 +502,10 @@ def collect_wrapper_arg_types(interface_name: str, models_root: Path) -> Dict[st
                 elif "|" in base:
                     union_types = [item for item in base.split("|") if item.lower() not in {"none", "nonetype"}]
                     base = union_types[0] if len(union_types) == 1 else base
-                base = base.split(".")[-1].strip('"').lower()
+                # Quoted forward references (``'IRPGraphElement'``) are the
+                # norm in wrappers with postponed annotations; strip both
+                # quote styles so they classify as COM model wrappers.
+                base = base.split(".")[-1].strip("'\"").lower()
                 if base in ("str", "string"):
                     declared.append("str")
                 elif base in ("int", "long"):
@@ -690,9 +693,9 @@ def build_signature_rows(
         count_val = sig.get("count")
         if not isinstance(count_val, int):
             continue
-        expected = int(count_val)
+        expected = count_val
         required_val = sig.get("required")
-        required = int(required_val) if isinstance(required_val, int) else expected
+        required = required_val if isinstance(required_val, int) else expected
         names_val = sig.get("names")
         types_val = sig.get("types")
         names_list: List[object] = names_val if isinstance(names_val, list) else []
@@ -748,6 +751,7 @@ def apply_pywin32_authority(rows: Rows, interface_name: str, authority: Authorit
     aliases = authority["documented_aliases"].get(interface_name, {})
     catalog_members = set(authority["catalog"].get(interface_name, {}))
     java_not_implemented = set(authority.get("java_api_not_implemented", {}).get(interface_name, []))
+    java_deprecated = set(authority.get("java_api_deprecated", {}).get(interface_name, []))
     raw_unavailable = set(authority["documented_unavailable"].get(interface_name, []))
     for phantom in sorted(raw_unavailable & catalog_members):
         print(f"Warning: documented_unavailable lists {phantom} for {interface_name}, but the pywin32 catalog exposes it; the entry is ignored.", file=sys.stderr)
@@ -764,6 +768,10 @@ def apply_pywin32_authority(rows: Rows, interface_name: str, authority: Authorit
     def _java_api_not_implemented(row: Tuple[str, str, str, str, str]) -> bool:
         java_names = _java_members(row)
         return bool(java_names) and java_names.issubset(java_not_implemented)
+
+    def _java_api_deprecated(row: Tuple[str, str, str, str, str]) -> bool:
+        java_names = _java_members(row)
+        return bool(java_names) and java_names.issubset(java_deprecated)
 
     def _has_documented_partial_unavailability(row: Tuple[str, str, str, str, str]) -> bool:
         java_names = _java_members(row)
@@ -807,11 +815,12 @@ def apply_pywin32_authority(rows: Rows, interface_name: str, authority: Authorit
         wrapper_names = {_python_wrapper_name(label) for label in row[0].split("; ") if label != "—"}
         alias_documented = bool(wrapper_names) and all(name in aliases for name in wrapper_names) and _alias_targets_java(aliases, wrapper_names, java_names)
         java_stub_documentable = _java_api_not_implemented(row)
+        java_deprecated_documentable = _java_api_deprecated(row)
         remaining: List[str] = []
         for status in statuses:
             if status in _AUTHORITY_INFO_STATUSES:
                 continue
-            if java_stub_documentable:
+            if java_stub_documentable or java_deprecated_documentable:
                 continue
             if status in _DERIVED_ACCESSOR_STATUSES and (alias_documented or resolution_documented):
                 continue
@@ -826,6 +835,17 @@ def apply_pywin32_authority(rows: Rows, interface_name: str, authority: Authorit
         actionable = remaining
         if java_stub_documentable:
             informational.append((row[0], row[1], row[2], "JAVA_API_NOT_IMPLEMENTED", "Java API reports 'Not implemented'; the Python member is a NotImplementedError stub."))
+            continue
+        if java_deprecated_documentable:
+            informational.append(
+                (
+                    row[0],
+                    row[1],
+                    row[2],
+                    "JAVA_API_DEPRECATED",
+                    "Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub raises before COM dispatch.",
+                )
+            )
             continue
         if intentionally_documented and not actionable:
             backlog.append((row[0], row[1], row[2], "INTENTIONALLY_UNSUPPORTED_DOCUMENTED", _DOCUMENTED_UNAVAILABLE_RECOMMENDATION))
@@ -945,6 +965,22 @@ def reclassify_java_not_implemented(matched_rows: Rows, interface_name: str, aut
     return remaining, reclassified
 
 
+def reclassify_java_api_deprecated(matched_rows: Rows, interface_name: str, authority: AuthorityData) -> Tuple[Rows, Rows]:
+    """Move exact Java-API-deprecated members out of Correct Items into resolved stubs."""
+    declared = set(authority.get("java_api_deprecated", {}).get(interface_name, []))
+    if not declared:
+        return matched_rows, []
+    remaining: Rows = []
+    reclassified: Rows = []
+    for row in matched_rows:
+        java_names = {entry[: -len(" (method)")] for entry in row[1].split("; ") if entry.endswith(" (method)")}
+        if java_names and java_names.issubset(declared):
+            reclassified.append((row[0], row[1], row[2], "JAVA_API_DEPRECATED", "Java API reports 'Rhapsody deprecated API'; RhapsodyDeprecatedException stub."))
+        else:
+            remaining.append(row)
+    return remaining, reclassified
+
+
 def promote_correct_com_bindings(informational_rows: Rows) -> Tuple[Rows, Rows]:
     """Split informational rows into (remaining, correct bindings rendered as MATCH)."""
     remaining: Rows = []
@@ -1032,7 +1068,7 @@ def render_markdown_report(
 ) -> str:
     """Render a comparison summary, five-column deviation table, and AI repair guidance."""
     informational = list(informational_rows or [])
-    resolved_statuses = {"UNAVAILABLE_DOCUMENTED", "JAVA_API_NOT_IMPLEMENTED"}
+    resolved_statuses = {"UNAVAILABLE_DOCUMENTED", "JAVA_API_NOT_IMPLEMENTED", "JAVA_API_DEPRECATED"}
     resolved_rows = [row for row in informational if len(row) > 3 and row[3] in resolved_statuses]
     expected_rows = [row for row in informational if row not in resolved_rows]
     backlog_rows = list(backlog_rows or [])
@@ -1047,10 +1083,11 @@ def render_markdown_report(
         f"(actionable `{len(rows)}`, expected binding differences `{len(expected_rows)}`, "
         f"wrapper backlog `{len(backlog_rows)}`)",
         f"- Resolved stubs (not counted as deviations): `{len(resolved_rows)}` "
-        "(JavaDoc member implemented as a NotImplementedError stub; "
-        "`UNAVAILABLE_DOCUMENTED` or `JAVA_API_NOT_IMPLEMENTED`)",
+        "(member resolved by an evidence-backed stub; `UNAVAILABLE_DOCUMENTED`, "
+        "`JAVA_API_NOT_IMPLEMENTED`, or `JAVA_API_DEPRECATED`)",
         "- Status legend: `MATCH` verified binding · `UNAVAILABLE_DOCUMENTED` pywin32 lacks the member (NotImplementedError stub) · "
         "`JAVA_API_NOT_IMPLEMENTED` Java API reports 'Not implemented' (NotImplementedError stub) · "
+        "`JAVA_API_DEPRECATED` Java API rejects the removed feature with 'Rhapsody deprecated API' (RhapsodyDeprecatedException stub) · "
         "`ALIAS_DOCUMENTED` documented alias · actionable rows are named by code in `Comparison details`",
     ]
 
@@ -1182,7 +1219,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             informational_rows, correct_bindings = promote_correct_com_bindings(informational_rows)
             matched_rows = sorted(matched_rows + correct_bindings, key=lambda row: row[0])
         matched_rows, java_stub_rows = reclassify_java_not_implemented(matched_rows, args.java_interface, authority)
-        informational_rows = list(informational_rows) + java_stub_rows
+        matched_rows, java_deprecated_rows = reclassify_java_api_deprecated(matched_rows, args.java_interface, authority)
+        informational_rows = list(informational_rows) + java_stub_rows + java_deprecated_rows
         wrapper_path = wrapper_source.relative_to(repository_root).as_posix()
         markdown = render_markdown_report(
             args.java_interface,

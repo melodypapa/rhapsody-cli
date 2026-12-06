@@ -53,6 +53,6 @@ class PortDeleteAction(AbstractPortAction):
 
         try:
             port.delete_from_project()
-            self.logger.info("Deleted port: %s", label)
+            self.emit_result(f"Deleted port: {label}", {"deleted": label})
         except Exception as e:
             self._handle_execution_error(e, f"Failed to delete port '{label}'")

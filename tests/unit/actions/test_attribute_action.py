@@ -540,7 +540,7 @@ class TestAttributeUpdateAction:
 
                 action.execute(args)
 
-                mock_attr.set_default_value.assert_called_once_with("42.0")
+                assert mock_attr.default_value == "42.0"
 
     def test_update_attribute_by_guid(self) -> None:
         """UTS_ATTR_00019: Test updating attribute via --guid with type validation."""
@@ -569,6 +569,7 @@ class TestAttributeUpdateAction:
         action = AttributeUpdateAction()
         mock_classifier = MagicMock()
         mock_attr = MagicMock()
+        mock_attr.default_value = "unchanged"
 
         with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
             with patch.object(action, "_resolve_attribute", return_value=mock_attr):
@@ -582,7 +583,7 @@ class TestAttributeUpdateAction:
                 action.execute(args)
 
                 assert mock_attr.is_static is True
-                mock_attr.set_default_value.assert_not_called()
+                assert mock_attr.default_value == "unchanged"
                 mock_attr.set_name.assert_not_called()
 
     def test_update_skips_unknown_fields(self) -> None:
@@ -605,6 +606,6 @@ class TestAttributeUpdateAction:
                 with patch.object(action.logger, "warning") as mock_warning:
                     action.execute(args)
 
-                    mock_attr.set_default_value.assert_called_once_with("new default")
+                    assert mock_attr.default_value == "new default"
                     mock_warning.assert_called()
                     assert "unknown_field" in str(mock_warning.call_args)

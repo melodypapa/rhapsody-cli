@@ -2,7 +2,7 @@
 
 Consolidates the pre-existing ``connect._get_timeout`` resolution chain —
 CLI flag > ``~/.rhapsody-cli/config.json`` > ``RHAPSODY_CLI_TIMEOUT`` env
-var > default 5 — verbatim, and generalizes it beyond ``timeout_minutes``.
+var > default 0 (no expiry) — verbatim, and generalizes it beyond ``timeout_minutes``.
 Keys: ``attach_only``, ``timeout_minutes``, ``hidden_ui``,
 ``default_format``. There is deliberately no ``prog_id`` key: the
 ``RhapsodyApplication.connect`` facade has no plumbing for it.
@@ -17,7 +17,7 @@ from rhapsody_cli.exceptions import CliExecutionError
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_TIMEOUT_MINUTES = 5
+DEFAULT_TIMEOUT_MINUTES = 0  # 0 means the session never expires
 VALID_FORMATS = ("table", "json", "csv")
 KNOWN_KEYS = ("attach_only", "timeout_minutes", "hidden_ui", "default_format")
 

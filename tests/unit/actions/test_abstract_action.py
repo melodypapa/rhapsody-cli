@@ -353,6 +353,38 @@ class _FakeSessionAction(SessionAwareAction):
 class TestSessionAwareAction:
     """Tests for SessionAwareAction base class."""
 
+    def test_validate_session_raises_without_session(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        from rhapsody_cli.session import SessionManager
+
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", tmp_path / ".rhapsody-cli")
+        action = _FakeSessionAction(command_id="test")
+
+        with pytest.raises(CliExecutionError, match="Not connected"):
+            SessionAwareAction.validate_session(action)
+
+    def test_validate_session_updates_activity_with_valid_session(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        from rhapsody_cli.session import Session, SessionManager
+
+        session_dir = tmp_path / ".rhapsody-cli"
+        session_dir.mkdir(parents=True)
+        session_file = session_dir / "session.json"
+        old_time = datetime.now() - timedelta(minutes=5)
+        session: Session = {
+            "connected": True,
+            "instance_type": "attached",
+            "connected_at": old_time.isoformat(),
+            "last_activity": old_time.isoformat(),
+            "timeout_minutes": 10,
+        }
+        session_file.write_text(json.dumps(session))
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        SessionAwareAction.validate_session(_FakeSessionAction(command_id="test"))
+
+        loaded = json.loads(session_file.read_text())
+        last_activity = datetime.fromisoformat(loaded["last_activity"])
+        assert (datetime.now() - last_activity).total_seconds() < 1.0
+
     def test_execute_raises_without_session(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """SessionAwareAction.execute() raises if no valid session."""
         from rhapsody_cli.session import SessionManager
@@ -516,3 +548,19 @@ class TestRenderOutput:
     def test_print_formatted_output_uses_render_output(self, capsys: "pytest.CaptureFixture[str]") -> None:
         self._action("csv")._print_formatted_output(["A"], ["Name"], [["Alpha"]])
         assert capsys.readouterr().out == "Name\r\nAlpha\r\n\n"
+
+    def test_emit_result_json_prints_payload(self, capsys: "pytest.CaptureFixture[str]") -> None:
+        self._action("json").emit_result("Created X", {"created": ["X"]})
+        assert json.loads(capsys.readouterr().out) == {"created": ["X"]}
+
+    def test_emit_result_csv_prints_rows(self, capsys: "pytest.CaptureFixture[str]") -> None:
+        self._action("csv").emit_result("Created X", {"created": 1})
+        out = capsys.readouterr().out
+        assert "Field,Value" in out and "created,1" in out
+
+    def test_emit_result_table_logs_only(self, capsys: "pytest.CaptureFixture[str]") -> None:
+        action = self._action("table")
+        with patch.object(action.logger, "info") as mock_info:
+            action.emit_result("Created X")
+        mock_info.assert_called_once_with("Created X")
+        assert capsys.readouterr().out == ""

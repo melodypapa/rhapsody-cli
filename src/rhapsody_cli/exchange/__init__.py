@@ -3,7 +3,7 @@
 Public API:
     - RhapsodyImporter: YAML dict -> Rhapsody model
     - RhapsodyExporter: Rhapsody model -> YAML dict
-    - RhapsodyYaml: file I/O wrapper around PyYAML
+    - RhapsodyYaml: file I/O wrapper around PyYAML and JSON (format by extension)
     - SCHEMA_VERSION: YAML schema format version (currently 2)
 """
 

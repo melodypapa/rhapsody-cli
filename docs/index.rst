@@ -197,6 +197,7 @@ Documentation Structure
 
    user_guide/installation
    user_guide/quickstart
+   user_guide/getting_started_with_the_api
    user_guide/connecting_to_rhapsody
    user_guide/working_with_projects
    user_guide/working_with_packages
@@ -206,6 +207,12 @@ Documentation Structure
    user_guide/working_with_ports
    user_guide/working_with_elements
    user_guide/cli_tools
+
+.. toctree::
+   :maxdepth: 3
+   :caption: Command Reference:
+
+   commands/index
 
 .. toctree::
    :maxdepth: 2

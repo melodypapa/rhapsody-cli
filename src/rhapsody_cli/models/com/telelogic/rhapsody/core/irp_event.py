@@ -15,6 +15,10 @@ class IRPEvent(IRPInterfaceItem):
     ``base_event`` and ``super_event`` are read/write Python properties.
     """
 
+    # find_nested_element returns a generic dispatch; cast so this wrapper's
+    # COM surface is the real IRPEvent interface.
+    _PYWIN_INTERFACE = "IRPEvent"
+
     # IRPEvent method parity checklist:
     # [x] base_event                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] super_event                   [x] impl  [x] docstring  [x] unit test  [ ] integration test

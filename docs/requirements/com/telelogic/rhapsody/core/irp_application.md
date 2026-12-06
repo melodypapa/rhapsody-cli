@@ -40,6 +40,12 @@ where Java declares both accessors) backed by `get_com_property` /
 (shape confirmed by the regenerated `IRPApplication_api_report.md` MATCH rows).
 The Python-facing names are recorded in `documented_aliases` under
 `IRPApplication` so the validator accepts the dropped `get_`/`set_` prefix.
+Fifteen Design Manager methods now raise `RhapsodyDeprecatedException` before
+dispatch, with `java-api-deprecated` evidence in the sync ledger and
+unit/integration exception assertions. Fourteen were promoted from live Java
+API probes returning the exact `Rhapsody deprecated API` message; `set_dm_property`
+was promoted by the 2026-12-04 user decision that all deprecated members fail
+consistently instead of warning, even though its probe returned `Unspecified error`.
 The wrapper now covers the full JavaDoc surface: all 156 previously unwrapped
 members have Python bindings plus `get_plug_in_window` (the Java
 `getPlugInWindow` / pywin32 `GetPlugInWindow` case-insensitive alias). The
@@ -57,4 +63,4 @@ integration tests pinned `AttributeError`); they were removed in the
 2026-11-22 review fix — the integration teardown closes each project through
 the exposed `IRPProject.close()` member instead.
 **Implementation:** src/rhapsody_cli/models/com/telelogic/rhapsody/core/irp_application.py:IRPApplication; facade src/rhapsody_cli/application.py:RhapsodyApplication (subclass)
-**Last Changed:** 2026-11-23
+**Last Changed:** 2026-12-04

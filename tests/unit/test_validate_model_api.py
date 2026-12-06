@@ -611,10 +611,25 @@ def test_markdown_report_includes_java_package() -> None:
     assert "- Java package: `com.telelogic.rhapsody.core`" in report
 
 
+def test_reclassify_java_api_deprecated_members_as_resolved_stubs() -> None:
+    matched_rows = [("set_dm_bool_property() -> setDMBoolProperty", "setDMBoolProperty (method)", "setDMBoolProperty (method)", "MATCH", "—")]
+
+    remaining, resolved = validator.reclassify_java_api_deprecated(
+        matched_rows,
+        "IRPApplication",
+        _authority(java_deprecated={"IRPApplication": ["setDMBoolProperty"]}),
+    )
+
+    assert remaining == []
+    assert len(resolved) == 1
+    assert resolved[0][3] == "JAVA_API_DEPRECATED"
+
+
 def test_markdown_report_excludes_resolved_stubs_from_deviation_count() -> None:
     informational = [
         ("open_diagram_view()", "openDiagramView (method)", "OpenDiagramView (method)", "UNAVAILABLE_DOCUMENTED", "Documented decision: unsupported."),
         ("override_inheritance()", "overrideInheritance (method)", "overrideInheritance (method)", "JAVA_API_NOT_IMPLEMENTED", "Not implemented."),
+        ("set_dm_bool_property()", "setDMBoolProperty (method)", "setDMBoolProperty (method)", "JAVA_API_DEPRECATED", "RhapsodyDeprecatedException stub."),
         ("python_only()", "—", "pythonOnly (method)", "PYTHON_ONLY_MEMBER", "Remove the extra member."),
     ]
 
@@ -630,7 +645,7 @@ def test_markdown_report_excludes_resolved_stubs_from_deviation_count() -> None:
     )
 
     assert "- Deviation items: `1` (actionable `0`, expected binding differences `1`, wrapper backlog `0`)" in report
-    assert "- Resolved stubs (not counted as deviations): `2`" in report
+    assert "- Resolved stubs (not counted as deviations): `3`" in report
     assert "## Resolved Stubs (not deviations)" in report
     resolved_section = report.split("## Resolved Stubs (not deviations)")[1].split("## Wrapper Backlog")[0]
     expected_section = report.split("## Expected Binding Differences")[1].split("## Resolved Stubs")[0]
@@ -706,6 +721,7 @@ def _authority(
     signatures: Optional[Dict[str, Dict[str, Dict[str, object]]]] = None,
     intentionally: Optional[Dict[str, List[str]]] = None,
     java_not_implemented: Optional[Dict[str, List[str]]] = None,
+    java_deprecated: Optional[Dict[str, List[str]]] = None,
 ) -> AuthorityData:
     """Build an AuthorityData carrying only the documented-decision maps under test."""
     return AuthorityData(
@@ -714,6 +730,7 @@ def _authority(
         documented_unavailable=unavailable or {},
         documented_intentionally_unsupported=intentionally or {},
         java_api_not_implemented=java_not_implemented or {},
+        java_api_deprecated=java_deprecated or {},
         signatures=signatures or {},
     )
 
@@ -1232,6 +1249,16 @@ def test_collect_wrapper_arg_types_maps_optional_model_wrappers_to_com(tmp_path:
     )
 
     assert validator.collect_wrapper_arg_types("IRPThing", tmp_path) == {"AddLink": ["com", "com"]}
+
+
+def test_collect_wrapper_arg_types_maps_quoted_forward_refs_to_com(tmp_path: Path) -> None:
+    source = tmp_path / "model_thing.py"
+    source.write_text(
+        "class IRPThing:\n    def add_edge(self, source: 'IRPGraphElement', target: 'IRPGraphNode'):\n        return self.call_com(lambda: self._com.AddEdge(source._com, target._com))\n",
+        encoding="utf-8",
+    )
+
+    assert validator.collect_wrapper_arg_types("IRPThing", tmp_path) == {"AddEdge": ["com", "com"]}
 
 
 def test_annotation_text_renders_optional_subscript_without_unparse() -> None:

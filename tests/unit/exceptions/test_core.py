@@ -1,6 +1,6 @@
 """Tests for rhapsody_cli.exceptions."""
 
-from rhapsody_cli.exceptions import RhapsodyConnectionError, RhapsodyRuntimeException
+from rhapsody_cli.exceptions import RhapsodyConnectionError, RhapsodyDeprecatedException, RhapsodyRuntimeException
 
 
 def test_rhapsody_runtime_exception_preserves_message() -> None:
@@ -15,6 +15,13 @@ def test_rhapsody_connection_error_preserves_message() -> None:
 
     assert str(exc) == "no running instance found"
     assert isinstance(exc, Exception)
+
+
+def test_rhapsody_deprecated_exception_preserves_message_and_runtime_hierarchy() -> None:
+    exc = RhapsodyDeprecatedException("legacy API is unavailable")
+
+    assert str(exc) == "legacy API is unavailable"
+    assert isinstance(exc, RhapsodyRuntimeException)
 
 
 def test_rhapsody_runtime_exception_is_not_a_connection_error() -> None:

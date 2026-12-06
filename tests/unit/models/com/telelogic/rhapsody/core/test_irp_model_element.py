@@ -366,6 +366,30 @@ def test_wrap_falls_back_to_model_element_for_unregistered_type() -> None:
     assert wrapped.name == "Mystery"
 
 
+def test_wrap_uses_interface_name_when_meta_class_is_unregistered() -> None:
+    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_connector import IRPConnector
+
+    fake = make_fake_element("Condition", properties={"interfaceName": "IRPConnector"})
+
+    assert isinstance(IRPModelElement.wrap(fake), IRPConnector)
+
+
+def test_wrap_uses_interface_name_when_meta_class_property_is_unavailable() -> None:
+    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_node import IRPGraphNode
+
+    class FakeGraphicsDispatch:
+        def __getattr__(self, member_name: str) -> object:
+            if member_name == "metaClass":
+                raise make_com_error("metaClass is not exposed")
+            if member_name == "interfaceName":
+                return "IRPGraphNode"
+            raise AttributeError(member_name)
+
+    fake = FakeGraphicsDispatch()
+    assert isinstance(IRPModelElement.wrap(fake), IRPGraphNode)
+    assert isinstance(IRPCollection(make_fake_collection([fake])).get_item(1), IRPGraphNode)
+
+
 def test_wrap_handles_none_com_object() -> None:
     wrapped = IRPModelElement.wrap(None)
 

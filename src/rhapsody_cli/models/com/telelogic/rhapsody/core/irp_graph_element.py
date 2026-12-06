@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Optional, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -75,11 +75,11 @@ class IRPGraphElement(IRPModelElement):
         self.set_com_property(self._com, "associatedImage", associated_image)
 
     @property
-    def graphical_parent(self) -> IRPGraphElement:
-        """Returns the graphical parent of this graph element.
+    def graphical_parent(self) -> IRPGraphElement | None:
+        """Returns the graphical parent of this graph element, if one exists.
 
         Returns:
-            The graphical parent of this graph element.
+            The graphical parent, or ``None`` for a top-level graph element.
 
         Raises:
             RhapsodyRuntimeException: If the operation fails.
@@ -87,7 +87,7 @@ class IRPGraphElement(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPGraphElement::getGraphicalParent()
         """
-        return cast(IRPGraphElement, self.wrap(self.get_com_property(self._com, "graphicalParent")))
+        return cast(Optional[IRPGraphElement], self.wrap(self.get_com_property(self._com, "graphicalParent")))
 
     @property
     def image_layout(self) -> str:

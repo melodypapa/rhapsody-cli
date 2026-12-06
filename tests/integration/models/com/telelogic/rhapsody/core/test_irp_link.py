@@ -7,6 +7,7 @@ import pytest
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
@@ -15,9 +16,9 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRela
 class TestIRPLinkIntegration:
     """Integration tests for IRPLink with real Rhapsody COM API.
 
-    No documented COM member creates a link directly, so each fixture builds
-    two classes, an association, and two global objects, then calls the
-    documented ``package.addLink`` association form (``None`` ports).
+    Association-linked fixtures cover navigation. Writable end properties use
+    port-linked fixtures because Rhapsody rejects changes on links that
+    instantiate an association.
     """
 
     @staticmethod
@@ -47,6 +48,21 @@ class TestIRPLinkIntegration:
 
         assert isinstance(link, IRPLink)
         return package, link, from_part, to_part, association
+
+    def _port_link(self, project: IRPProject, prefix: str) -> tuple[IRPPackage, IRPLink]:
+        """Create a link between two real object ports without an association."""
+        package = project.add_package(self._unique(f"{prefix}Pkg"))
+        from_class = package.add_class(self._unique(f"{prefix}FromClass"))
+        to_class = package.add_class(self._unique(f"{prefix}ToClass"))
+        from_port = from_class.add_new_aggr("Port", self._unique(f"{prefix}FromPort"))
+        to_port = to_class.add_new_aggr("Port", self._unique(f"{prefix}ToPort"))
+        assert isinstance(from_port, IRPPort)
+        assert isinstance(to_port, IRPPort)
+        from_object = IRPInstance(package.add_global_object(self._unique(f"{prefix}FromObject"), from_class.name, package.name)._com)
+        to_object = IRPInstance(package.add_global_object(self._unique(f"{prefix}ToObject"), to_class.name, package.name)._com)
+        link = package.add_link(from_object, to_object, None, from_port, to_port)
+        assert isinstance(link, IRPLink)
+        return package, link
 
     def test_from_(self, test_project: IRPProject) -> None:
         package, link, from_part, _to_part, _association = self._link(test_project, "LinkFrom")
@@ -82,7 +98,7 @@ class TestIRPLinkIntegration:
         )
     )
     def test_end1_multiplicity(self, test_project: IRPProject) -> None:
-        package, link, _from_part, _to_part, _association = self._link(test_project, "LinkEnd1Multiplicity")
+        package, link = self._port_link(test_project, "LinkEnd1Multiplicity")
         try:
             link.end1_multiplicity = "0..1"
 
@@ -94,7 +110,7 @@ class TestIRPLinkIntegration:
         reason=("2026-11-30 live blocker: the end1Name setter faults with COM E_FAIL " "on an authentic link fixture; the Java API probe reproduces. Exact catalog " "binding retained; issue #202.")
     )
     def test_end1_name(self, test_project: IRPProject) -> None:
-        package, link, _from_part, _to_part, _association = self._link(test_project, "LinkEnd1Name")
+        package, link = self._port_link(test_project, "LinkEnd1Name")
         try:
             name = self._unique("End1")
 
@@ -110,7 +126,7 @@ class TestIRPLinkIntegration:
         )
     )
     def test_end2_multiplicity(self, test_project: IRPProject) -> None:
-        package, link, _from_part, _to_part, _association = self._link(test_project, "LinkEnd2Multiplicity")
+        package, link = self._port_link(test_project, "LinkEnd2Multiplicity")
         try:
             link.end2_multiplicity = "*"
 
@@ -122,7 +138,7 @@ class TestIRPLinkIntegration:
         reason=("2026-11-30 live blocker: the end2Name setter faults with COM E_FAIL " "on an authentic link fixture; the Java API probe reproduces. Exact catalog " "binding retained; issue #202.")
     )
     def test_end2_name(self, test_project: IRPProject) -> None:
-        package, link, _from_part, _to_part, _association = self._link(test_project, "LinkEnd2Name")
+        package, link = self._port_link(test_project, "LinkEnd2Name")
         try:
             name = self._unique("End2")
 

@@ -3,6 +3,7 @@
 import uuid
 
 import pytest
+from win32com.client import CastTo
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
@@ -15,10 +16,11 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_view import IRPTa
 class TestIRPTableViewIntegration:
     """Integration tests for IRPTableView with real Rhapsody COM API.
 
-    No documented COM member creates a table view directly, so the fixture
-    creates one through the generic ``addNewAggr`` aggregator. The seven
-    members absent from the pywin32 catalog raise ``NotImplementedError``
-    before dispatch and are asserted here with their documented evidence.
+    The fixture creates the view and its layout through ``addNewAggr``, then
+    casts both COM dispatches to their published interfaces and attaches the
+    layout with ``setItsTableLayout``. The seven members absent from the
+    pywin32 catalog raise ``NotImplementedError`` before dispatch and are
+    asserted here with their documented evidence.
     """
 
     @staticmethod
@@ -27,8 +29,13 @@ class TestIRPTableViewIntegration:
 
     def _table_view(self, project: IRPProject, prefix: str) -> tuple[IRPPackage, IRPTableView]:
         package = project.add_package(self._unique(f"{prefix}Pkg"))
-        view = package.add_new_aggr("TableView", self._unique(f"{prefix}View"))
-        assert isinstance(view, IRPTableView)
+        raw_view = package.add_new_aggr("TableView", self._unique(f"{prefix}View"))
+        raw_layout = package.add_new_aggr("TableLayout", self._unique(f"{prefix}Layout"))
+        assert isinstance(raw_view, IRPTableView)
+        assert isinstance(raw_layout, IRPTableLayout)
+        view = IRPTableView(CastTo(raw_view._com, "IRPTableView"))
+        layout = IRPTableLayout(CastTo(raw_layout._com, "IRPTableLayout"))
+        view.set_its_table_layout(layout)
         return package, view
 
     def test_get_content(self, test_project: IRPProject) -> None:

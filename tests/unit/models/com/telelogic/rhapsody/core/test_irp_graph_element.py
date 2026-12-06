@@ -36,6 +36,11 @@ class TestIRPGraphElement:
         assert result.name == "Parent"
         fake.getGraphicalParent.assert_not_called()
 
+    def test_graphical_parent_returns_none_when_unset(self) -> None:
+        fake = make_fake_element("GraphElement", properties={"graphicalParent": None})
+
+        assert IRPGraphElement(fake).graphical_parent is None
+
     def test_image_layout_reads_com_property(self) -> None:
         fake = make_fake_element("GraphElement", properties={"imageLayout": "Structured"})
 

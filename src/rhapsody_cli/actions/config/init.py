@@ -33,4 +33,7 @@ class ConfigInitAction(AbstractAction):
             force=args.force,
         )
         # NOTE: Result data to stdout so it stays safe for piping/redirection.
-        print(f"Config written: {path}")
+        if self.output_format == "table":
+            print(f"Config written: {path}")
+        else:
+            self.emit_result(f"Config written: {path}", {"config_path": str(path)})

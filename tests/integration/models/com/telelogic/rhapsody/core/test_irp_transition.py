@@ -4,6 +4,7 @@ import uuid
 
 import pytest
 
+from rhapsody_cli.exceptions.core import RhapsodyRuntimeException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
@@ -185,9 +186,8 @@ class TestIRPTransitionIntegration:
         try:
             transition, _, _ = self._transition(statechart)
 
-            transition.override_inheritance()
-
-            assert transition.is_overridden == 1
+            with pytest.raises(NotImplementedError, match="overrideInheritance: Java API reports 'Not implemented'"):
+                transition.override_inheritance()
         finally:
             package.delete_from_project()
 
@@ -202,11 +202,9 @@ class TestIRPTransitionIntegration:
         package, statechart = self._statechart(test_project)
         try:
             transition, _, _ = self._transition(statechart)
-            transition.override_inheritance()
 
-            transition.unoverride_inheritance()
-
-            assert transition.is_overridden == 0
+            with pytest.raises(NotImplementedError, match="unoverrideInheritance: Java API reports 'Not implemented'"):
+                transition.unoverride_inheritance()
         finally:
             package.delete_from_project()
 
@@ -222,7 +220,10 @@ class TestIRPTransitionIntegration:
         try:
             transition, _, _ = self._transition(statechart)
 
-            assert transition.reset_label_inheritance() is not None
+            # Java probe: "Can't modify the transition label. There is no
+            # inheritance." The fixture has no base statechart to inherit from.
+            with pytest.raises(RhapsodyRuntimeException):
+                transition.reset_label_inheritance()
         finally:
             package.delete_from_project()
 

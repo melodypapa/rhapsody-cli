@@ -73,7 +73,7 @@ class PortUpdateAction(AbstractPortAction):
 
         self._set_attributes(classifier, port, data)
 
-        self.logger.info("Successfully updated port: %s", port.name)
+        self.emit_result(f"Successfully updated port: {port.name}", {"updated": port.name})
 
     def _load_json_data(self, attributes_input: str) -> Dict[str, object]:
         """Load JSON data via the shared helper (see actions.support)."""

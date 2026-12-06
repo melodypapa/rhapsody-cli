@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+from typing import Optional
 
 from rhapsody_cli import __version__
 from rhapsody_cli.actions.abstract_action import RootCommandAction
@@ -24,11 +25,14 @@ class VersionAction(RootCommandAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Show CLI version and optionally Rhapsody version."""
+        self.output_format = getattr(args, "format", "table")
         # NOTE: Version output is the command's result data, written to stdout
         # via print() so it stays safe for piping (e.g. `rhapsody-cli version`).
-        print(f"rhapsody-cli version: {__version__}")
+        if self.output_format == "table":
+            print(f"rhapsody-cli version: {__version__}")
 
         # Try to show Rhapsody version if connected
+        version: Optional[str] = None
         session_manager = SessionManager()
         session = session_manager.load()
 
@@ -36,6 +40,13 @@ class VersionAction(RootCommandAction):
             try:
                 app = RhapsodyApplication.connect(attach_only=True)
                 version = app.version()
-                print(f"Rhapsody version: {version}")
             except RhapsodyConnectionError:
                 pass  # Not running, that's OK
+
+        if self.output_format == "table":
+            if version:
+                print(f"Rhapsody version: {version}")
+            return
+
+        payload = {"cli_version": __version__, "rhapsody_version": version}
+        print(self._render_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()]))

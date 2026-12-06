@@ -13,6 +13,7 @@ from rhapsody_cli.commands.attribute_command import AttributeCommand
 from rhapsody_cli.commands.class_command import ClassCommand
 from rhapsody_cli.commands.codegen_command import CodegenCommand
 from rhapsody_cli.commands.config_command import ConfigCommand
+from rhapsody_cli.commands.demo_command import DemoCommand
 from rhapsody_cli.commands.diagram_command import DiagramCommand
 from rhapsody_cli.commands.history_command import HistoryCommand
 from rhapsody_cli.commands.model_command import ModelCommand
@@ -64,7 +65,25 @@ def build_registry() -> Dict[str, CliEntry]:
         "requirement": RequirementCommand(),
         "history": HistoryCommand(),
         "diagram": DiagramCommand(),
+        "demo": DemoCommand(),
     }
+
+
+def _enable_trailing_global_flags(parser: argparse.ArgumentParser) -> None:
+    """Install the global flags on every subparser beneath ``parser``.
+
+    argparse only accepts options that belong to the parser handling the
+    current token, so a flag placed after a command would otherwise be an
+    unknown argument. ``default=argparse.SUPPRESS`` is essential: when the
+    flag is absent in the trailing position, the subparser must not reset a
+    value that the root parser already read in the leading position.
+    """
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for sub_parser in action.choices.values():
+                sub_parser.add_argument("--format", choices=["table", "json", "csv"], default=argparse.SUPPRESS, help="Output format (global; before or after the command)")
+                sub_parser.add_argument("-v", "--verbose", action="store_true", default=argparse.SUPPRESS, help="Enable debug logging")
+                _enable_trailing_global_flags(sub_parser)
 
 
 def build_root_parser(commands: Dict[str, CliEntry]) -> argparse.ArgumentParser:
@@ -79,13 +98,14 @@ def build_root_parser(commands: Dict[str, CliEntry]) -> argparse.ArgumentParser:
         parsed namespace selects the dispatcher.
     """
     parser = argparse.ArgumentParser(prog="rhapsody-cli", description="Rhapsody CLI")
-    parser.add_argument("--format", choices=["table", "json", "csv"], default="table", help="Output format (global; use before the command)")
+    parser.add_argument("--format", choices=["table", "json", "csv"], default="table", help="Output format (global; before or after the command)")
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging")
     subparsers = parser.add_subparsers(dest="command", required=True, metavar="<command>")
     for entry in commands.values():
         entry.register(subparsers)
     for name, sub_parser in subparsers.choices.items():
         sub_parser.set_defaults(entry=commands[name])
+    _enable_trailing_global_flags(parser)
     return parser
 
 

@@ -2,7 +2,7 @@
 
 Consolidates the pre-existing ``connect._get_timeout`` chain
 (CLI flag > ``~/.rhapsody-cli/config.json`` > ``RHAPSODY_CLI_TIMEOUT`` >
-default 5) into ``rhapsody_cli.config``. Keys: ``attach_only``,
+default 0) into ``rhapsody_cli.config``. Keys: ``attach_only``,
 ``timeout_minutes``, ``hidden_ui``, ``default_format`` — no ``prog_id``
 (the facade has no plumbing for it).
 """
@@ -53,20 +53,21 @@ class TestResolveTimeout:
     def test_env_tier(self) -> None:
         assert resolve_timeout(None, {}, "99") == 99
 
-    def test_default(self) -> None:
-        assert resolve_timeout(None, {}, None) == DEFAULT_TIMEOUT_MINUTES
+    def test_default_is_zero(self) -> None:
+        assert DEFAULT_TIMEOUT_MINUTES == 0
+        assert resolve_timeout(None, {}, None) == 0
 
     def test_negative_flag_falls_to_default(self) -> None:
-        assert resolve_timeout(-1, {"timeout_minutes": 42}, "99") == 5
+        assert resolve_timeout(-1, {"timeout_minutes": 42}, "99") == 0
 
     def test_negative_config_falls_to_default(self) -> None:
-        assert resolve_timeout(None, {"timeout_minutes": -3}, None) == 5
+        assert resolve_timeout(None, {"timeout_minutes": -3}, None) == 0
 
     def test_non_numeric_config_falls_to_env(self) -> None:
         assert resolve_timeout(None, {"timeout_minutes": "abc"}, "31") == 31
 
     def test_invalid_env_falls_to_default(self) -> None:
-        assert resolve_timeout(None, {}, "abc") == 5
+        assert resolve_timeout(None, {}, "abc") == 0
 
 
 class TestInitConfig:

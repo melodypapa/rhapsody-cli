@@ -2,7 +2,7 @@
 
 import argparse
 import logging
-from typing import List, NoReturn, Optional, cast
+from typing import Dict, List, NoReturn, Optional, cast
 
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.cli.formatters import OutputFormatter
@@ -54,6 +54,18 @@ class AbstractAction:
             args: The parsed argparse.Namespace for the command group.
         """
         raise NotImplementedError("Subclasses must implement the execute method.")
+
+    def emit_result(self, message: str, payload: "Optional[Dict[str, object]]" = None) -> None:
+        """Report a command result in the active output format.
+
+        The table form keeps the historical logger.info line; json/csv forms
+        emit a structured payload on stdout so it stays safe for piping.
+        """
+        if self.output_format == "table":
+            self.logger.info(message)
+            return
+        data: Dict[str, object] = payload if payload is not None else {"message": message}
+        print(self._render_output(data, ["Field", "Value"], [[key, str(value)] for key, value in data.items()]))
 
     def _print_formatted_output(self, data: object, headers: List[str], table_rows: List[List[str]], *, force_table: bool = False) -> None:
         """Format `data` per this action's output_format and print to stdout.
@@ -171,33 +183,35 @@ class SessionAwareAction(RhapsodyContextAction):
     All element actions (project, package, class, etc.) should inherit from this class.
 
     Usage:
-        Subclasses should call super().execute(args) at the start of their execute()
-        method to trigger the session check.
+        Subclasses can call ``super().execute(args)`` or ``validate_session()``
+        at the start of ``execute()`` to trigger the session check.
 
     Raises:
         CliExecutionError: If session is not valid or not connected.
     """
 
-    def execute(self, args: argparse.Namespace) -> None:
-        """Check session validity before allowing execution.
-
-        This method does NOT call super().execute() - it only performs the session
-        check and returns. Subclasses should call this via super().execute(args)
-        at the start of their execute() method.
-
-        Args:
-            args: Parsed command-line arguments.
+    def validate_session(self) -> None:
+        """Check the persisted CLI session and update its activity timestamp.
 
         Raises:
-            CliExecutionError: If not connected or session timed out.
+            CliExecutionError: If no valid session is available.
         """
         session_manager = SessionManager()
         session = session_manager.load()
-
         if not session or not session_manager.is_valid(session):
             raise CliExecutionError("Not connected. Run 'rhapsody-cli connect' first.")
-
         session_manager.update_activity(session)
+
+    def execute(self, args: argparse.Namespace) -> None:
+        """Check session validity before allowing execution.
+
+        Subclasses should call this via ``super().execute(args)`` or call
+        :meth:`validate_session` directly at the start of their own execute.
+
+        Args:
+            args: Parsed command-line arguments.
+        """
+        self.validate_session()
 
 
 class RootCommandAction(AbstractAction):
@@ -221,6 +235,7 @@ class RootCommandAction(AbstractAction):
         Args:
             namespace: The argparse namespace parsed by the root parser.
         """
+        self.output_format = getattr(namespace, "format", "table")
         self.execute(namespace)
 
 

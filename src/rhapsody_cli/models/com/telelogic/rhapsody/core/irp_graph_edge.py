@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Optional, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_element import IRPGraphElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -89,11 +89,11 @@ class IRPGraphEdge(IRPGraphElement):
         """
         return cast(IRPGraphEdge, self.wrap(self.call_com(lambda: self._com.embedNewFlow())))
 
-    def get_containing_arrow(self) -> IRPGraphEdge:
-        """Returns the containing arrow of this graph edge.
+    def get_containing_arrow(self) -> IRPGraphEdge | None:
+        """Returns the containing arrow of this graph edge, if one exists.
 
         Returns:
-            The containing arrow of this graph edge.
+            The containing arrow, or ``None`` for a top-level graph edge.
 
         Raises:
             RhapsodyRuntimeException: If the operation fails.
@@ -101,7 +101,7 @@ class IRPGraphEdge(IRPGraphElement):
         Reference:
             com.telelogic.rhapsody.core.IRPGraphEdge::getContainingArrow()
         """
-        return cast(IRPGraphEdge, self.wrap(self.call_com(lambda: self._com.getContainingArrow())))
+        return cast(Optional[IRPGraphEdge], self.wrap(self.call_com(lambda: self._com.getContainingArrow())))
 
 
 IRPModelElement.register_wrapper("GraphEdge", IRPGraphEdge)

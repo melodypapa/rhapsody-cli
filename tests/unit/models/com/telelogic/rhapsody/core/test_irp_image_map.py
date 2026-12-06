@@ -1,5 +1,7 @@
 """Unit tests for IRPImageMap."""
 
+import pytest
+
 from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPImageMap
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from tests.unit.models.fakes import make_fake_element
@@ -29,13 +31,12 @@ class TestIRPImageMap:
         assert IRPImageMap(fake).name == "MapName"
         fake.getName.assert_not_called()
 
-    def test_name_writes_com_property(self) -> None:
+    def test_name_is_read_only(self) -> None:
         fake = make_fake_element("ImageMap", properties={"name": "MapName"})
 
-        IRPImageMap(fake).name = "RenamedMap"
-
-        assert fake.name == "RenamedMap"
-        fake.setName.assert_not_called()
+        attribute = "name"
+        with pytest.raises(AttributeError):
+            setattr(IRPImageMap(fake), attribute, "RenamedMap")
 
     def test_picture_file_name_reads_com_property(self) -> None:
         fake = make_fake_element("ImageMap", properties={"pictureFileName": "diagram.emf"})

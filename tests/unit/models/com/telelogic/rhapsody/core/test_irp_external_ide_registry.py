@@ -22,4 +22,4 @@ class TestIRPExternalIDERegistry:
     def test_send_ide_text_message_binding(self) -> None:
         fake = make_fake_element("ExternalIDERegistry")
         IRPExternalIDERegistry(fake).send_ide_text_message("hello")
-        fake.sendIDETextMessage.assert_called_once_with("hello")
+        fake.SendIDETextMessage.assert_called_once_with("hello")

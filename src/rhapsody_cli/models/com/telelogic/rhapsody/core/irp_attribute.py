@@ -13,6 +13,10 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_variable import IRPVari
 class IRPAttribute(IRPVariable):
     """Wraps ``IRPAttribute``: represents an attribute in a classifier."""
 
+    # addNewAggr returns a generic IRPModelElement dispatch; cast so the
+    # type-specific COM properties below are actually available.
+    _PYWIN_INTERFACE = "IRPAttribute"
+
     # IRPAttribute method parity checklist:
     # [x] is_constant  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] is_ordered  [x] impl  [x] docstring  [x] unit test  [ ] integration test

@@ -65,19 +65,18 @@ class ClassLinkAction(AbstractClassAction):
             raise CliExecutionError(f"Class '{target_name}' not found")
 
         try:
+            source_id = args.path or args.guid
             if args.add:
                 source.add_generalization(target)  # type: ignore[attr-defined]
-                self.logger.info(
-                    "Added generalization: %s -> %s",
-                    args.path or args.guid,
-                    target_name,
+                self.emit_result(
+                    f"Added generalization: {source_id} -> {target_name}",
+                    {"operation": "add", "source": source_id, "target": target_name},
                 )
             else:
                 source.delete_generalization(target)  # type: ignore[attr-defined]
-                self.logger.info(
-                    "Removed generalization: %s -/-> %s",
-                    args.path or args.guid,
-                    target_name,
+                self.emit_result(
+                    f"Removed generalization: {source_id} -/-> {target_name}",
+                    {"operation": "remove", "source": source_id, "target": target_name},
                 )
         except Exception as e:
             self._handle_execution_error(e, f"Failed to modify generalization for class '{args.path or args.guid}'")
