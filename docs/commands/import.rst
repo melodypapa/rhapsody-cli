@@ -35,6 +35,30 @@ Options
    * - ``--yes``
      - Proceed without confirmation prompt
 
+Element types
+-------------
+
+``type`` is the metaclass Rhapsody reports. The 19 curated types keep their
+type-specific creators and wiring; every other ``type`` is created through
+``addNewAggr`` under its parent in the document, together with its
+``children``. ``stereotypes``, ``tags`` and ``description`` are applied to
+every element.
+
+When Rhapsody refuses a ``type`` under its parent, the element and its nested
+specs are reported in ``warnings``, counted in ``skipped``, and the rest of the
+document is still imported.
+
+Validation
+----------
+
+The whole document is checked before anything is created: the schema version
+must be in the accepted range, and every element document — nested ones
+included — needs a string ``name`` and ``type``. ``--dry-run`` runs the same
+check and prints the element counts per type.
+
+The result payload reports ``created``, ``found``, ``skipped``, ``warnings``,
+``unresolved`` and ``saved``.
+
 Inherited global options
 ------------------------
 
