@@ -502,55 +502,116 @@ def _return_conversion(function: ast.FunctionDef) -> Optional[str]:
     return None
 
 
+def _is_direct_com_call(node: ast.AST) -> bool:
+    """Return whether ``node`` is a ``self._com.<Name>(...)`` call."""
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "_com"
+
+
 def _param_conversions(function: ast.FunctionDef) -> Dict[str, str]:
     """Return parameters the body immediately converts at the COM boundary.
 
     Recognised shapes: ``set_com_property(..., 1 if param else 0)`` and
     ``set_com_property(..., int(param))`` — the annotation then describes what
     callers pass (e.g. ``bool``) while the COM boundary receives the integer.
+    The same shapes count when they sit inside the ``call_com`` lambda
+    (``call_com(lambda: self._com.setName(1 if param else 0))``), because the
+    COM boundary is the inner ``self._com`` call, not the helper.
     """
     conversions: Dict[str, str] = {}
     for node in ast.walk(function):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in _BINDING_CALL_ATTRS:
-            for argument in node.args:
-                if isinstance(argument, ast.IfExp) and isinstance(argument.body, ast.Constant) and isinstance(argument.orelse, ast.Constant):
-                    for name_node in ast.walk(argument.test):
-                        if isinstance(name_node, ast.Name):
-                            conversions[name_node.id] = "bool"
-                if isinstance(argument, ast.Call) and isinstance(argument.func, ast.Name) and argument.func.id in _CONVERSION_FUNCTIONS:
-                    if argument.args and isinstance(argument.args[0], ast.Name):
-                        conversions[argument.args[0].id] = _CONVERSION_FUNCTIONS[argument.func.id]
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) or node.func.attr not in _BINDING_CALL_ATTRS:
+            continue
+        arguments = list(node.args)
+        for inner in ast.walk(node):
+            if _is_direct_com_call(inner):
+                arguments.extend(inner.args)
+        for argument in arguments:
+            if isinstance(argument, ast.IfExp) and isinstance(argument.body, ast.Constant) and isinstance(argument.orelse, ast.Constant):
+                for name_node in ast.walk(argument.test):
+                    if isinstance(name_node, ast.Name):
+                        conversions[name_node.id] = "bool"
+            if isinstance(argument, ast.Call) and isinstance(argument.func, ast.Name) and argument.func.id in _CONVERSION_FUNCTIONS:
+                if argument.args and isinstance(argument.args[0], ast.Name):
+                    conversions[argument.args[0].id] = _CONVERSION_FUNCTIONS[argument.func.id]
     return conversions
 
 
-def _annotation_waivers(root: Path, interface_name: str) -> Set[Tuple[str, str]]:
-    """Load ``(member, code)`` waiver pairs from the annotation-waivers ledger.
+_ANNOTATION_FINDING_CODES = {
+    "MISSING_ANNOTATION",
+    "RETURN_TYPE_MISMATCH",
+    "PARAMETER_TYPE_MISMATCH",
+    "PARAMETER_COUNT_MISMATCH",
+    "COM_PARAMETER_TYPE_MISMATCH",
+}
+# Presence is absolute: a missing annotation is never waived, only fixed.
+_WAIVABLE_ANNOTATION_CODES = _ANNOTATION_FINDING_CODES - {"MISSING_ANNOTATION"}
+# Codes decided by the JavaDoc signature; without the JavaDoc page they cannot fire.
+_JAVADOC_DRIVEN_CODES = {"RETURN_TYPE_MISMATCH", "PARAMETER_TYPE_MISMATCH", "PARAMETER_COUNT_MISMATCH"}
+
+
+def _annotation_waiver_rows(root: Path, interface_name: str) -> List[Tuple[str, str, str]]:
+    """Return the interface's waiver-ledger rows as ``(member, code, evidence)`` triples.
 
     The ledger lives at ``docs/reports/sync-todo/annotation-waivers.md`` with
     one ``## <INTERFACE>`` section per wrapper and rows of
-    ``| Member | Code | Evidence |``. A waiver is a reviewed, documented
-    deviation (evidence text required); a missing ledger means no waivers.
+    ``| Member | Code | Evidence |``. A missing ledger means no waivers.
     """
     ledger_path = root / "docs" / "reports" / "sync-todo" / "annotation-waivers.md"
     if not ledger_path.is_file():
-        return set()
+        return []
     try:
         text = ledger_path.read_text(encoding="utf-8")
     except OSError:
-        return set()
-    section: Optional[List[str]] = None
-    waivers: Set[Tuple[str, str]] = set()
+        return []
+    rows: List[Tuple[str, str, str]] = []
+    in_section = False
     for line in text.splitlines():
         if line.startswith("## "):
-            section = [line[3:].strip()] if line[3:].strip() == interface_name else None
+            in_section = line[3:].strip() == interface_name
             continue
-        if section is None or not line.strip().startswith("|"):
+        if not in_section or not line.strip().startswith("|"):
             continue
         row = _split_table_row(line)
         if row is None or len(row) < 2 or row[0] in ("Member", "---", "—"):
             continue
-        waivers.add((row[0].strip("` "), row[1].strip("` ")))
-    return waivers
+        # ``_split_table_row`` splits on every pipe, so an escaped ``\|`` inside
+        # the evidence text arrives as extra cells; rejoin them.
+        evidence = "|".join(row[2:]).strip()
+        rows.append((row[0].strip("` "), row[1].strip("` "), evidence))
+    return rows
+
+
+def _mapped_parameters(function: ast.FunctionDef) -> List[ast.arg]:
+    """Return the parameters the conformance checks map onto a signature, in declaration order.
+
+    Positional-only, positional-or-keyword, and keyword-only parameters are
+    listed in order; ``self``/``cls`` is dropped from instance methods and
+    classmethods but kept for ``@staticmethod``, whose first parameter is a real
+    argument. ``*args``/``**kwargs`` have no positional counterpart in a
+    signature and are presence-checked separately by the caller.
+    """
+    arguments = function.args
+    is_static = any(isinstance(decorator, ast.Name) and decorator.id == "staticmethod" for decorator in function.decorator_list)
+    positional = list(arguments.posonlyargs) + list(arguments.args)
+    if positional and not is_static:
+        positional = positional[1:]
+    return positional + list(arguments.kwonlyargs)
+
+
+def _missing_annotations(function: ast.FunctionDef) -> List[str]:
+    """Return the unannotated parts of a member's signature (``return`` and parameter labels)."""
+    missing: List[str] = []
+    if function.returns is None:
+        missing.append("return")
+    for argument in _mapped_parameters(function):
+        if argument.annotation is None:
+            missing.append(f"parameter '{argument.arg}'")
+    arguments = function.args
+    if arguments.vararg is not None and arguments.vararg.annotation is None:
+        missing.append(f"parameter '*{arguments.vararg.arg}'")
+    if arguments.kwarg is not None and arguments.kwarg.annotation is None:
+        missing.append(f"parameter '**{arguments.kwarg.arg}'")
+    return missing
 
 
 def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: str) -> List[str]:
@@ -573,6 +634,12 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
     extensions) are presence-checked only. A property getter resolves its
     JavaDoc evidence from the ``getX()`` or bare-name accessor, a property
     setter from ``setX()``.
+
+    A reviewed waiver in ``docs/reports/sync-todo/annotation-waivers.md``
+    suppresses exactly its ``(member, code)`` finding. The ledger is validated
+    like the wrapper: a row must name a waivable finding code and carry
+    evidence text, and a row that suppresses nothing is stale and fails — the
+    waiver must stay an exact record of a live deviation.
     """
     issues: List[str] = []
     lowered_signatures: Dict[str, dict] = {}
@@ -591,14 +658,28 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
         java_signatures = {}
     java_by_lower = {name.lower(): signature for name, signature in java_signatures.items()}
     base_index = _wrapper_base_index(root)
-    waivers = _annotation_waivers(root, interface_name)
+    waiver_rows = _annotation_waiver_rows(root, interface_name)
+    waivers = {(member, code) for member, code, _evidence in waiver_rows}
+    raised: Set[Tuple[str, str]] = set()
+
+    for member, code, evidence in waiver_rows:
+        if code not in _WAIVABLE_ANNOTATION_CODES:
+            issues.append(
+                f"{interface_name} annotation waiver for '{member}' names finding code '{code}', which is not a waivable code "
+                f"(waivable: {', '.join(sorted(_WAIVABLE_ANNOTATION_CODES))}; MISSING_ANNOTATION is never waived)"
+            )
+        elif not evidence:
+            issues.append(f"{interface_name} annotation waiver for '{member}' ({code}) has an empty Evidence cell; a waiver must record the reviewed, documented deviation")
 
     def java_signatures_for(com_name: str) -> List[Tuple[str, List[str]]]:
         found = java_signatures.get(com_name) or java_by_lower.get(com_name.lower())
         return found or []
 
-    def waived(member: str, code: str) -> bool:
-        return (member, code) in waivers
+    def report(member: str, code: str, message: str) -> None:
+        """Record a finding; a reviewed waiver suppresses exactly its ``(member, code)`` pair."""
+        raised.add((member, code))
+        if (member, code) not in waivers:
+            issues.append(message)
 
     tree = ast.parse(wrapper_source)
     for class_node in (node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)):
@@ -606,7 +687,7 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
             if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)) or function.name.startswith("_"):
                 continue
             accessor = _property_accessor_kind(function)
-            params = list(function.args.args[1:])
+            params = _mapped_parameters(function)
             bindings = _collect_bindings(function)
             com_name = bindings[0][0] if bindings else None
             shape = bindings[0][1] if bindings else None
@@ -631,22 +712,20 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
                 if reference is not None:
                     java_sigs = java_signatures_for(reference.group(1))
 
-            missing: List[str] = []
-            if function.returns is None:
-                missing.append("return")
-            for argument in params:
-                if argument.annotation is None:
-                    missing.append(f"parameter '{argument.arg}'")
+            missing = _missing_annotations(function)
             if missing:
                 issues.append(f"{interface_name} member '{function.name}' has no annotation for {', '.join(missing)} (MISSING_ANNOTATION)")
 
             if return_conversion is not None and function.returns is not None:
+                # A body conversion binds the annotation to the converted type;
+                # this is the wrapper contradicting itself, not a JavaDoc
+                # deviation, so no waiver can suppress it.
                 actual_return = _normalized_annotation(function.returns)
                 if actual_return != return_conversion:
                     issues.append(
                         f"{interface_name} member '{function.name}' declares return '{actual_return}' but its body converts the COM result to '{return_conversion}' (RETURN_TYPE_MISMATCH)"
                     )
-            elif java_sigs and not waived(function.name, "RETURN_TYPE_MISMATCH") and function.returns is not None:
+            elif java_sigs and function.returns is not None:
                 actual_return = _normalized_annotation(function.returns)
                 expected_candidates = [_java_type_to_python(java_return) for java_return, _java_params in java_sigs]
                 available = [expected for expected in expected_candidates if expected is not None]
@@ -654,16 +733,19 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
                     actual_return == expected or _is_covariant_refinement(base_index, actual_return, expected) for expected in available
                 )
                 if available and not conforms:
-                    issues.append(
-                        f"{interface_name} member '{function.name}' declares return '{actual_return}' but JavaDoc requires '{available[0]}' (RETURN_TYPE_MISMATCH)"
+                    report(
+                        function.name,
+                        "RETURN_TYPE_MISMATCH",
+                        f"{interface_name} member '{function.name}' declares return '{actual_return}' but JavaDoc requires '{available[0]}' (RETURN_TYPE_MISMATCH)",
                     )
 
-            if java_sigs and not waived(function.name, "PARAMETER_COUNT_MISMATCH"):
+            if java_sigs:
                 if signature_entry is None and not any(len(params) == len(java_params) for _rt, java_params in java_sigs):
-                    issues.append(
-                        f"{interface_name} member '{function.name}' takes {len(params)} parameter(s) but JavaDoc declares {len(java_sigs[0][1])} (PARAMETER_COUNT_MISMATCH)"
+                    report(
+                        function.name,
+                        "PARAMETER_COUNT_MISMATCH",
+                        f"{interface_name} member '{function.name}' takes {len(params)} parameter(s) but JavaDoc declares {len(java_sigs[0][1])} (PARAMETER_COUNT_MISMATCH)",
                     )
-            if java_sigs and not waived(function.name, "PARAMETER_TYPE_MISMATCH"):
                 catalog_types = [str(item) for item in signature_entry.get("types", [])] if isinstance(signature_entry, dict) else []
                 candidate_issues: List[List[str]] = []
                 for _java_return, java_params in java_sigs:
@@ -680,7 +762,8 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
                             # pass.
                             if actual_param != conversion:
                                 candidate.append(
-                                    f"{interface_name} member '{function.name}' declares parameter '{argument.arg}' as '{actual_param}' but its body converts it to '{conversion}' (PARAMETER_TYPE_MISMATCH)"
+                                    f"{interface_name} member '{function.name}' declares parameter '{argument.arg}' as '{actual_param}' "
+                                    f"but its body converts it to '{conversion}' (PARAMETER_TYPE_MISMATCH)"
                                 )
                             continue
                         expected_param = _java_type_to_python(java_params[index])
@@ -705,9 +788,10 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
                                 f"{interface_name} member '{function.name}' declares {kind} '{argument.arg}' as '{actual_param}' but JavaDoc requires '{expected_param}' (PARAMETER_TYPE_MISMATCH)"
                             )
                     candidate_issues.append(candidate)
-                issues.extend(min(candidate_issues, key=len))
+                for message in min(candidate_issues, key=len):
+                    report(function.name, "PARAMETER_TYPE_MISMATCH", message)
 
-            if signature_entry is not None and com_name is not None and not waived(function.name, "COM_PARAMETER_TYPE_MISMATCH"):
+            if signature_entry is not None and com_name is not None:
                 expected_types = [str(item) for item in signature_entry.get("types", [])]
                 for index in range(min(len(params), len(expected_types))):
                     argument = params[index]
@@ -717,10 +801,62 @@ def verify_wrapper_annotations(root: Path, interface_name: str, wrapper_source: 
                     actual_vocab = _python_type_vocabulary(actual_param)
                     expected_vocab = expected_types[index]
                     if expected_vocab != actual_vocab and (expected_vocab not in _NUMERIC_VARIANTS or actual_vocab not in _NUMERIC_VARIANTS):
-                        issues.append(
-                            f"{interface_name} member '{function.name}' declares parameter '{argument.arg}' as '{actual_param}' but the pywin32 signature for '{com_name}' records type '{expected_vocab}' (COM_PARAMETER_TYPE_MISMATCH)"
+                        report(
+                            function.name,
+                            "COM_PARAMETER_TYPE_MISMATCH",
+                            f"{interface_name} member '{function.name}' declares parameter '{argument.arg}' as '{actual_param}' "
+                            f"but the pywin32 signature for '{com_name}' records type '{expected_vocab}' (COM_PARAMETER_TYPE_MISMATCH)",
                         )
+
+    # A waiver that suppressed nothing is stale. A code is only judged when
+    # its evidence source was available: without the JavaDoc page no
+    # JavaDoc-driven finding can fire, and an absent evidence tree must not
+    # read as a stale waiver.
+    judged_codes = set(_JAVADOC_DRIVEN_CODES) if java_signatures else set()
+    if lowered_signatures:
+        judged_codes.add("COM_PARAMETER_TYPE_MISMATCH")
+    for member, code in sorted(waivers - raised):
+        if code in judged_codes:
+            issues.append(f"{interface_name} annotation waiver for '{member}' ({code}) is stale: the wrapper no longer raises that finding; remove the row")
     return issues
+
+
+def sweep_wrapper_annotations(root: Path) -> List[Tuple[str, List[str]]]:
+    """Run :func:`verify_wrapper_annotations` for every interface that has an API report.
+
+    The report set is the complete wrapper inventory (every ``IRP*`` wrapper
+    has one), so this is the whole-tree annotation check — the verification
+    for a rule change or a cross-wrapper sweep, where a hand-written
+    enumeration can silently skip a class. Returns ``(interface, issues)``
+    pairs for the interfaces with findings. An interface whose JavaDoc page is
+    unavailable is reported rather than passed: without it the JavaDoc-driven
+    checks cannot run, and a sweep must not pass vacuously.
+    """
+    results: List[Tuple[str, List[str]]] = []
+    for report_path in sorted(root.glob("docs/reports/**/*_api_report.md")):
+        report_text = report_path.read_text(encoding="utf-8")
+        report_match = _INTERFACE_PATTERN.search(report_text)
+        if report_match is None:
+            continue
+        interface_name = report_match.group(1)
+        try:
+            _wrapper_class, source_path = parse_report_target(report_text)
+            wrapper_path, _module_name = _canonical_import(root, source_path)
+        except ValueError as exc:
+            results.append((interface_name, [f"{interface_name}: {exc}"]))
+            continue
+        if not wrapper_path.is_file():
+            results.append((interface_name, [f"{interface_name}: Wrapper source does not exist: {wrapper_path}"]))
+            continue
+        issues: List[str] = []
+        try:
+            _simple_name, _java_package, _java_doc = find_java_doc(root, interface_name)
+        except (FileNotFoundError, ValueError, OSError) as exc:
+            issues.append(f"{interface_name}: JavaDoc unavailable, so the Java-contract checks could not run: {exc}")
+        issues.extend(verify_wrapper_annotations(root, interface_name, wrapper_path.read_text(encoding="utf-8")))
+        if issues:
+            results.append((interface_name, issues))
+    return results
 
 
 def verify_integration_exception_catches(test_source: str) -> List[str]:

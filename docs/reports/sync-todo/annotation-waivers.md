@@ -7,6 +7,13 @@ deliberate, documented Python-facing contract — never a shortcut for a missing
 fix. Add a row only with evidence the wrapper's own docstring or the live COM
 binding supports.
 
+`verify_sync.py` validates this ledger the same way it validates the wrapper:
+the Evidence cell is required, `Code` must be one of `RETURN_TYPE_MISMATCH`,
+`PARAMETER_TYPE_MISMATCH`, `PARAMETER_COUNT_MISMATCH`, or
+`COM_PARAMETER_TYPE_MISMATCH` (`MISSING_ANNOTATION` is never waived), and a row
+that suppresses no finding is stale and fails Step 8 — remove it once the
+wrapper is fixed.
+
 ## IRPApplication
 
 | Member | Code | Evidence |

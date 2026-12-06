@@ -59,7 +59,7 @@ class IRPUnit(IRPModelElement):
     # [inherited] get_nested_elements - provided by rp_model_element
     # No deprecated IRPUnit methods.
 
-    def copy_to_another_project(self, parent_in_target: IRPModelElement) -> IRPModelElement:
+    def copy_to_another_project(self, parent_in_target: IRPModelElement) -> IRPUnit:
         """Makes an editable copy of the unit in a different project.
 
         Args:
@@ -67,12 +67,12 @@ class IRPUnit(IRPModelElement):
                 new unit in the target project.
 
         Returns:
-            The wrapped unit that was created in the target project.
+            The wrapped ``IRPUnit`` that was created in the target project.
 
         Reference:
             com.telelogic.rhapsody.core.IRPUnit::copyToAnotherProject(com.telelogic.rhapsody.core.IRPModelElement parentInTarget)
         """
-        return cast(IRPModelElement, self.wrap(self.call_com(lambda: self._com.copyToAnotherProject(parent_in_target._com))))
+        return cast(IRPUnit, self.wrap(self.call_com(lambda: self._com.copyToAnotherProject(parent_in_target._com))))
 
     def get_add_to_model_mode(self) -> int:
         """Returns an indication of how the unit was added to the model.
@@ -316,7 +316,7 @@ class IRPUnit(IRPModelElement):
         """
         return int(self.call_com(lambda: self._com.isSeparateSaveUnit()))
 
-    def load(self, with_subs: int) -> IRPModelElement:
+    def load(self, with_subs: int) -> IRPUnit | None:
         """Loads the unit.
 
         Args:
@@ -324,14 +324,15 @@ class IRPUnit(IRPModelElement):
                 only the unit itself.
 
         Returns:
-            The wrapped unit that was loaded.
+            The wrapped ``IRPUnit`` that was loaded, or ``None`` when COM reports
+            nothing for the call (observed live for an already-loaded unit).
 
         Reference:
             com.telelogic.rhapsody.core.IRPUnit::load(int withSubs)
         """
-        return cast(IRPModelElement, self.wrap(self.call_com(lambda: self._com.load(with_subs))))
+        return cast(IRPUnit, self.wrap(self.call_com(lambda: self._com.load(with_subs))))
 
-    def move_to_another_project_leave_a_reference(self, parent_in_target: IRPModelElement) -> IRPModelElement:
+    def move_to_another_project_leave_a_reference(self, parent_in_target: IRPModelElement) -> IRPUnit:
         """Moves the unit to a different project, and adds a reference to it in the original project.
 
         Args:
@@ -339,14 +340,14 @@ class IRPUnit(IRPModelElement):
                 new unit in the target project.
 
         Returns:
-            The wrapped unit that was created in the target project.
+            The wrapped ``IRPUnit`` that was created in the target project.
 
         Reference:
             com.telelogic.rhapsody.core.IRPUnit::moveToAnotherProjectLeaveAReference(com.telelogic.rhapsody.core.IRPModelElement parentInTarget)
         """
-        return cast(IRPModelElement, self.wrap(self.call_com(lambda: self._com.moveToAnotherProjectLeaveAReference(parent_in_target._com))))
+        return cast(IRPUnit, self.wrap(self.call_com(lambda: self._com.moveToAnotherProjectLeaveAReference(parent_in_target._com))))
 
-    def reference_to_another_project(self, parent_in_target: IRPModelElement) -> IRPModelElement:
+    def reference_to_another_project(self, parent_in_target: IRPModelElement) -> IRPUnit:
         """Creates a reference to the unit in a different project.
 
         Args:
@@ -354,12 +355,13 @@ class IRPUnit(IRPModelElement):
                 reference (read-only) unit created in the target project.
 
         Returns:
-            The wrapped reference (read-only) unit that was created in the target project.
+            The wrapped reference (read-only) ``IRPUnit`` that was created in the
+            target project.
 
         Reference:
             com.telelogic.rhapsody.core.IRPUnit::referenceToAnotherProject(com.telelogic.rhapsody.core.IRPModelElement parentInTarget)
         """
-        return cast(IRPModelElement, self.wrap(self.call_com(lambda: self._com.referenceToAnotherProject(parent_in_target._com))))
+        return cast(IRPUnit, self.wrap(self.call_com(lambda: self._com.referenceToAnotherProject(parent_in_target._com))))
 
     def save(self, with_subs: int = 0) -> None:
         """Saves the unit.
