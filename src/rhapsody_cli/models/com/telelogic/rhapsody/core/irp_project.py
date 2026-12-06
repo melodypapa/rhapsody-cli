@@ -26,6 +26,10 @@ if TYPE_CHECKING:
 class IRPProject(IRPPackage):
     """Wraps ``IRPProject``: represents the top-level project container."""
 
+    # Override the inherited IRPPackage cast: project dispatches must keep the
+    # IRPProject interface.
+    _PYWIN_INTERFACE = "IRPProject"
+
     # Inherited members such as IRPPackage.add_actor/add_class/add_node/find_node,
     # IRPPackage.nodes/packages, and IRPUnit methods are not duplicated here.
     # IRPProject.save overrides IRPUnit.save(int) with its zero-argument COM shape.

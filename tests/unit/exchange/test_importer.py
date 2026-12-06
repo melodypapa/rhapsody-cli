@@ -30,17 +30,28 @@ UTS_XCH_00063: _apply_event_reception_extras sets event reference
 UTS_XCH_00064: _process_element dispatches 6 new element types
 """
 
-from typing import TYPE_CHECKING, Dict, List, Optional, cast
+from typing import Dict, List, Optional, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.importer import RhapsodyImporter
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_association_class import IRPAssociationClass
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_object_model_diagram import IRPObjectModelDiagram
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
 
 
 class _UnsupportedFieldElement:
@@ -849,12 +860,47 @@ class TestNewMetaclasses:
 
 def test_specific_wrappers_cast_generic_com_dispatches() -> None:
     """Elements created via addNewAggr arrive as generic COM dispatches."""
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
-
     assert IRPGeneralization._PYWIN_INTERFACE == "IRPGeneralization"
     assert IRPAttribute._PYWIN_INTERFACE == "IRPAttribute"
     assert IRPEventReception._PYWIN_INTERFACE == "IRPEventReception"
     assert IRPEvent._PYWIN_INTERFACE == "IRPEvent"
+    assert IRPPackage._PYWIN_INTERFACE == "IRPPackage"
+    assert IRPProject._PYWIN_INTERFACE == "IRPProject"
+    assert IRPClass._PYWIN_INTERFACE == "IRPClass"
+    assert IRPDependency._PYWIN_INTERFACE == "IRPDependency"
+    assert IRPArgument._PYWIN_INTERFACE == "IRPArgument"
+    assert IRPRequirement._PYWIN_INTERFACE == "IRPRequirement"
+    assert IRPObjectModelDiagram._PYWIN_INTERFACE == "IRPObjectModelDiagram"
+    assert IRPSequenceDiagram._PYWIN_INTERFACE == "IRPSequenceDiagram"
+    # Subclasses of IRPClass must override its cast; inheriting it casts their
+    # dispatches to IRPClass and hides IRPStatechart/IRPAssociationClass members.
+    assert IRPStatechart._PYWIN_INTERFACE == "IRPStatechart"
+    assert IRPAssociationClass._PYWIN_INTERFACE == "IRPAssociationClass"
+
+
+class TestExtendedTypeImport:
+    """Schema v3 types are created instead of skipped."""
+
+    def test_creates_tag_hyperlink_tableview_and_diagram(self) -> None:
+        root = MagicMock()
+        root.get_nested_elements.return_value = []
+        importer = _make_importer(project=root)
+
+        stats = importer.import_template(
+            {
+                "version": 3,
+                "rhapsody-model": [
+                    {"type": "Tag", "name": "Find_As", "value": "find", "multiplicity": "1"},
+                    {"type": "HyperLink", "name": "doc", "url": "https://example.invalid"},
+                    {"type": "TableView", "name": "table_view", "include_descendants": 1, "content": "a,b"},
+                    {"type": "ObjectModelDiagram", "name": "omd", "elements": ["Missing"], "graphics": []},
+                    {"type": "SequenceDiagram", "name": "seq", "elements": [], "graphics": []},
+                ],
+            },
+            root,
+        )
+
+        assert stats["created"] == 5
+        assert stats["skipped"] == 0
+        created = [call.args[0] for call in root.add_new_aggr.call_args_list]
+        assert created == ["Tag", "HyperLink", "TableView", "ObjectModelDiagram", "SequenceDiagram"]

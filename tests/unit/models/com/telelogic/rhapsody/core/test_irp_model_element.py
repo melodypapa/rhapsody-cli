@@ -1602,3 +1602,28 @@ def test_core_module_uses_future_annotations_and_unquoted_type_references() -> N
     assert "from __future__ import annotations" in source
     assert re.search(r'cast\("', source) is None
     assert re.search(r'(-> |: )"[A-Z][A-Za-z]*"', source) is None
+
+
+def test_com_interface_cast_is_not_inherited_by_subclasses() -> None:
+    """A subclass keeps its native COM dispatch unless it declares its own cast.
+
+    IRPStatechart / IRPFlowchart derive from IRPClass. Inheriting IRPClass's
+    cast would re-type their dispatches and hide IRPStatechart.rootState and
+    IRPFlowchart.addAcceptEventAction.
+    """
+
+    class _CastingParent(IRPModelElement):
+        _PYWIN_INTERFACE = "IRPClass"
+
+    class _UncastChild(_CastingParent):
+        pass
+
+    raw_com = object()
+    with patch.object(IRPModelElement, "cast_to_interface", return_value="CAST") as cast_mock:
+        child = _UncastChild(raw_com)
+        assert child._com is raw_com
+        cast_mock.assert_not_called()
+
+        parent = _CastingParent(raw_com)
+        assert parent._com == "CAST"
+        cast_mock.assert_called_once_with(raw_com, "IRPClass")

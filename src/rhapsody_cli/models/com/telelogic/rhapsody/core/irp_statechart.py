@@ -28,6 +28,10 @@ class IRPStatechart(IRPClass):
     statechart object is created through :meth:`IRPClass.add_statechart`.
     """
 
+    # Override IRPClass's cast: addStatechart returns an IRPStatechart dispatch,
+    # which does not expose IRPClass-only members but does expose rootState.
+    _PYWIN_INTERFACE = "IRPStatechart"
+
     # JavaDoc-owned methods are implemented below. The five property-shaped
     # pywin32 members are exposed as Python properties, not duplicate get_* APIs.
 

@@ -21,12 +21,16 @@ UTS_XCH_00082: _export_relation emits relation_type, from, to, extras
 UTS_XCH_00083: _export_port emits flags, contract, interfaces
 UTS_XCH_00084: _export_event emits base_event and super_event
 UTS_XCH_00085: _export_event_reception emits event reference
+UTS_XCH_00086: _export_element emits Tag, HyperLink, TableView and diagram specs
 """
 
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Dict, List, Optional, cast
 from unittest.mock import MagicMock
 
+import pytest
+
+from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.exporter import RhapsodyExporter
 from rhapsody_cli.exchange.schema import SCHEMA_VERSION
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -371,17 +375,16 @@ class TestExportStereotypesAndTags:
 
 
 class TestExportElementSkipUnsupported:
-    """UTS_XCH_00078: _export_element skips unsupported metaclass."""
+    """UTS_XCH_00078: unsupported metaclasses fail loudly."""
 
-    def test_returns_none_for_unknown_metaclass(self) -> None:
+    def test_raises_for_unknown_metaclass(self) -> None:
         element = MagicMock()
         element.meta_class = "SomeUnknownType"
         element.name = "x"
         exporter = _make_exporter()
 
-        result = exporter._export_element(element)
-
-        assert result is None
+        with pytest.raises(CliExecutionError, match="SomeUnknownType"):
+            exporter._export_element(element)
 
     def test_returns_none_for_none_input(self) -> None:
         exporter = _make_exporter()
@@ -647,7 +650,7 @@ class TestExportStats:
     The YAML file shape stays version 1 — stats live in command output only.
     """
 
-    def test_export_records_element_count_and_skipped_list(self) -> None:
+    def test_export_records_element_count_and_empty_skipped_list(self) -> None:
         project = MagicMock()
         project.meta_class = "Project"
         project.name = "MyProject"
@@ -655,10 +658,7 @@ class TestExportStats:
         supported.meta_class = "Package"
         supported.name = "GoodPkg"
         supported.get_nested_elements.return_value = []
-        unsupported = MagicMock()
-        unsupported.meta_class = "SomeUnknownType"
-        unsupported.name = "Weird"
-        project.get_nested_elements.return_value = [supported, unsupported]
+        project.get_nested_elements.return_value = [supported]
         exporter = _make_exporter()
 
         data = exporter.export(project)
@@ -666,16 +666,17 @@ class TestExportStats:
         assert data["version"] == SCHEMA_VERSION  # file schema version
         stats = exporter.exchange_stats
         assert stats["elements"] == 1
-        assert stats["skipped"] == [{"name": "Weird", "meta_class": "SomeUnknownType"}]
+        assert stats["skipped"] == []
 
     def test_stats_reset_between_exports(self) -> None:
         project = MagicMock()
         project.meta_class = "Project"
         project.name = "MyProject"
-        unsupported = MagicMock()
-        unsupported.meta_class = "SomeUnknownType"
-        unsupported.name = "Weird"
-        project.get_nested_elements.return_value = [unsupported]
+        supported = MagicMock()
+        supported.meta_class = "Package"
+        supported.name = "GoodPkg"
+        supported.get_nested_elements.return_value = []
+        project.get_nested_elements.return_value = [supported]
         exporter = _make_exporter()
 
         exporter.export(project)
@@ -738,3 +739,68 @@ class TestNewMetaclasses:
         assert spec is not None
         assert spec["type"] == "Constraint"
         assert spec["name"] == "MaxLatency"
+
+
+class TestExportExtendedTypes:
+    """UTS_XCH_00086: extended element types are exported, not skipped."""
+
+    @staticmethod
+    def _element(meta_class: str, name: str) -> MagicMock:
+        element = MagicMock()
+        element.meta_class = meta_class
+        element.name = name
+        element.stereotypes = []
+        element.all_tags = []
+        element.get_nested_elements.return_value = []
+        return element
+
+    def test_exports_tag_and_hyperlink(self) -> None:
+        exporter = _make_exporter()
+        tag = self._element("Tag", "Find_As")
+        tag.value = "find"
+        tag.multiplicity = "1"
+        tag.tag_meta_class = "String"
+
+        spec = exporter._export_element(tag)
+        assert spec is not None
+        assert spec["type"] == "Tag"
+        assert spec["value"] == "find"
+        assert spec["multiplicity"] == "1"
+        assert spec["tag_meta_class"] == "String"
+
+        link = self._element("HyperLink", "doc_link")
+        link.url = "https://example.invalid/doc"
+        link_spec = exporter._export_element(link)
+        assert link_spec is not None
+        assert link_spec["type"] == "HyperLink"
+        assert link_spec["url"] == "https://example.invalid/doc"
+
+    def test_exports_table_view_and_diagram_membership(self) -> None:
+        exporter = _make_exporter()
+
+        view = self._element("TableView", "table_view")
+        view.include_descendants = 1
+        view.get_content.return_value = "col1,col2"
+        members = MagicMock()
+        members.count = 2
+        member_a, member_b = MagicMock(), MagicMock()
+        member_a.name, member_b.name = "A", "B"
+        members.get_item.side_effect = [member_a, member_b]
+        view.get_scope.return_value = members
+        view_spec = exporter._export_element(view)
+        assert view_spec is not None
+        assert view_spec["type"] == "TableView"
+        assert view_spec["include_descendants"] == 1
+        assert view_spec["content"] == "col1,col2"
+        assert view_spec["scope"] == ["A", "B"]
+
+        diagram = self._element("ObjectModelDiagram", "omd")
+        members.get_item.side_effect = [member_a, member_b]
+        diagram.get_elements_in_diagram.return_value = members
+        diagram.graphical_elements = MagicMock()
+        diagram.graphical_elements.count = 0
+        diagram_spec = exporter._export_element(diagram)
+        assert diagram_spec is not None
+        assert diagram_spec["type"] == "ObjectModelDiagram"
+        assert diagram_spec["elements"] == ["A", "B"]
+        assert diagram_spec["graphics"] == []

@@ -8,6 +8,8 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 class IRPDependency(IRPModelElement):
     """Wraps ``IRPDependency``: a dependency relationship."""
 
+    _PYWIN_INTERFACE = "IRPDependency"
+
     # IRPDependency parity checklist (typelib authority 2026-11-26):
     # [x] dependent                          property (read/write)                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] depends_on                         property (read/write)                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
