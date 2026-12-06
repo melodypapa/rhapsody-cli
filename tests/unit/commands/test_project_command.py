@@ -130,31 +130,25 @@ class TestProjectNewAction:
         assert action._project is fake_project
 
 
-class TestProjectCommandExportImportRegistration:
-    """Tests that ProjectCommand registers export/import subcommands.
+class TestProjectCommandHasNoExchangeSubcommands:
+    """`project export` / `project import` were removed; root `export` / `import` replace them.
 
-    UTS_XCH_00090: ProjectCommand registers export/import subcommands
+    UTS_XCH_00103: ProjectCommand registers open/list/close/new only
     """
 
-    def test_get_actions_includes_export_action(self) -> None:
-        """ProjectCommand.get_actions() must include a ProjectExportAction instance."""
+    def test_get_actions_excludes_export_and_import(self) -> None:
+        command_ids = [action.command_id for action in ProjectCommand().get_actions()]
+
+        assert command_ids == ["open", "list", "close", "new"]
+
+    @pytest.mark.parametrize("subcommand", ["export", "import"])
+    def test_project_export_and_import_are_rejected_by_the_parser(self, subcommand: str) -> None:
         cmd = ProjectCommand()
-        actions = cmd.get_actions()
-        command_ids = [a.command_id for a in actions]
+        root = argparse.ArgumentParser()
+        subparsers = root.add_subparsers(required=True)
+        cmd.register(subparsers)
 
-        assert "export" in command_ids
+        with pytest.raises(SystemExit) as exc_info:
+            root.parse_args(["project", subcommand, "--file", "model.yaml"])
 
-    def test_get_actions_includes_import_action(self) -> None:
-        """ProjectCommand.get_actions() must include a ProjectImportAction instance."""
-        cmd = ProjectCommand()
-        actions = cmd.get_actions()
-        command_ids = [a.command_id for a in actions]
-
-        assert "import" in command_ids
-
-    def test_get_actions_returns_six_actions(self) -> None:
-        """ProjectCommand.get_actions() must return exactly 6 actions after adding export/import."""
-        cmd = ProjectCommand()
-        actions = cmd.get_actions()
-
-        assert len(actions) == 6
+        assert exc_info.value.code == 2

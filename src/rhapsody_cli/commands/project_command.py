@@ -3,19 +3,12 @@
 from typing import List
 
 from rhapsody_cli.actions.abstract_action import AbstractAction
-from rhapsody_cli.actions.project import (
-    ProjectCloseAction,
-    ProjectExportAction,
-    ProjectImportAction,
-    ProjectListAction,
-    ProjectNewAction,
-    ProjectOpenAction,
-)
+from rhapsody_cli.actions.project import ProjectCloseAction, ProjectListAction, ProjectNewAction, ProjectOpenAction
 from rhapsody_cli.commands.abstract_command import AbstractCommand
 
 
 class ProjectCommand(AbstractCommand):
-    """Project command group - handles project subcommands (open, list, close, new, export, import)."""
+    """Project command group - handles project subcommands (open, list, close, new)."""
 
     def get_actions(self) -> List[AbstractAction]:
         """Return the project subcommand actions."""
@@ -24,6 +17,4 @@ class ProjectCommand(AbstractCommand):
             ProjectListAction(),
             ProjectCloseAction(),
             ProjectNewAction(),
-            ProjectExportAction(),
-            ProjectImportAction(),
         ]
