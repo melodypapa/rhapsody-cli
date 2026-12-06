@@ -38,6 +38,7 @@ import pytest
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.importer import RhapsodyImporter
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_association_class import IRPAssociationClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
@@ -50,6 +51,7 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPacka
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
 
 
 class _UnsupportedFieldElement:
@@ -870,6 +872,10 @@ def test_specific_wrappers_cast_generic_com_dispatches() -> None:
     assert IRPRequirement._PYWIN_INTERFACE == "IRPRequirement"
     assert IRPObjectModelDiagram._PYWIN_INTERFACE == "IRPObjectModelDiagram"
     assert IRPSequenceDiagram._PYWIN_INTERFACE == "IRPSequenceDiagram"
+    # Subclasses of IRPClass must override its cast; inheriting it casts their
+    # dispatches to IRPClass and hides IRPStatechart/IRPAssociationClass members.
+    assert IRPStatechart._PYWIN_INTERFACE == "IRPStatechart"
+    assert IRPAssociationClass._PYWIN_INTERFACE == "IRPAssociationClass"
 
 
 class TestExtendedTypeImport:
