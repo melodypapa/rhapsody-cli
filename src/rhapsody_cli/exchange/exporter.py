@@ -1,24 +1,32 @@
 """Rhapsody model -> YAML dict exporter.
 
-SWR_XCH_001: Export Rhapsody model to YAML
-SWR_XCH_003: Project Export
+SWR_XCH_001: Export Command (root ``export``)
+SWR_XCH_014: Generic Element Exchange
 """
 
 import logging
-from typing import Dict, List, Optional, TypedDict, cast
+from typing import Callable, Dict, List, Optional, TypedDict, cast
 
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
-from rhapsody_cli.exchange.schema import PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, VERSION_KEY
+from rhapsody_cli.exchange.schema import DESCRIPTION_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, TYPE_KEY, VERSION_KEY, normalize_exchange_type
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class SkippedElement(TypedDict):
+    """An element the exporter could not read (command output only)."""
+
+    name: Optional[str]
+    meta_class: Optional[str]
+    error: str
 
 
 class ExchangeStats(TypedDict):
     """Export fidelity summary (command output only; never written to the YAML)."""
 
     elements: int
-    skipped: List[Dict[str, Optional[str]]]
+    skipped: List[SkippedElement]
 
 
 class RhapsodyExporter(RhapsodyModelHelper):
@@ -51,56 +59,46 @@ class RhapsodyExporter(RhapsodyModelHelper):
         }
 
     def _export_element(self, element: object) -> Optional[Dict[str, object]]:
-        """Dispatch to a type-specific exporter based on metaclass.
+        """Serialize one element: its curated exporter, or the generic container walk.
 
         Args:
             element: A wrapped or raw model element.
 
         Returns:
-            A YAML dict for the element, or None if the metaclass is unsupported.
+            A YAML dict for the element, or None when the element cannot be
+            read (recorded in ``exchange_stats['skipped']``).
         """
         if element is None:
             return None
         wrapped = self._wrap_if_needed(element)
+        meta_class: Optional[str] = None
         try:
             meta_class = wrapped.meta_class
+            exporter = _EXPORTERS.get(normalize_exchange_type(meta_class))
+            spec = self._export_container(wrapped, meta_class) if exporter is None else exporter(self, wrapped)
+            # The document ``type`` is always the element's real metaclass — the
+            # string ``addNewAggr`` takes — even when a curated exporter spells
+            # its dispatch key ("Relation" for an element stored as "AssociationEnd").
+            spec[TYPE_KEY] = meta_class
+            self._attach_common_fields(spec, wrapped)
+        except Exception as exc:
+            _LOGGER.warning("Skipping %s '%s': %s", meta_class, self._safe_name(wrapped), exc)
+            self._record_skipped(wrapped, meta_class, exc)
+            return None
+        return spec
+
+    def _record_skipped(self, element: IRPModelElement, meta_class: Optional[str], error: Exception) -> None:
+        """Record an element that could not be exported (no-op without stats)."""
+        stats = getattr(self, "exchange_stats", None)
+        if stats is not None:
+            stats["skipped"].append({"name": self._safe_name(element), "meta_class": meta_class, "error": str(error)})
+
+    def _safe_name(self, element: IRPModelElement) -> Optional[str]:
+        """Return element's name, or None if it cannot be read."""
+        try:
+            return element.name
         except Exception:
             return None
-        dispatch = {
-            "Package": self._export_package,
-            "Class": self._export_class,
-            "Operation": self._export_operation,
-            "Argument": self._export_argument,
-            "Attribute": self._export_attribute,
-            "Type": self._export_type,
-            "Object": self._export_object,
-            "EnumerationLiteral": self._export_enumeration_literal,
-            "Dependency": self._export_dependency,
-            "Generalization": self._export_generalization,
-            "Relation": self._export_relation,
-            "Port": self._export_port,
-            "Event": self._export_event,
-            "EventReception": self._export_event_reception,
-            "Actor": self._export_actor,
-            "UseCase": self._export_use_case,
-            "Statechart": self._export_statechart,
-            "Requirement": self._export_requirement,
-            "Constraint": self._export_constraint,
-        }
-        exporter = dispatch.get(meta_class)
-        if exporter is None:
-            _LOGGER.warning("Skipping unsupported metaclass: %s", meta_class)
-            stats = getattr(self, "exchange_stats", None)
-            if stats is not None:
-                try:
-                    name = wrapped.name
-                except Exception:
-                    name = None
-                stats["skipped"].append({"name": name, "meta_class": meta_class})
-            return None
-        spec = exporter(wrapped)
-        self._attach_common_fields(spec, wrapped)
-        return spec
 
     def _export_package(self, pkg: IRPModelElement) -> Dict[str, object]:
         return self._export_container(pkg, "Package")
@@ -317,7 +315,9 @@ class RhapsodyExporter(RhapsodyModelHelper):
             for tag in collection:
                 try:
                     name = tag.name
-                    value = tag.get_value()
+                    # IRPTag exposes the pywin32 ``value`` property; there is no
+                    # ``getValue`` in the generated interface.
+                    value = tag.value
                     if name and value is not None:
                         result[name] = str(value)
                 except Exception:
@@ -390,6 +390,9 @@ class RhapsodyExporter(RhapsodyModelHelper):
         tags = self._export_tags(element)
         if tags:
             spec["tags"] = tags
+        description = self._safe_prop(element, "description")
+        if description:
+            spec[DESCRIPTION_KEY] = str(description)
 
     def _export_name_list(self, element: IRPModelElement, member_name: str) -> List[str]:
         if not hasattr(element, member_name):
@@ -416,3 +419,28 @@ class RhapsodyExporter(RhapsodyModelHelper):
             return wrapped.name
         except Exception:
             return None
+
+
+#: Curated exporters by exchange type — exactly ``exchange.schema.CURATED_TYPES``.
+#: Every other metaclass takes the generic container walk in ``_export_element``.
+_EXPORTERS: Dict[str, Callable[[RhapsodyExporter, IRPModelElement], Dict[str, object]]] = {
+    "Package": RhapsodyExporter._export_package,
+    "Class": RhapsodyExporter._export_class,
+    "Operation": RhapsodyExporter._export_operation,
+    "Argument": RhapsodyExporter._export_argument,
+    "Attribute": RhapsodyExporter._export_attribute,
+    "Type": RhapsodyExporter._export_type,
+    "Object": RhapsodyExporter._export_object,
+    "EnumerationLiteral": RhapsodyExporter._export_enumeration_literal,
+    "Dependency": RhapsodyExporter._export_dependency,
+    "Generalization": RhapsodyExporter._export_generalization,
+    "Relation": RhapsodyExporter._export_relation,
+    "Port": RhapsodyExporter._export_port,
+    "Event": RhapsodyExporter._export_event,
+    "EventReception": RhapsodyExporter._export_event_reception,
+    "Actor": RhapsodyExporter._export_actor,
+    "UseCase": RhapsodyExporter._export_use_case,
+    "Statechart": RhapsodyExporter._export_statechart,
+    "Requirement": RhapsodyExporter._export_requirement,
+    "Constraint": RhapsodyExporter._export_constraint,
+}
