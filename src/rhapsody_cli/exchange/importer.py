@@ -120,6 +120,15 @@ class RhapsodyImporter(RhapsodyModelHelper):
             for child_spec in cast(List[Dict[str, object]], spec.get("children", [])):
                 self._create_tree(element, child_spec, triples)
 
+    def _find_or_create(self, parent: IRPModelElement, meta_class: str, name: str) -> IRPModelElement:
+        """Find a direct child by type/name or create it via add_new_aggr."""
+        existing = self.find_child_by_name(parent, meta_class, name)
+        if existing is not None:
+            self._record(False)
+            return existing
+        self._record(True)
+        return parent.add_new_aggr(meta_class, name)
+
     def _create_element(self, parent: IRPModelElement, spec: Dict[str, object]) -> Optional[IRPModelElement]:
         """Phase 1: dispatch a single spec to find_or_create_<type> (no wiring)."""
         element_type = cast(str, spec["type"])
@@ -163,6 +172,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
             return self.find_or_create_requirement(parent, name)
         if element_type == "Constraint":
             return self.find_or_create_constraint(parent, name)
+        if element_type in ("Tag", "HyperLink", "TableView", "ObjectModelDiagram", "SequenceDiagram"):
+            return self._find_or_create(parent, element_type, name)
         logger.warning("Unsupported element type '%s'; skipping", element_type)
         stats = getattr(self, "exchange_stats", None)
         if stats is not None:
@@ -204,6 +215,14 @@ class RhapsodyImporter(RhapsodyModelHelper):
             self._apply_event_reception_extras(element, spec)
         elif element_type == "Requirement":
             self._apply_requirement_extras(element, spec)
+        elif element_type == "Tag":
+            self._apply_tag_extras(element, spec)
+        elif element_type == "HyperLink":
+            self._apply_hyperlink_extras(element, spec)
+        elif element_type == "TableView":
+            self._apply_table_view_extras(element, spec)
+        elif element_type in ("ObjectModelDiagram", "SequenceDiagram"):
+            self._apply_diagram_extras(element, spec)
 
     def _process_element(self, parent: IRPModelElement, spec: Dict[str, object]) -> Optional[IRPModelElement]:
         """Create and fully wire a single spec (single-spec convenience path).
@@ -452,6 +471,66 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     event_name,
                     reception.name,
                 )
+
+    def _apply_tag_extras(self, tag: IRPModelElement, spec: Dict[str, object]) -> None:
+        for key in ("value", "multiplicity", "tag_meta_class"):
+            if key in spec:
+                self._set_field(tag, key, spec[key], key)
+        for key in ("base", "from_profile"):
+            if key in spec:
+                target = self.resolve_classifier(str(spec[key]))
+                if target is not None:
+                    self._set_field(tag, key, target, key)
+
+    def _apply_hyperlink_extras(self, link: IRPModelElement, spec: Dict[str, object]) -> None:
+        if "url" in spec:
+            self._set_field(link, "url", spec["url"], "url")
+        if "target" in spec:
+            target = self.resolve_classifier(str(spec["target"]))
+            if target is not None:
+                self._set_field(link, "target", target, "target")
+
+    def _apply_table_view_extras(self, view: IRPModelElement, spec: Dict[str, object]) -> None:
+        for key in ("include_descendants", "use_owner_scope"):
+            if key in spec:
+                self._set_field(view, key, spec[key], key)
+        scope_names = cast(List[str], spec.get("scope", []))
+        if not scope_names:
+            return
+        self._set_field(view, "use_owner_scope", 0, "use_owner_scope")
+        try:
+            collection = self.app.create_new_collection()
+        except Exception:
+            return
+        for name in scope_names:
+            target = self.resolve_classifier(name)
+            if target is not None:
+                self._try_call(f"add table scope '{name}'", partial(collection.add_item, target))
+        self._try_call("set table scope", partial(view.set_scope, collection))  # type: ignore[attr-defined]
+
+    def _apply_diagram_extras(self, diagram: IRPModelElement, spec: Dict[str, object]) -> None:
+        resolved = [element for name in cast(List[str], spec.get("elements", [])) if (element := self.resolve_classifier(name)) is not None]
+        if resolved:
+            try:
+                elements = self.app.create_new_collection()
+                relations = self.app.create_new_collection()
+                for element in resolved:
+                    elements.add_item(element)
+                self._try_call("populate diagram", partial(diagram.populate_diagram, elements, relations, "among"))  # type: ignore[attr-defined]
+            except Exception:
+                pass
+        for graphic in cast(List[Dict[str, object]], spec.get("graphics", [])):
+            graphic_name = graphic.get("model_element")
+            if not graphic_name:
+                continue
+            name = str(graphic_name)
+            model_element = self.resolve_classifier(name)
+            if model_element is None:
+                continue
+            self._try_call(
+                f"restore graphic for '{name}'",
+                partial(diagram.add_new_node_for_element, model_element, 20, 20, 80, 50),  # type: ignore[attr-defined]
+            )
 
     def _apply_requirement_extras(self, requirement: IRPModelElement, spec: Dict[str, object]) -> None:
         """Apply Requirement-specific fields: requirement_id and body text."""

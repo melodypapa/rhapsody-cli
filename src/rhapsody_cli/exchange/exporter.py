@@ -7,6 +7,7 @@ SWR_XCH_003: Project Export
 import logging
 from typing import Dict, List, Optional, TypedDict, cast
 
+from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
 from rhapsody_cli.exchange.schema import PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, VERSION_KEY
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -86,18 +87,19 @@ class RhapsodyExporter(RhapsodyModelHelper):
             "Statechart": self._export_statechart,
             "Requirement": self._export_requirement,
             "Constraint": self._export_constraint,
+            "Tag": self._export_tag,
+            "HyperLink": self._export_hyperlink,
+            "TableView": self._export_table_view,
+            "ObjectModelDiagram": self._export_object_model_diagram,
+            "SequenceDiagram": self._export_sequence_diagram,
         }
         exporter = dispatch.get(meta_class)
         if exporter is None:
-            _LOGGER.warning("Skipping unsupported metaclass: %s", meta_class)
-            stats = getattr(self, "exchange_stats", None)
-            if stats is not None:
-                try:
-                    name = wrapped.name
-                except Exception:
-                    name = None
-                stats["skipped"].append({"name": name, "meta_class": meta_class})
-            return None
+            try:
+                name = wrapped.name
+            except Exception:
+                name = "<unknown>"
+            raise CliExecutionError(f"Unsupported element type '{meta_class}' on '{name}'; add an exporter before exporting this model")
         spec = exporter(wrapped)
         self._attach_common_fields(spec, wrapped)
         return spec
@@ -365,7 +367,103 @@ class RhapsodyExporter(RhapsodyModelHelper):
                 result.append(spec)
         return result
 
-    def _safe_get(self, element: IRPModelElement, member_name: str) -> Optional[object]:
+    @staticmethod
+    def _scalar(value: object) -> Optional[object]:
+        """Return only JSON-safe scalar values (mocks and wrappers are ignored)."""
+        return value if isinstance(value, (str, int, bool)) else None
+
+    def _collection_names(self, collection: object) -> List[str]:
+        """Read element names from a 1-based IRPCollection-like object."""
+        names: List[str] = []
+        try:
+            count = int(collection.count)  # type: ignore[attr-defined]
+            for index in range(1, count + 1):
+                element = collection.get_item(index)  # type: ignore[attr-defined]
+                name = self._scalar(self._safe_get(element, "name"))
+                if name:
+                    names.append(str(name))
+        except Exception:
+            pass
+        return names
+
+    def _export_tag(self, tag: IRPModelElement) -> Dict[str, object]:
+        spec: Dict[str, object] = {"name": tag.name, "type": "Tag"}
+        for key in ("value", "multiplicity", "tag_meta_class"):
+            value = self._scalar(self._safe_get(tag, key))
+            if value not in (None, ""):
+                spec[key] = value
+        for key in ("base", "from_profile"):
+            related = self._safe_get(tag, key)
+            name = self._scalar(self._safe_get(related, "name")) if related is not None else None
+            if name:
+                spec[key] = name
+        return spec
+
+    def _export_hyperlink(self, link: IRPModelElement) -> Dict[str, object]:
+        spec: Dict[str, object] = {"name": link.name, "type": "HyperLink"}
+        url = self._scalar(self._safe_get(link, "url"))
+        if url:
+            spec["url"] = url
+        target = self._safe_get(link, "target")
+        target_name = self._scalar(self._safe_get(target, "name")) if target is not None else None
+        if target_name:
+            spec["target"] = target_name
+        return spec
+
+    def _export_table_view(self, view: IRPModelElement) -> Dict[str, object]:
+        spec: Dict[str, object] = {"name": view.name, "type": "TableView"}
+        for key in ("include_descendants", "use_owner_scope"):
+            value = self._scalar(self._safe_get(view, key))
+            if value is not None:
+                spec[key] = value
+        scope = self._safe_get(view, "get_scope")
+        if scope is not None:
+            spec["scope"] = self._collection_names(scope)
+        try:
+            content = view.get_content("ASCII")  # type: ignore[attr-defined]
+            if isinstance(content, str) and content:
+                spec["content"] = content
+        except Exception:
+            pass
+        return spec
+
+    def _export_graphics(self, diagram: IRPModelElement) -> List[Dict[str, object]]:
+        entries: List[Dict[str, object]] = []
+        graphics = self._safe_prop(diagram, "graphical_elements")
+        if graphics is None:
+            return entries
+        try:
+            count = int(graphics.count)  # type: ignore[attr-defined]
+            for index in range(1, count + 1):
+                item = graphics.get_item(index)  # type: ignore[attr-defined]
+                entry: Dict[str, object] = {"type": type(item).__name__}
+                model = self._safe_get(item, "model_object")
+                if model is not None:
+                    name = self._scalar(self._safe_get(model, "name"))
+                    if name:
+                        entry["model_element"] = name
+                entries.append(entry)
+        except Exception:
+            pass
+        return entries
+
+    def _export_object_model_diagram(self, diagram: IRPModelElement) -> Dict[str, object]:
+        return self._export_diagram(diagram, "ObjectModelDiagram")
+
+    def _export_sequence_diagram(self, diagram: IRPModelElement) -> Dict[str, object]:
+        return self._export_diagram(diagram, "SequenceDiagram")
+
+    def _export_diagram(self, diagram: IRPModelElement, type_name: str) -> Dict[str, object]:
+        spec: Dict[str, object] = {"name": diagram.name, "type": type_name}
+        description = self._scalar(self._safe_get(diagram, "description"))
+        if description:
+            spec["description"] = description
+        elements = self._safe_get(diagram, "get_elements_in_diagram")
+        spec["elements"] = self._collection_names(elements) if elements is not None else []
+        spec["graphics"] = self._export_graphics(diagram)
+        return spec
+
+    def _safe_get(self, element: object, member_name: str) -> Optional[object]:
         if not hasattr(element, member_name):
             return None
         try:

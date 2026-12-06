@@ -13,6 +13,8 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 class IRPSequenceDiagram(IRPDiagram):
     """Wraps ``IRPSequenceDiagram``: represents sequence diagrams in a Rhapsody model."""
 
+    _PYWIN_INTERFACE = "IRPSequenceDiagram"
+
     # IRPSequenceDiagram method parity checklist:
     # [x] get_logical_collaboration      [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_related_use_cases           [x] impl  [x] docstring  [x] unit test  [x] integration test

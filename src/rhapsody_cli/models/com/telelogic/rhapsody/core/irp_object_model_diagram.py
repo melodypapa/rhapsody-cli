@@ -9,6 +9,8 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 class IRPObjectModelDiagram(IRPDiagram):
     """Wraps ``IRPObjectModelDiagram``: represents object model diagrams in Rhapsody models."""
 
+    _PYWIN_INTERFACE = "IRPObjectModelDiagram"
+
     # IRPObjectModelDiagram method parity checklist:
     # [inherited] irp_diagram methods (covered by irp_diagram checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)

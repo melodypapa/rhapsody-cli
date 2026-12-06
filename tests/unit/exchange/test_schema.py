@@ -12,9 +12,9 @@ from rhapsody_cli.exchange.schema import (
 )
 
 
-def test_schema_version_is_two() -> None:
+def test_schema_version_is_three() -> None:
     """UTS_XCH_00001: v2 adds Actor/UseCase/Statechart/Requirement/Constraint."""
-    assert SCHEMA_VERSION == 2
+    assert SCHEMA_VERSION == 3
 
 
 def test_min_schema_version_stays_one() -> None:

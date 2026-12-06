@@ -45,9 +45,11 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_object_model_diagram import IRPObjectModelDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
 
 
 class _UnsupportedFieldElement:
@@ -866,3 +868,33 @@ def test_specific_wrappers_cast_generic_com_dispatches() -> None:
     assert IRPDependency._PYWIN_INTERFACE == "IRPDependency"
     assert IRPArgument._PYWIN_INTERFACE == "IRPArgument"
     assert IRPRequirement._PYWIN_INTERFACE == "IRPRequirement"
+    assert IRPObjectModelDiagram._PYWIN_INTERFACE == "IRPObjectModelDiagram"
+    assert IRPSequenceDiagram._PYWIN_INTERFACE == "IRPSequenceDiagram"
+
+
+class TestExtendedTypeImport:
+    """Schema v3 types are created instead of skipped."""
+
+    def test_creates_tag_hyperlink_tableview_and_diagram(self) -> None:
+        root = MagicMock()
+        root.get_nested_elements.return_value = []
+        importer = _make_importer(project=root)
+
+        stats = importer.import_template(
+            {
+                "version": 3,
+                "rhapsody-model": [
+                    {"type": "Tag", "name": "Find_As", "value": "find", "multiplicity": "1"},
+                    {"type": "HyperLink", "name": "doc", "url": "https://example.invalid"},
+                    {"type": "TableView", "name": "table_view", "include_descendants": 1, "content": "a,b"},
+                    {"type": "ObjectModelDiagram", "name": "omd", "elements": ["Missing"], "graphics": []},
+                    {"type": "SequenceDiagram", "name": "seq", "elements": [], "graphics": []},
+                ],
+            },
+            root,
+        )
+
+        assert stats["created"] == 5
+        assert stats["skipped"] == 0
+        created = [call.args[0] for call in root.add_new_aggr.call_args_list]
+        assert created == ["Tag", "HyperLink", "TableView", "ObjectModelDiagram", "SequenceDiagram"]
