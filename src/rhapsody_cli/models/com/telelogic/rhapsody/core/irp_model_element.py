@@ -169,7 +169,11 @@ class IRPModelElement(ComHelper):
     _PYWIN_INTERFACE: str = ""
 
     def __init__(self, com_obj: Any) -> None:
-        if self._PYWIN_INTERFACE:
+        # The cast applies only to the wrapper that declares it. Subclasses
+        # receive their own typed dispatch from COM (for example
+        # IRPFlowchart.add_activity_diagram), and inheriting an ancestor's cast
+        # would re-type it to an interface missing their own members.
+        if "_PYWIN_INTERFACE" in type(self).__dict__ and self._PYWIN_INTERFACE:
             com_obj = self.cast_to_interface(com_obj, self._PYWIN_INTERFACE)
         self._com = com_obj
 

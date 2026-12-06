@@ -1,6 +1,5 @@
 """Integration test configuration."""
 
-import os
 import shutil
 import sys
 import time
@@ -197,7 +196,7 @@ def _require_rhapsody(rhapsody_app: RhapsodyApplication) -> None:
 
 
 @pytest.fixture(scope="session")
-def _test_project_directory(rhapsody_app: RhapsodyApplication, request: FixtureRequest) -> Generator[Path, None, None]:
+def _test_project_directory(rhapsody_app: RhapsodyApplication) -> Generator[Path, None, None]:
     """Create and clean up the shared test-project files once per integration session."""
     if TEST_PROJECT_DIR.exists():
         _safe_cleanup_test_project(rhapsody_app, TEST_PROJECT_DIR)
@@ -208,11 +207,12 @@ def _test_project_directory(rhapsody_app: RhapsodyApplication, request: FixtureR
         raise RuntimeError("Rhapsody did not report an active project after project creation")
 
     project.allow_auto_save(1)
+    # Do NOT delete the project directory here. Rhapsody still owns the model
+    # database until the session-scoped instance fixture quits it; removing the
+    # .rpyx files underneath a live server crashes RP_DB_DLL.dll with
+    # 0xc0000005 (confirmed in the Windows event log). The next session cleans
+    # the directory at startup, before any project is opened.
     yield TEST_PROJECT_DIR
-
-    keep = request.config.getoption("--keep-test-artifacts", default=False)
-    if not keep and not os.getenv("RHAPSODY_KEEP_ARTIFACTS"):
-        _safe_cleanup_test_project(rhapsody_app, TEST_PROJECT_DIR)
 
 
 @pytest.fixture(scope="function")

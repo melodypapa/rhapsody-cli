@@ -8,7 +8,8 @@ SWR_XCH_014: Generic Element Exchange
 """
 
 import logging
-from typing import Dict, List, Optional, Tuple, cast
+from functools import partial
+from typing import Callable, Dict, List, Optional, Tuple, cast
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
@@ -89,6 +90,13 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 exc,
             )
 
+    def _try_call(self, description: str, call: Callable[[], object]) -> None:
+        """Run an optional COM call, warning and skipping when the server rejects it."""
+        try:
+            call()
+        except (AttributeError, RhapsodyRuntimeException) as exc:
+            self._warn("Cannot %s (%s); skipped", description, exc)
+
     def resolve_classifier(self, name: str) -> Optional[IRPModelElement]:
         """Resolve a classifier by name, recording misses in the stats payload.
 
@@ -119,7 +127,14 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _skip(self, parent: IRPModelElement, spec: Dict[str, object], error: Exception) -> None:
         """Record an element that was not created, together with its nested specs."""
         dropped = count_elements(spec)
-        self._warn("Cannot create %s '%s' under '%s' (%s); skipped with %d nested element(s)", spec.get(TYPE_KEY), spec.get(NAME_KEY), getattr(parent, "name", "?"), error, dropped - 1)
+        self._warn(
+            "Cannot create %s '%s' under '%s' (%s); skipped with %d nested element(s)",
+            spec.get(TYPE_KEY),
+            spec.get(NAME_KEY),
+            getattr(parent, "name", "?"),
+            error,
+            dropped - 1,
+        )
         stats = getattr(self, "exchange_stats", None)
         if stats is not None:
             stats["skipped"] += dropped
@@ -229,6 +244,14 @@ class RhapsodyImporter(RhapsodyModelHelper):
             self._apply_event_reception_extras(element, spec)
         elif element_type == "Requirement":
             self._apply_requirement_extras(element, spec)
+        elif element_type == "Tag":
+            self._apply_tag_extras(element, spec)
+        elif element_type == "HyperLink":
+            self._apply_hyperlink_extras(element, spec)
+        elif element_type == "TableView":
+            self._apply_table_view_extras(element, spec)
+        elif element_type in ("ObjectModelDiagram", "SequenceDiagram"):
+            self._apply_diagram_extras(element, spec)
 
     def _process_element(self, parent: IRPModelElement, spec: Dict[str, object]) -> Optional[IRPModelElement]:
         """Create and fully wire one spec subtree (single-spec convenience path).
@@ -315,7 +338,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
             classifier_name = cast(str, spec["classifier"])
             classifier = self.resolve_classifier(classifier_name)
             if classifier is not None:
-                obj.of_class = classifier  # type: ignore[attr-defined]
+                self._set_field(obj, "of_class", classifier, "classifier")
             else:
                 self._warn(
                     "Cannot resolve classifier '%s' for object '%s'",
@@ -400,14 +423,14 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_port_extras(self, port: IRPModelElement, spec: Dict[str, object]) -> None:
         """Apply Port-specific fields: is_behavioral, is_reversed, contract, provided/required_interfaces."""
         if "is_behavioral" in spec:
-            port.is_behavioral = cast(bool, spec["is_behavioral"])  # type: ignore[attr-defined]
+            self._set_field(port, "is_behavioral", cast(bool, spec["is_behavioral"]), "is_behavioral")
         if "is_reversed" in spec:
-            port.is_reversed = cast(bool, spec["is_reversed"])  # type: ignore[attr-defined]
+            self._set_field(port, "is_reversed", cast(bool, spec["is_reversed"]), "is_reversed")
         if "contract" in spec:
             contract_name = cast(str, spec["contract"])
             classifier = self.resolve_classifier(contract_name)
             if classifier is not None:
-                port.port_contract = classifier  # type: ignore[attr-defined]
+                self._set_field(port, "port_contract", classifier, "contract")
             else:
                 self._warn(
                     "Cannot resolve contract '%s' for port '%s'",
@@ -417,7 +440,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         for iface_name in cast(List[str], spec.get("provided_interfaces", [])):
             iface = self.resolve_classifier(iface_name)
             if iface is not None:
-                port.add_provided_interface(iface)  # type: ignore[attr-defined]
+                self._try_call(f"add provided interface '{iface_name}'", partial(port.add_provided_interface, iface))  # type: ignore[attr-defined]
             else:
                 self._warn(
                     "Cannot resolve provided_interface '%s' for port '%s'",
@@ -427,7 +450,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         for iface_name in cast(List[str], spec.get("required_interfaces", [])):
             iface = self.resolve_classifier(iface_name)
             if iface is not None:
-                port.add_required_interface(iface)  # type: ignore[attr-defined]
+                self._try_call(f"add required interface '{iface_name}'", partial(port.add_required_interface, iface))  # type: ignore[attr-defined]
             else:
                 self._warn(
                     "Cannot resolve required_interface '%s' for port '%s'",
@@ -476,6 +499,66 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     event_name,
                     reception.name,
                 )
+
+    def _apply_tag_extras(self, tag: IRPModelElement, spec: Dict[str, object]) -> None:
+        for key in ("value", "multiplicity", "tag_meta_class"):
+            if key in spec:
+                self._set_field(tag, key, spec[key], key)
+        for key in ("base", "from_profile"):
+            if key in spec:
+                target = self.resolve_classifier(str(spec[key]))
+                if target is not None:
+                    self._set_field(tag, key, target, key)
+
+    def _apply_hyperlink_extras(self, link: IRPModelElement, spec: Dict[str, object]) -> None:
+        if "url" in spec:
+            self._set_field(link, "url", spec["url"], "url")
+        if "target" in spec:
+            target = self.resolve_classifier(str(spec["target"]))
+            if target is not None:
+                self._set_field(link, "target", target, "target")
+
+    def _apply_table_view_extras(self, view: IRPModelElement, spec: Dict[str, object]) -> None:
+        for key in ("include_descendants", "use_owner_scope"):
+            if key in spec:
+                self._set_field(view, key, spec[key], key)
+        scope_names = cast(List[str], spec.get("scope", []))
+        if not scope_names:
+            return
+        self._set_field(view, "use_owner_scope", 0, "use_owner_scope")
+        try:
+            collection = self.app.create_new_collection()
+        except Exception:
+            return
+        for name in scope_names:
+            target = self.resolve_classifier(name)
+            if target is not None:
+                self._try_call(f"add table scope '{name}'", partial(collection.add_item, target))
+        self._try_call("set table scope", partial(view.set_scope, collection))  # type: ignore[attr-defined]
+
+    def _apply_diagram_extras(self, diagram: IRPModelElement, spec: Dict[str, object]) -> None:
+        resolved = [element for name in cast(List[str], spec.get("elements", [])) if (element := self.resolve_classifier(name)) is not None]
+        if resolved:
+            try:
+                elements = self.app.create_new_collection()
+                relations = self.app.create_new_collection()
+                for element in resolved:
+                    elements.add_item(element)
+                self._try_call("populate diagram", partial(diagram.populate_diagram, elements, relations, "among"))  # type: ignore[attr-defined]
+            except Exception:
+                pass
+        for graphic in cast(List[Dict[str, object]], spec.get("graphics", [])):
+            graphic_name = graphic.get("model_element")
+            if not graphic_name:
+                continue
+            name = str(graphic_name)
+            model_element = self.resolve_classifier(name)
+            if model_element is None:
+                continue
+            self._try_call(
+                f"restore graphic for '{name}'",
+                partial(diagram.add_new_node_for_element, model_element, 20, 20, 80, 50),  # type: ignore[attr-defined]
+            )
 
     def _apply_requirement_extras(self, requirement: IRPModelElement, spec: Dict[str, object]) -> None:
         """Apply Requirement-specific fields: requirement_id and body text."""

@@ -75,6 +75,7 @@ def test_relation_is_created_under_the_rhapsody_metaclass() -> None:
     assert CREATION_META_CLASS == {"Relation": "Association"}
 
 
-def test_curated_types_are_the_nineteen_hand_coded_handlers() -> None:
+def test_curated_types_cover_all_hand_coded_handlers() -> None:
     """UTS_XCH_00092: every other type takes the generic path."""
-    assert len(CURATED_TYPES) == 19
+    assert len(CURATED_TYPES) == 24
+    assert {"Tag", "HyperLink", "TableView", "ObjectModelDiagram", "SequenceDiagram"} <= CURATED_TYPES

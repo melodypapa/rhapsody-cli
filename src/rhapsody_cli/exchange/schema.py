@@ -6,7 +6,9 @@ Version history:
   1 — original 14 metaclasses.
   2 — adds Actor, UseCase, Statechart, Requirement and Constraint.
   3 — every metaclass is exchanged: elements without a curated handler are
-      written as name/type/children documents and re-created on import.
+      written as name/type/children documents and re-created on import. Curated
+      handlers also cover Tag, HyperLink, TableView, ObjectModelDiagram and
+      SequenceDiagram with their type-specific fields.
 
 The importer accepts every version in ``[MIN_SCHEMA_VERSION, SCHEMA_VERSION]``:
 existing files stay importable, while an older CLI refuses a v3 file instead of
@@ -57,6 +59,11 @@ CURATED_TYPES: FrozenSet[str] = frozenset(
         "Statechart",
         "Requirement",
         "Constraint",
+        "Tag",
+        "HyperLink",
+        "TableView",
+        "ObjectModelDiagram",
+        "SequenceDiagram",
     }
 )
 

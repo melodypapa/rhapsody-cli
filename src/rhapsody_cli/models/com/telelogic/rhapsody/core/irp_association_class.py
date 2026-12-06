@@ -18,6 +18,9 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 class IRPAssociationClass(IRPClass):
     """Wraps ``IRPAssociationClass``: an association class that extends ``IRPClass``."""
 
+    # Override IRPClass's cast so association-class-specific members survive.
+    _PYWIN_INTERFACE = "IRPAssociationClass"
+
     # IRPAssociationClass method parity checklist:
     # [x] end1  [x] impl  [x] docstring  [ ] unit test  [x] integration test
     # [x] end2  [x] impl  [x] docstring  [ ] unit test  [x] integration test

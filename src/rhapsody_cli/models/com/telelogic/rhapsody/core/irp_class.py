@@ -21,6 +21,8 @@ if TYPE_CHECKING:
 class IRPClass(IRPClassifier):
     """Wraps ``IRPClass``: represents a class in the model."""
 
+    _PYWIN_INTERFACE = "IRPClass"
+
     # IRPClass method parity checklist:
     # [x] add_class                 [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
     # [x] add_constructor           [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)

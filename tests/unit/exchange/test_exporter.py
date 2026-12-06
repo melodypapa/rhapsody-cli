@@ -897,3 +897,68 @@ class TestExportDescription:
 
         assert spec is not None
         assert spec["description"] == "Shall log in"
+
+
+class TestExportExtendedTypes:
+    """UTS_XCH_00086: extended element types are exported, not skipped."""
+
+    @staticmethod
+    def _element(meta_class: str, name: str) -> MagicMock:
+        element = MagicMock()
+        element.meta_class = meta_class
+        element.name = name
+        element.stereotypes = []
+        element.all_tags = []
+        element.get_nested_elements.return_value = []
+        return element
+
+    def test_exports_tag_and_hyperlink(self) -> None:
+        exporter = _make_exporter()
+        tag = self._element("Tag", "Find_As")
+        tag.value = "find"
+        tag.multiplicity = "1"
+        tag.tag_meta_class = "String"
+
+        spec = exporter._export_element(tag)
+        assert spec is not None
+        assert spec["type"] == "Tag"
+        assert spec["value"] == "find"
+        assert spec["multiplicity"] == "1"
+        assert spec["tag_meta_class"] == "String"
+
+        link = self._element("HyperLink", "doc_link")
+        link.url = "https://example.invalid/doc"
+        link_spec = exporter._export_element(link)
+        assert link_spec is not None
+        assert link_spec["type"] == "HyperLink"
+        assert link_spec["url"] == "https://example.invalid/doc"
+
+    def test_exports_table_view_and_diagram_membership(self) -> None:
+        exporter = _make_exporter()
+
+        view = self._element("TableView", "table_view")
+        view.include_descendants = 1
+        view.get_content.return_value = "col1,col2"
+        members = MagicMock()
+        members.count = 2
+        member_a, member_b = MagicMock(), MagicMock()
+        member_a.name, member_b.name = "A", "B"
+        members.get_item.side_effect = [member_a, member_b]
+        view.get_scope.return_value = members
+        view_spec = exporter._export_element(view)
+        assert view_spec is not None
+        assert view_spec["type"] == "TableView"
+        assert view_spec["include_descendants"] == 1
+        assert view_spec["content"] == "col1,col2"
+        assert view_spec["scope"] == ["A", "B"]
+
+        diagram = self._element("ObjectModelDiagram", "omd")
+        members.get_item.side_effect = [member_a, member_b]
+        diagram.get_elements_in_diagram.return_value = members
+        diagram.graphical_elements = MagicMock()
+        diagram.graphical_elements.count = 0
+        diagram_spec = exporter._export_element(diagram)
+        assert diagram_spec is not None
+        assert diagram_spec["type"] == "ObjectModelDiagram"
+        assert diagram_spec["elements"] == ["A", "B"]
+        assert diagram_spec["graphics"] == []
