@@ -7,97 +7,73 @@
 
 ---
 
-## SWR_XCH_001: Project Export Command
+## SWR_XCH_001: Export Command
 
 **ID:** SWR_XCH_001
-**Title:** project export command exports the active project to YAML
-**Status:** Planned
+**Title:** root export command exports a package subtree or the project root
+**Status:** Implemented
 **Priority:** High
 **Description:**
-The project CLI
-- SHALL provide a `project export` command that exports the active project's top-level elements to a YAML file.
-- SHALL accept `--file <path>` argument (required) for the output YAML file.
-- SHALL accept `-v`/`--verbose` flag (inherited from AbstractAction).
+The root ``export`` command
+- SHALL export the children of the resolved container to a YAML or JSON file. Without ``--path`` the container is the active project root; with ``--path`` it is that Package.
+- SHALL accept ``--file <path>`` (required; ``-`` writes the document to stdout and omits the summary), ``--file-format {yaml,json}`` (default inferred from the extension) and ``--force``.
+- SHALL refuse an existing output file without ``--force`` (exit code 2).
 - SHALL connect to the active Rhapsody application via `_connect_app()`.
-- SHALL obtain the active project via `app.active_project()`.
-- SHALL delegate to `RhapsodyExporter(app=app).export(project)` to produce the YAML dict.
+- SHALL delegate to `RhapsodyExporter(app=app).export(container)` to produce the document dict.
 - SHALL write the dict via `RhapsodyYaml().write(args.file, data)`.
-- SHALL wrap errors as `CliExecutionError` (no `sys.exit()` in the action).
-- SHALL log a success message via `self.logger.info(...)`.
-**Implementation:** src/rhapsody_cli/actions/project_action.py:ProjectExportAction
-**Last Changed:** 2026-07-19
+- SHALL emit a payload of `{file, scope_path, elements, skipped}`.
+- SHALL wrap errors as `CliExecutionError` (no `sys.exit()` in the action) and log a success message via `self.logger.info(...)`.
+**Implementation:** src/rhapsody_cli/actions/transfer/export.py:ExportAction
+**Last Changed:** 2026-12-06
 
 ---
 
-## SWR_XCH_002: Project Import Command
+## SWR_XCH_002: Import Command
 
 **ID:** SWR_XCH_002
-**Title:** project import command imports YAML into the active project
-**Status:** Planned
+**Title:** root import command imports a document into a package or the project root
+**Status:** Implemented
 **Priority:** High
 **Description:**
-The project CLI
-- SHALL provide a `project import` command that imports YAML elements as top-level elements of the active project.
-- SHALL accept `--file <path>` argument (required) for the input YAML file.
-- SHALL accept `-v`/`--verbose` flag.
-- SHALL connect to the active Rhapsody application via `_connect_app()`.
-- SHALL obtain the active project via `app.active_project()`.
-- SHALL read the YAML dict via `RhapsodyYaml().read(args.file)`.
-- SHALL delegate to `RhapsodyImporter(app=app).import_template(data, project)`.
-- SHALL call `app.save_all()` after a successful import.
-- SHALL wrap errors as `CliExecutionError`.
-- SHALL log a success message via `self.logger.info(...)`.
-**Implementation:** src/rhapsody_cli/actions/project_action.py:ProjectImportAction
-**Last Changed:** 2026-07-19
+The root ``import`` command
+- SHALL import the elements of the document as children of the resolved container. Without ``--path`` the container is the active project root; with ``--path`` it is that Package.
+- SHALL accept ``--file <path>`` (required; ``-`` reads stdin), ``--file-format {yaml,json}``, ``--dry-run``, ``--no-save``, ``--strict`` and ``--yes``.
+- SHALL validate the whole document before anything is created (SWR_XCH_014); a malformed document raises `CliExecutionError` and leaves the model untouched.
+- With ``--dry-run``, SHALL run the same validation, report the element counts per type at every depth and create nothing.
+- SHALL delegate to `RhapsodyImporter(app=app).import_template(data, container)`, then call `app.save_all()` unless ``--no-save`` is given.
+- SHALL emit a payload of `{file, target_path, created, found, skipped, warnings, unresolved, saved}`.
+- With ``--strict``, SHALL fail (exit code 1) when any reference is unresolved.
+- SHALL wrap errors as `CliExecutionError` (no `sys.exit()` in the action) and log a success message via `self.logger.info(...)`.
+**Implementation:** src/rhapsody_cli/actions/transfer/importer.py:ImportAction
+**Last Changed:** 2026-12-06
 
 ---
 
-## SWR_XCH_003: Package Export Command
+## SWR_XCH_003: Package Export Command (withdrawn)
 
 **ID:** SWR_XCH_003
-**Title:** package export command exports a package to YAML
-**Status:** Planned
-**Priority:** High
+**Title:** package export command (withdrawn)
+**Status:** Withdrawn
+**Priority:** —
 **Description:**
-The package CLI
-- SHALL provide a `package export` command that exports a specific package's contents to a YAML file.
-- SHALL accept `--path <package-path>` argument (optional; defaults to project root).
-- SHALL accept `--file <path>` argument (required) for the output YAML file.
-- SHALL accept `-v`/`--verbose` flag.
-- SHALL resolve the target package via `_resolve_and_validate_package(args.path)` (reuses existing helper).
-- SHALL delegate to `RhapsodyExporter(app=app).export(package)`.
-- SHALL write the dict via `RhapsodyYaml().write(args.file, data)`.
-- SHALL wrap errors as `CliExecutionError`.
-- SHALL log a success message via `self.logger.info(...)`.
-**Implementation:** src/rhapsody_cli/actions/package_action.py:PackageExportAction
-**Last Changed:** 2026-07-19
+Withdrawn 2026-11-28: the `package export` subcommand was promoted to the root `export` command. The package-subtree scope it described — ``--path`` resolving a Package — is now part of SWR_XCH_001.
+**Last Changed:** 2026-12-06
 
 ---
 
-## SWR_XCH_004: Package Import Command
+## SWR_XCH_004: Package Import Command (withdrawn)
 
 **ID:** SWR_XCH_004
-**Title:** package import command imports YAML into a package
-**Status:** Planned
-**Priority:** High
+**Title:** package import command (withdrawn)
+**Status:** Withdrawn
+**Priority:** —
 **Description:**
-The package CLI
-- SHALL provide a `package import` command that imports YAML elements as children of a specific package.
-- SHALL accept `--path <package-path>` argument (optional; defaults to project root).
-- SHALL accept `--file <path>` argument (required) for the input YAML file.
-- SHALL accept `-v`/`--verbose` flag.
-- SHALL resolve the target package via `_resolve_and_validate_package(args.path)`.
-- SHALL read the YAML dict via `RhapsodyYaml().read(args.file)`.
-- SHALL delegate to `RhapsodyImporter(app=app).import_template(data, package)`.
-- SHALL call `app.save_all()` after a successful import.
-- SHALL wrap errors as `CliExecutionError`.
-- SHALL log a success message via `self.logger.info(...)`.
-**Implementation:** src/rhapsody_cli/actions/package_action.py:PackageImportAction
-**Last Changed:** 2026-07-19
+Withdrawn 2026-11-28: the `package import` subcommand was promoted to the root `import` command. The package-subtree scope it described is now part of SWR_XCH_002.
+**Last Changed:** 2026-12-06
 
 ---
 
-## SWR_XCH_005: YAML Schema (version 2)
+## SWR_XCH_005: YAML Schema (version 3)
 
 **ID:** SWR_XCH_005
 **Title:** YAML schema for round-tripping Rhapsody model structure
@@ -105,37 +81,38 @@ The package CLI
 **Priority:** High
 **Description:**
 The exchange module
-- SHALL define `SCHEMA_VERSION = 2` as an integer constant in `exchange/schema.py`.
+- SHALL define `SCHEMA_VERSION = 3` as an integer constant in `exchange/schema.py`.
 - SHALL define `MIN_SCHEMA_VERSION = 1` as the oldest importable format version.
-- SHALL define key constants `VERSION_KEY = "version"`, `PROJECT_KEY = "project"`, `RHAPSODY_MODEL_KEY = "rhapsody-model"`.
-- SHALL produce YAML files whose top-level mapping contains `version`, `project`, and `rhapsody-model` keys.
-- SHALL set `version: 2` in every exported file.
+- SHALL define key constants `VERSION_KEY = "version"`, `PROJECT_KEY = "project"`, `RHAPSODY_MODEL_KEY = "rhapsody-model"` and the element-document keys `NAME_KEY`, `TYPE_KEY`, `CHILDREN_KEY`, `STEREOTYPES_KEY`, `TAGS_KEY`, `DESCRIPTION_KEY`.
+- SHALL produce documents whose top-level mapping contains `version`, `project`, and `rhapsody-model` keys, and set `version: 3` in every exported file.
 - SHALL set `project` to the project name obtained by walking the owner chain from the export container.
-- SHALL set `rhapsody-model` to a list of element spec dicts, one per top-level child.
+- SHALL set `rhapsody-model` to a list of element documents, one per top-level child.
+- SHALL use the element's real `getMetaClass()` string as the `type` discriminator of every element document.
 - SHALL accept any integer `version` in `[MIN_SCHEMA_VERSION, SCHEMA_VERSION]` on import and raise `CliExecutionError` on mismatch (message reports the accepted range).
-- SHALL use `type` discriminator field on each element spec (e.g. `type: "Package"`, `type: "Class"`, `type: "Relation"`).
-- Version 1 covered 14 metaclasses; version 2 adds `Actor`, `UseCase`, `Statechart`, `Requirement` and `Constraint`.
+- SHALL define `CURATED_TYPES` (the 19 element types with a curated exporter and importer), `EXCHANGE_TYPE_ALIASES` (live metaclasses a curated handler also covers: `Association`, `AssociationEnd`, `AssociationRole` → `Relation`; `Instance` → `Object`) and `CREATION_META_CLASS` (`Relation` → `Association`), and expose `normalize_exchange_type()` used by both directions.
+- Version 1 covered 14 metaclasses; version 2 adds `Actor`, `UseCase`, `Statechart`, `Requirement` and `Constraint`; version 3 exchanges every metaclass (SWR_XCH_014).
 **Implementation:** src/rhapsody_cli/exchange/schema.py
-**Last Changed:** 2026-11-29
+**Last Changed:** 2026-12-06
 
 ---
 
 ## SWR_XCH_006: Element Find-or-Create (RhapsodyModelHelper)
 
 **ID:** SWR_XCH_006
-**Title:** RhapsodyModelHelper provides find_or_create dispatch for 19 element types
+**Title:** RhapsodyModelHelper provides find-or-create dispatch for 19 curated element types plus a generic creator
 **Status:** Implemented
 **Priority:** High
 **Description:**
 The `RhapsodyModelHelper` base class in `exchange/core.py`
-- SHALL expose `find_or_create_<type>(parent, name)` methods for 19 element types: Package, Class, Operation, Argument, Attribute, Type, Object, EnumerationLiteral, Dependency, Generalization, Relation, Port, Event, EventReception, Actor, UseCase, Statechart, Requirement, Constraint.
-- SHALL use `find_child_by_name(parent, name)` to locate an existing child; return it if found (idempotent re-import).
-- SHALL create the element via the appropriate COM add method when not found: `add_new_aggr("MetaClass", name)` for most types, `add_global_function(name)` for operations on packages, `add_argument(name)` for arguments, `add_new_aggr("LiteralValue", name)` for enumeration literals.
-- SHALL sanitize names by stripping whitespace and replacing invalid characters with underscores.
-- SHALL be idempotent: importing the same YAML twice SHALL NOT create duplicates.
+- SHALL expose `find_or_create_<type>(parent, name)` methods for 19 curated element types: Package, Class, Operation, Argument, Attribute, Type, Object, EnumerationLiteral, Dependency, Generalization, Relation, Port, Event, EventReception, Actor, UseCase, Statechart, Requirement, Constraint.
+- SHALL use `find_child_by_name(parent, meta_class, name)` to locate an existing child; return it if found (idempotent re-import). The lookup walks the same children the exporter writes (`_collect_children`, which includes a package's global functions, variables and objects) and compares exchange types.
+- SHALL create the element through `_create_child(parent, meta_class, name)` — `add_new_aggr(meta_class, name)` — for most types, `add_global_function(name)` for operations on packages and `add_argument(name)` for arguments, and count it as `created` only after Rhapsody returns the element.
+- SHALL raise `RhapsodyRuntimeException` when `addNewAggr` returns no element.
+- SHALL sanitize package names by replacing spaces with underscores.
+- SHALL create a Relation under the metaclass `Association` (`CREATION_META_CLASS`) and an Object under the metaclass named by the document (`Object` or `Instance`).
 - SHALL expose public `find_child_by_name` and `_set_type_kind` helpers (other internals are private).
 **Implementation:** src/rhapsody_cli/exchange/core.py:RhapsodyModelHelper
-**Last Changed:** 2026-11-29
+**Last Changed:** 2026-12-06
 
 ---
 
@@ -152,10 +129,10 @@ The `RhapsodyModelHelper` base class
 - SHALL expose `apply_tags(element, tags_dict)` that calls `element.set_property_value(key, val)` for each entry.
 - SHALL apply stereotypes and tags to ALL element types including Argument and EnumerationLiteral (routed through `_process_element` / `_export_element`).
 - SHALL export stereotypes as a list of names and tags as a dict of name→string via `RhapsodyExporter._export_stereotypes` / `_export_tags`.
-- SHALL export tags by enumerating `element.get_all_tags()` and reading each tag's `get_name()` and `get_value()` (via `tag.call_com(lambda: tag._com.getValue())`).
-- SHALL skip malformed tags with a warning during export (best-effort).
+- SHALL export tags by enumerating `element.all_tags` and reading each tag's `name` and pywin32 `value` property (`IRPTag` exposes no `getValue`), and skip malformed tags with a warning during export (best-effort).
+- SHALL export and re-apply the element `description` as a common field of every element document, curated or generic (SWR_XCH_014).
 **Implementation:** src/rhapsody_cli/exchange/core.py:RhapsodyModelHelper (apply_stereotypes, apply_tags); src/rhapsody_cli/exchange/exporter.py:RhapsodyExporter (_export_stereotypes, _export_tags)
-**Last Changed:** 2026-07-19
+**Last Changed:** 2026-12-06
 
 ---
 
@@ -189,8 +166,9 @@ The importer SHALL use `_apply_<type>_extras` methods to set these fields; the e
 **Priority:** High
 **Description:**
 The exchange module
-- SHALL skip unsupported metaclasses during export (returns `None`, filtered out of `rhapsody-model` list) with a WARNING log.
-- SHALL skip unsupported `type` values during import (returns `None`, siblings still processed) with a WARNING log.
+- SHALL export every metaclass. An element that cannot be read is recorded in `exchange_stats['skipped']` (name, metaclass, error) with a WARNING log and the export continues.
+- SHALL report an element Rhapsody refuses to create (`RhapsodyRuntimeException`, or no element returned): the element and its nested specs are counted in `skipped`, a WARNING is logged, and the siblings are still processed.
+- SHALL reject a malformed document (bad version, missing or non-string `name`/`type`, malformed `children`/`stereotypes`/`tags`/`description`) with `CliExecutionError` before any element is created.
 - SHALL skip missing type references (e.g. `data_type: "UnknownType"`) with a WARNING; the element is still created without the type set.
 - SHALL skip missing relation targets (`to`, `base_class`, `depends_on`) with a WARNING; the relation/dependency/generalization is still created without the link.
 - SHALL skip missing port contract / interface names with a WARNING; the port is still created.
@@ -199,7 +177,7 @@ The exchange module
 - SHALL raise `CliExecutionError` on invalid YAML syntax, missing input file, or unwritable output file (via `RhapsodyYaml`).
 - SHALL NOT call `sys.exit()` anywhere in the exchange module or actions.
 **Implementation:** src/rhapsody_cli/exchange/importer.py, src/rhapsody_cli/exchange/exporter.py, src/rhapsody_cli/exchange/yaml_utils.py
-**Last Changed:** 2026-07-19
+**Last Changed:** 2026-12-06
 
 ---
 
@@ -276,3 +254,23 @@ The importer SHALL resolve event references via `resolve_classifier(name)`; miss
 The exporter SHALL serialize these fields via the corresponding getters (None-safe).
 **Implementation:** src/rhapsody_cli/exchange/importer.py:_apply_event_extras, _apply_event_reception_extras; src/rhapsody_cli/exchange/exporter.py:_export_event, _export_event_reception
 **Last Changed:** 2026-07-19
+
+---
+
+## SWR_XCH_014: Generic Element Exchange
+
+**ID:** SWR_XCH_014
+**Title:** Every metaclass is exchanged; curated types keep their type-specific fields
+**Status:** Implemented
+**Priority:** High
+**Description:**
+The exchange module
+- SHALL dispatch both directions on the element's exchange type: `normalize_exchange_type(type)` in `CURATED_TYPES` selects the curated handler, anything else the generic path.
+- SHALL export an element without a curated exporter as `name`, `type` and nested `children`, plus the common fields `stereotypes`, `tags` and `description`.
+- SHALL write `type` as the element's real metaclass for curated and generic elements alike.
+- SHALL import an element whose `type` has no curated creator by find-or-create: an existing child with the same metaclass and name is reused, otherwise `addNewAggr(type, name)` creates it under its parent in the document.
+- SHALL recurse into `children` under every element type, not only a fixed list of containers.
+- SHALL apply `stereotypes`, `tags` and `description` to every element, and run the type-specific wiring only for curated types.
+- SHALL keep the exporter dispatch table and the importer dispatch in step with `CURATED_TYPES`.
+**Implementation:** src/rhapsody_cli/exchange/exporter.py:RhapsodyExporter._export_element; src/rhapsody_cli/exchange/importer.py:RhapsodyImporter._create_element, _create_generic; src/rhapsody_cli/exchange/schema.py
+**Last Changed:** 2026-12-06

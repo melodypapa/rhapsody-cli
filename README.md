@@ -197,24 +197,35 @@ rhapsody-cli diagram export --path Sensors/MyDiagram --file out.emf --split
 
 #### YAML Exchange
 
-Two scopes share schema version 2 (the importer still accepts v1):
+One surface covers both scopes with schema version 3 (the importer still
+accepts v1 and v2). `--path` selects a package subtree; without it the whole
+project root is exchanged. Every metaclass round-trips: 19 curated element
+types carry their type-specific fields, and every other element is exchanged
+as `name`, `type` and nested `children` with its stereotypes, tags and
+description.
 
 ```bash
 # Package subtree
 rhapsody-cli export --path Sensors --file sensors.yaml --force
 rhapsody-cli import --path Sensors --file sensors.yaml --yes
 
-# Whole active project
-rhapsody-cli project export --file project.yaml
-rhapsody-cli project import --file project.yaml --dry-run
+# Whole active project (no --path)
+rhapsody-cli export --file project.yaml
+rhapsody-cli import --file project.yaml --dry-run
 
 # Pipe-friendly: '-' means stdout on export, stdin on import
 rhapsody-cli export --path Sensors --file - | rhapsody-cli import --file - --yes
 ```
 
-`import` saves by default (`--no-save` opts out), runs inside an undo
-transaction, and reports `unresolved` references; `--strict` turns any
-unresolved reference into exit 1.
+> **Breaking:** `project export` and `project import` were removed. Run
+> `rhapsody-cli export --file ...` and `rhapsody-cli import --file ...`
+> instead — without `--path` they already target the project root.
+
+`import` validates the whole document before creating anything, saves by
+default (`--no-save` opts out), and reports `created`, `found`, `skipped`,
+`unresolved` references and `saved`; `--strict` turns any unresolved reference
+into exit 1. A `type` Rhapsody refuses is skipped with a warning and the rest
+of the document is still imported.
 
 ### Command Options
 
@@ -490,6 +501,16 @@ See [Contributing Guide](docs/contributing.rst) for:
 MIT License - see [LICENSE](LICENSE) file for details.
 
 ## Changelog
+
+### Unreleased
+
+- **Breaking**: Removed the `project export` and `project import` subcommands; the root `export` / `import` commands cover the same scope (`--path` omitted targets the project root)
+- **Added**: `export` / `import` exchange every metaclass (schema version 3); 19 curated element types keep their type-specific fields and every other element round-trips as `name`, `type` and nested `children`
+- **Added**: the element `description` round-trips for every element type
+- **Added**: `import` validates the whole document before creating anything and reports `skipped`; `--dry-run` counts nested elements
+- **Fixed**: tags were never exported (`IRPTag` exposes `value`, not `get_value`)
+- **Fixed**: associations were dropped as "unsupported metaclass" (Rhapsody reports `Association` / `AssociationEnd`, not `Relation`)
+- **Fixed**: re-importing package-level global functions created duplicates
 
 ### v0.2.1 (2026-07-26)
 

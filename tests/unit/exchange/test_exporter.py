@@ -13,7 +13,7 @@ UTS_XCH_00074: _export_object emits classifier
 UTS_XCH_00075: _export_enumeration_literal emits name only
 UTS_XCH_00076: _export_stereotypes returns names
 UTS_XCH_00077: _export_tags returns name/value dict
-UTS_XCH_00078: _export_element skips unsupported metaclass
+UTS_XCH_00078: _export_element reports an unreadable element and keeps going
 UTS_XCH_00079: _export_element attaches stereotypes and tags
 UTS_XCH_00080: _export_dependency emits depends_on
 UTS_XCH_00081: _export_generalization emits base_class, visibility, is_virtual
@@ -21,7 +21,9 @@ UTS_XCH_00082: _export_relation emits relation_type, from, to, extras
 UTS_XCH_00083: _export_port emits flags, contract, interfaces
 UTS_XCH_00084: _export_event emits base_event and super_event
 UTS_XCH_00085: _export_event_reception emits event reference
-UTS_XCH_00086: _export_element emits Tag, HyperLink, TableView and diagram specs
+UTS_XCH_00096: every metaclass without a curated exporter is exported structurally
+UTS_XCH_00100: element description round-trips as a common field
+UTS_XCH_00101: tags are read through the pywin32 ``value`` property
 """
 
 from types import SimpleNamespace
@@ -30,13 +32,33 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from rhapsody_cli.exceptions import CliExecutionError
-from rhapsody_cli.exchange.exporter import RhapsodyExporter
-from rhapsody_cli.exchange.schema import SCHEMA_VERSION
+from rhapsody_cli.exchange.exporter import _EXPORTERS, RhapsodyExporter
+from rhapsody_cli.exchange.schema import CURATED_TYPES, SCHEMA_VERSION
+from rhapsody_cli.models import register_all_wrappers
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
+from rhapsody_cli.models.core import ComHelper
 
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
+
+# Populate the meta-class -> wrapper registry so the "nothing is skipped" test
+# below can enumerate every metaclass the live wrapper machinery knows.
+register_all_wrappers()
+
+
+class _UnreadableElement:
+    """Fake element whose name cannot be read (its COM object is gone)."""
+
+    meta_class = "Comment"
+
+    def get_meta_class(self) -> str:
+        """Makes the exporter keep this object as-is instead of wrapping it."""
+        return self.meta_class
+
+    @property
+    def name(self) -> str:
+        raise RuntimeError("gone")
 
 
 def _make_exporter(project: Optional[IRPModelElement] = None) -> RhapsodyExporter:
@@ -45,6 +67,26 @@ def _make_exporter(project: Optional[IRPModelElement] = None) -> RhapsodyExporte
     exporter.app = MagicMock()
     exporter.project = cast(Optional["IRPProject"], project)
     return exporter
+
+
+def _fake(meta_class: str, name: str, **attrs: object) -> MagicMock:
+    """A fake element with empty collections and a blank description.
+
+    Every collection a curated exporter iterates is a real empty list, so a
+    reading mistake surfaces as a wrong value instead of a swallowed TypeError.
+    """
+    element = MagicMock()
+    element.meta_class = meta_class
+    element.name = name
+    element.description = ""
+    element.stereotypes = []
+    element.all_tags = []
+    element.get_nested_elements.return_value = []
+    for collection in ("arguments", "enumeration_literals", "provided_interfaces", "required_interfaces"):
+        setattr(element, collection, [])
+    for key, value in attrs.items():
+        setattr(element, key, value)
+    return element
 
 
 class TestExport:
@@ -309,14 +351,9 @@ class TestExportEnumerationLiteral:
     """UTS_XCH_00075: _export_enumeration_literal."""
 
     def test_emits_name_only(self) -> None:
-        literal = MagicMock()
-        literal.meta_class = "EnumerationLiteral"
-        literal.name = "RED"
-        literal.stereotypes = []
-        literal.all_tags = []
-        exporter = _make_exporter()
+        literal = _fake("EnumerationLiteral", "RED")
 
-        result = exporter._export_element(literal)
+        result = _make_exporter()._export_element(literal)
 
         assert result is not None
         assert result == {"name": "RED", "type": "EnumerationLiteral"}
@@ -341,10 +378,10 @@ class TestExportStereotypesAndTags:
     def test_export_tags_returns_name_value_dict(self) -> None:
         tag1 = MagicMock()
         tag1.name = "status"
-        tag1.get_value.return_value = "active"
+        tag1.value = "active"
         tag2 = MagicMock()
         tag2.name = "count"
-        tag2.get_value.return_value = "3"
+        tag2.value = "3"
         element = MagicMock()
         element.all_tags = [tag1, tag2]
         exporter = _make_exporter()
@@ -353,12 +390,29 @@ class TestExportStereotypesAndTags:
 
         assert result == {"status": "active", "count": "3"}
 
+    def test_export_tags_through_the_real_wrapper_surface(self) -> None:
+        """UTS_XCH_00101: IRPTag exposes ``value``; ``get_value()`` does not exist.
+
+        The old call was swallowed per tag, so an export never contained a tag.
+        ``spec=IRPTag`` keeps this honest: a renamed member cannot be mocked in.
+        """
+        tag = MagicMock(spec=IRPTag)
+        tag.name = "status"
+        tag.value = "active"
+        element = MagicMock()
+        element.all_tags = [tag]
+        exporter = _make_exporter()
+
+        with pytest.raises(AttributeError):
+            tag.get_value()
+        assert exporter._export_tags(element) == {"status": "active"}
+
     def test_export_element_attaches_stereotypes_and_tags(self) -> None:
         st = MagicMock()
         st.name = "Interface"
         tag = MagicMock()
         tag.name = "status"
-        tag.get_value.return_value = "active"
+        tag.value = "active"
         cls = MagicMock()
         cls.meta_class = "Class"
         cls.name = "Widget"
@@ -374,17 +428,8 @@ class TestExportStereotypesAndTags:
         assert result["tags"] == {"status": "active"}
 
 
-class TestExportElementSkipUnsupported:
-    """UTS_XCH_00078: unsupported metaclasses fail loudly."""
-
-    def test_raises_for_unknown_metaclass(self) -> None:
-        element = MagicMock()
-        element.meta_class = "SomeUnknownType"
-        element.name = "x"
-        exporter = _make_exporter()
-
-        with pytest.raises(CliExecutionError, match="SomeUnknownType"):
-            exporter._export_element(element)
+class TestExportElementSkipUnreadable:
+    """An element that cannot be read is reported instead of aborting the export."""
 
     def test_returns_none_for_none_input(self) -> None:
         exporter = _make_exporter()
@@ -392,6 +437,22 @@ class TestExportElementSkipUnsupported:
         result = exporter._export_element(None)
 
         assert result is None
+
+    def test_records_unreadable_element_and_keeps_going(self) -> None:
+        project = MagicMock()
+        project.meta_class = "Project"
+        project.name = "MyProject"
+        good = _fake("Package", "GoodPkg")
+        project.get_nested_elements.return_value = [good, _UnreadableElement()]
+        exporter = _make_exporter()
+
+        data = exporter.export(project)
+
+        model_list = cast(List[Dict[str, object]], data["rhapsody-model"])
+        assert [spec["name"] for spec in model_list] == ["GoodPkg"]
+        stats = exporter.exchange_stats
+        assert stats["elements"] == 1
+        assert stats["skipped"] == [{"name": None, "meta_class": "Comment", "error": "gone"}]
 
 
 class TestExportDependency:
@@ -650,36 +711,34 @@ class TestExportStats:
     The YAML file shape stays version 1 — stats live in command output only.
     """
 
-    def test_export_records_element_count_and_empty_skipped_list(self) -> None:
+    def test_export_exports_unlisted_metaclass_instead_of_skipping_it(self) -> None:
         project = MagicMock()
         project.meta_class = "Project"
         project.name = "MyProject"
-        supported = MagicMock()
-        supported.meta_class = "Package"
-        supported.name = "GoodPkg"
-        supported.get_nested_elements.return_value = []
-        project.get_nested_elements.return_value = [supported]
+        supported = _fake("Package", "GoodPkg")
+        unlisted = _fake("SomeUnknownType", "Weird")
+        project.get_nested_elements.return_value = [supported, unlisted]
         exporter = _make_exporter()
 
         data = exporter.export(project)
 
         assert data["version"] == SCHEMA_VERSION  # file schema version
         stats = exporter.exchange_stats
-        assert stats["elements"] == 1
+        assert stats["elements"] == 2
         assert stats["skipped"] == []
+        model_list = cast(List[Dict[str, object]], data["rhapsody-model"])
+        assert model_list[1] == {"name": "Weird", "type": "SomeUnknownType"}
 
     def test_stats_reset_between_exports(self) -> None:
         project = MagicMock()
         project.meta_class = "Project"
         project.name = "MyProject"
-        supported = MagicMock()
-        supported.meta_class = "Package"
-        supported.name = "GoodPkg"
-        supported.get_nested_elements.return_value = []
-        project.get_nested_elements.return_value = [supported]
+        project.get_nested_elements.return_value = [_UnreadableElement()]
         exporter = _make_exporter()
 
         exporter.export(project)
+
+        assert len(exporter.exchange_stats["skipped"]) == 1
         project.get_nested_elements.return_value = []
         exporter.export(project)
 
@@ -694,6 +753,7 @@ class TestNewMetaclasses:
         element = MagicMock()
         element.meta_class = meta_class
         element.name = name
+        element.description = ""
         element.stereotypes = []
         element.all_tags = []
         element.get_nested_elements.return_value = []
@@ -739,6 +799,104 @@ class TestNewMetaclasses:
         assert spec is not None
         assert spec["type"] == "Constraint"
         assert spec["name"] == "MaxLatency"
+
+
+class TestGenericExport:
+    """UTS_XCH_00096: every metaclass without a curated exporter is exported structurally."""
+
+    def test_exports_unlisted_metaclass_with_name_and_type(self) -> None:
+        spec = _make_exporter()._export_element(_fake("Comment", "Note"))
+
+        assert spec == {"name": "Note", "type": "Comment"}
+
+    def test_exports_children_of_a_generic_container(self) -> None:
+        state = _fake("State", "Idle")
+        transition = _fake("Transition", "t1")
+        flowchart = _fake("Flowchart", "Flow")
+        flowchart.get_nested_elements.return_value = [state, transition]
+
+        spec = _make_exporter()._export_element(flowchart)
+
+        assert spec is not None
+        assert spec["name"] == "Flow"
+        assert spec["type"] == "Flowchart"
+        children = cast(List[Dict[str, object]], spec["children"])
+        assert [child["name"] for child in children] == ["Idle", "t1"]
+        assert children[1] == {"name": "t1", "type": "Transition"}
+
+    def test_generic_elements_carry_stereotypes_and_tags(self) -> None:
+        stereotype = MagicMock()
+        stereotype.name = "Block"
+        tag = MagicMock()
+        tag.name = "status"
+        tag.value = "active"
+        comment = _fake("Comment", "Note", stereotypes=[stereotype], all_tags=[tag])
+
+        spec = _make_exporter()._export_element(comment)
+
+        assert spec == {"name": "Note", "type": "Comment", "stereotypes": ["Block"], "tags": {"status": "active"}}
+
+    @pytest.mark.parametrize("meta_class", sorted(ComHelper._WRAPPER_REGISTRY))
+    def test_no_registered_metaclass_is_skipped(self, meta_class: str) -> None:
+        """Every metaclass the live wrapper machinery knows exports as itself."""
+        spec = _make_exporter()._export_element(_fake(meta_class, "x"))
+
+        assert spec is not None, meta_class
+        assert spec["type"] == meta_class
+        assert spec["name"] == "x"
+
+    def test_dispatch_table_matches_the_curated_types(self) -> None:
+        """The exporter and the importer agree on which types are curated."""
+        assert set(_EXPORTERS) == CURATED_TYPES
+
+    def test_exports_association_end_through_the_relation_exporter(self) -> None:
+        """A live association reports 'AssociationEnd'; the literal 'Relation' never appears."""
+        source = MagicMock()
+        source.name = "MyClass"
+        target = MagicMock()
+        target.name = "OtherClass"
+        end = _fake("AssociationEnd", "targets", of_class=source, other_class=target, relation_type="Association")
+
+        spec = _make_exporter()._export_element(end)
+
+        assert spec is not None
+        assert spec["type"] == "AssociationEnd"
+        assert spec["from"] == "MyClass"
+        assert spec["to"] == "OtherClass"
+        assert spec["relation_type"] == "Association"
+
+    def test_exports_an_instance_through_the_object_exporter(self) -> None:
+        classifier = MagicMock()
+        classifier.name = "MyClass"
+        instance = _fake("Instance", "obj", of_class=classifier)
+
+        spec = _make_exporter()._export_element(instance)
+
+        assert spec is not None
+        assert spec["type"] == "Instance"
+        assert spec["classifier"] == "MyClass"
+
+
+class TestExportDescription:
+    """UTS_XCH_00100: the element description is a common field for every metaclass."""
+
+    def test_exports_description(self) -> None:
+        spec = _make_exporter()._export_element(_fake("Class", "Widget", description="A widget"))
+
+        assert spec is not None
+        assert spec["description"] == "A widget"
+
+    def test_omits_blank_description(self) -> None:
+        spec = _make_exporter()._export_element(_fake("Class", "Widget"))
+
+        assert spec is not None
+        assert "description" not in spec
+
+    def test_curated_elements_carry_description_too(self) -> None:
+        spec = _make_exporter()._export_element(_fake("Requirement", "REQ_1", requirement_id="REQ-1", description="Shall log in"))
+
+        assert spec is not None
+        assert spec["description"] == "Shall log in"
 
 
 class TestExportExtendedTypes:

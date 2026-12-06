@@ -7,11 +7,14 @@ CLI and the live session project API. Requires Windows + Rhapsody.
 
 import json
 from pathlib import Path
+from typing import Dict, List, cast
 
 import pytest
+import yaml
 
 from rhapsody_cli import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPOperation
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from tests.system.cli.conftest import _run_cli, _unique_name
 
 
@@ -139,3 +142,53 @@ rhapsody-model:
             assert operation.returns.name == type_name
         finally:
             _run_cli("package", "delete", "--path", pkg, "--yes")
+
+    def test_unlisted_metaclass_round_trips_through_the_cli(self, cli_project: str, tmp_path: Path) -> None:
+        """A metaclass with no curated handler is imported, exported and imported again (SWR_XCH_014)."""
+        pkg = _unique_name("GenericPkg")
+        dst = _unique_name("GenericDst")
+        source_yaml = tmp_path / "generic.yaml"
+        source_yaml.write_text(
+            f"""version: 3
+project: SystemTestProject
+rhapsody-model:
+  - type: Package
+    name: {pkg}
+    children:
+      - type: Comment
+        name: GenericNote
+        description: A generic note
+""",
+            encoding="utf-8",
+        )
+        self._create_package(dst)
+
+        try:
+            imported = _run_cli("--format", "json", "import", "--file", str(source_yaml), "--yes")
+            assert imported.returncode == 0, f"import failed: {imported.stderr}"
+            assert json.loads(imported.stdout)["skipped"] == 0
+
+            export_yaml = tmp_path / "exported.yaml"
+            exported = _run_cli("--format", "json", "export", "--path", pkg, "--file", str(export_yaml))
+            assert exported.returncode == 0, f"export failed: {exported.stderr}"
+            assert json.loads(exported.stdout)["skipped"] == []
+            document = cast(Dict[str, object], yaml.safe_load(export_yaml.read_text(encoding="utf-8")))
+            specs = cast(List[Dict[str, object]], document["rhapsody-model"])
+            assert {"name": "GenericNote", "type": "Comment", "description": "A generic note"} in specs
+
+            reimported = _run_cli("--format", "json", "import", "--path", dst, "--file", str(export_yaml), "--yes")
+            assert reimported.returncode == 0, f"re-import failed: {reimported.stderr}"
+            stats = json.loads(reimported.stdout)
+            assert stats["created"] >= 1
+            assert stats["skipped"] == 0
+
+            app = RhapsodyApplication.connect(attach_only=True)
+            project = app.active_project()
+            assert project is not None, "The CLI fixture must leave an active project open"
+            target = cast(IRPPackage, project.find_nested_element_recursive(dst, "Package"))
+            assert target is not None, f"Could not find package {dst}"
+            note = target.find_nested_element_recursive("GenericNote", "Comment")
+            assert note is not None, "The generic Comment did not survive the round trip"
+        finally:
+            _run_cli("package", "delete", "--path", pkg, "--yes")
+            _run_cli("package", "delete", "--path", dst, "--yes")

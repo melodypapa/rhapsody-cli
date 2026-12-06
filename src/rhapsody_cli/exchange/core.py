@@ -3,12 +3,15 @@
 SWR_XCH_006: Element Find-or-Create (RhapsodyModelHelper)
 SWR_XCH_007: Stereotype and Tag Round-Trip
 SWR_XCH_010: Reusable Model Manipulation API
+SWR_XCH_014: Generic Element Exchange
 """
 
 import logging
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, cast
 
 from rhapsody_cli.application import RhapsodyApplication
+from rhapsody_cli.exceptions import RhapsodyRuntimeException
+from rhapsody_cli.exchange.schema import CREATION_META_CLASS, normalize_exchange_type
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
@@ -18,9 +21,11 @@ logger = logging.getLogger(__name__)
 class RhapsodyModelHelper:
     """Reusable model manipulation utilities.
 
-    Provides idempotent find-or-create methods for the 14 supported element
-    types, plus stereotype/tag application, classifier resolution, and
-    child lookup. Used by both RhapsodyImporter and RhapsodyExporter.
+    Provides idempotent find-or-create methods for the 19 curated element
+    types (the importer creates every other metaclass through
+    :meth:`find_child_by_name` plus ``addNewAggr``), plus stereotype/tag
+    application, classifier resolution, and child lookup. Used by both
+    RhapsodyImporter and RhapsodyExporter.
 
     Attributes:
         app: RhapsodyApplication instance (lazily connected if not provided).
@@ -52,6 +57,22 @@ class RhapsodyModelHelper:
         if stats is not None:
             stats["created" if created else "found"] += 1
 
+    def _create_child(self, parent: IRPModelElement, meta_class: str, name: str) -> IRPModelElement:
+        """Create a child through ``addNewAggr`` and count it once Rhapsody returns it.
+
+        ``created`` is counted after the COM call, so an element Rhapsody refuses
+        is reported as skipped only — never as both created and skipped.
+
+        Raises:
+            RhapsodyRuntimeException: If Rhapsody rejects the metaclass under
+                this container or returns no element.
+        """
+        created = parent.add_new_aggr(meta_class, name)
+        if created is None:
+            raise RhapsodyRuntimeException(f"addNewAggr('{meta_class}', '{name}') returned no element")
+        self._record(True)
+        return created
+
     def find_or_create_package(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a Package under parent. Sanitizes name (spaces -> underscores)."""
         sanitized = name.replace(" ", "_")
@@ -59,8 +80,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Package", sanitized)
+        return self._create_child(parent, "Package", sanitized)
 
     def find_or_create_class(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a Class under parent."""
@@ -68,8 +88,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Class", name)
+        return self._create_child(parent, "Class", name)
 
     def find_or_create_operation(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create an Operation under parent.
@@ -82,9 +101,10 @@ class RhapsodyModelHelper:
             self._record(False)
             return existing
         if parent.meta_class == "Package":
-            return parent.add_global_function(name)  # type: ignore[attr-defined, no-any-return]
-        self._record(True)
-        return parent.add_new_aggr("Operation", name)
+            global_function = cast(IRPModelElement, parent.add_global_function(name))  # type: ignore[attr-defined]
+            self._record(True)
+            return global_function
+        return self._create_child(parent, "Operation", name)
 
     def find_or_create_argument(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create an Argument under an Operation."""
@@ -92,7 +112,9 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        return parent.add_argument(name)  # type: ignore[attr-defined, no-any-return]
+        argument = cast(IRPModelElement, parent.add_argument(name))  # type: ignore[attr-defined]
+        self._record(True)
+        return argument
 
     def find_or_create_attribute(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create an Attribute under parent."""
@@ -100,8 +122,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Attribute", name)
+        return self._create_child(parent, "Attribute", name)
 
     def find_or_create_type(self, parent: IRPModelElement, name: str, kind: Optional[str] = None) -> IRPModelElement:
         """Find or create a Type under parent, optionally setting its kind."""
@@ -109,20 +130,25 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        element = parent.add_new_aggr("Type", name)
-        self._record(True)
+        element = self._create_child(parent, "Type", name)
         if kind is not None:
             self._set_type_kind(element, kind)
         return element
 
-    def find_or_create_object(self, parent: IRPModelElement, name: str) -> IRPModelElement:
-        """Find or create an Object (instance) under parent."""
+    def find_or_create_object(self, parent: IRPModelElement, name: str, meta_class: str = "Object") -> IRPModelElement:
+        """Find or create an Object (instance) under parent.
+
+        Args:
+            parent: Container that owns the instance.
+            name: Instance name.
+            meta_class: Metaclass to create when no child matches — the
+                document ``type`` verbatim (``"Object"`` or ``"Instance"``).
+        """
         existing = self.find_child_by_name(parent, "Object", name)
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Object", name)
+        return self._create_child(parent, meta_class, name)
 
     def find_or_create_enumeration_literal(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create an EnumerationLiteral under a Type (kind=Enumeration)."""
@@ -130,8 +156,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("EnumerationLiteral", name)
+        return self._create_child(parent, "EnumerationLiteral", name)
 
     def find_or_create_dependency(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a Dependency under parent. Source/target wiring handled by importer."""
@@ -139,8 +164,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Dependency", name)
+        return self._create_child(parent, "Dependency", name)
 
     def find_or_create_generalization(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a Generalization under parent. Base class wiring handled by importer."""
@@ -148,8 +172,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Generalization", name)
+        return self._create_child(parent, "Generalization", name)
 
     def find_or_create_relation(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a Relation (Association/Aggregation/Composition) under parent."""
@@ -157,8 +180,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Relation", name)
+        return self._create_child(parent, CREATION_META_CLASS["Relation"], name)
 
     def find_or_create_port(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a Port under parent. Contract/interface wiring handled by importer."""
@@ -166,8 +188,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Port", name)
+        return self._create_child(parent, "Port", name)
 
     def find_or_create_event(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create an Event under parent. Base/super event wiring handled by importer."""
@@ -175,8 +196,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Event", name)
+        return self._create_child(parent, "Event", name)
 
     def find_or_create_event_reception(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create an EventReception under parent. Event reference wiring handled by importer."""
@@ -184,8 +204,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("EventReception", name)
+        return self._create_child(parent, "EventReception", name)
 
     def find_or_create_actor(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create an Actor under parent (classifier container)."""
@@ -193,8 +212,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Actor", name)
+        return self._create_child(parent, "Actor", name)
 
     def find_or_create_use_case(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a UseCase under parent (classifier container)."""
@@ -202,8 +220,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("UseCase", name)
+        return self._create_child(parent, "UseCase", name)
 
     def find_or_create_statechart(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a Statechart under parent.
@@ -215,8 +232,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Statechart", name)
+        return self._create_child(parent, "Statechart", name)
 
     def find_or_create_requirement(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a Requirement under parent. ID/body wiring handled by importer."""
@@ -224,8 +240,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Requirement", name)
+        return self._create_child(parent, "Requirement", name)
 
     def find_or_create_constraint(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a Constraint under parent."""
@@ -233,8 +248,7 @@ class RhapsodyModelHelper:
         if existing is not None:
             self._record(False)
             return existing
-        self._record(True)
-        return parent.add_new_aggr("Constraint", name)
+        return self._create_child(parent, "Constraint", name)
 
     # ------------------------------------------------------------------
     # Property application
@@ -306,15 +320,19 @@ class RhapsodyModelHelper:
     # ------------------------------------------------------------------
 
     def find_child_by_name(self, parent: IRPModelElement, meta_class: str, name: str) -> Optional[IRPModelElement]:
-        """Find a direct child of parent by metaclass + name. Returns None if not found."""
-        try:
-            children = parent.get_nested_elements()
-        except Exception:
-            return None
-        for child in children:
+        """Find a direct child of parent by metaclass + name. Returns None if not found.
+
+        Walks the same child set the exporter walks (``_collect_children``,
+        which includes a package's global functions, variables and objects) and
+        compares exchange types, so an association stored as ``AssociationEnd``
+        is found by ``"Relation"`` and re-importing a document creates no
+        duplicates.
+        """
+        wanted = normalize_exchange_type(meta_class)
+        for child in self._collect_children(parent):
             try:
-                if child.meta_class == meta_class and child.name == name:
-                    return child  # type: ignore[no-any-return]
+                if normalize_exchange_type(child.meta_class) == wanted and child.name == name:
+                    return child
             except Exception:
                 continue
         return None

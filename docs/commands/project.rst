@@ -2,7 +2,7 @@
 rhapsody-cli project
 ====================
 
-Project command group - handles project subcommands (open, list, close, new, export, import).
+Project command group - handles project subcommands (open, list, close, new).
 
 Usage
 -----
@@ -74,5 +74,3 @@ Subcommands
    project_list
    project_close
    project_new
-   project_export
-   project_import

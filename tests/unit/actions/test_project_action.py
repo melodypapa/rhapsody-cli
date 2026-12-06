@@ -1,18 +1,16 @@
 """Tests for project actions.
 
-UTS_XCH_00086: project export action writes YAML file
-UTS_XCH_00087: project import action reads YAML and imports into project
+UTS_XCH_00103: `project export` / `project import` are removed; root `export` / `import` replace them
 """
 
 import argparse
 import json
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from rhapsody_cli.actions.project import ProjectExportAction, ProjectImportAction, ProjectListAction
-from rhapsody_cli.exceptions import CliExecutionError
+import rhapsody_cli.actions.project as project_actions
+from rhapsody_cli.actions.project import ProjectListAction
 
 
 class TestProjectListFormat:
@@ -61,290 +59,61 @@ class TestProjectListFormat:
         assert "PkgA" in out and "a.rpy" in out
 
 
-class TestProjectExportAction:
-    """UTS_XCH_00086: project export action writes YAML file."""
+class TestProjectExchangeSubcommandsRemoved:
+    """UTS_XCH_00103: the project group keeps open/list/close/new only."""
 
-    @patch("rhapsody_cli.actions.project.export.RhapsodyYaml")
-    @patch("rhapsody_cli.actions.project.export.RhapsodyExporter")
-    def test_export_writes_yaml_file(self, mock_exporter_cls: MagicMock, mock_yaml_cls: MagicMock) -> None:
-        action = ProjectExportAction()
+    def test_project_actions_no_longer_export_the_exchange_actions(self) -> None:
+        assert not hasattr(project_actions, "ProjectExportAction")
+        assert not hasattr(project_actions, "ProjectImportAction")
+
+    def test_root_export_targets_the_project_root_without_path(self) -> None:
+        """`project export --file x` became `export --file x` (root scope)."""
+        from rhapsody_cli.actions.transfer.export import ExportAction
+
+        action = ExportAction()
         fake_app = MagicMock(name="FakeApplication")
         fake_project = MagicMock(name="FakeProject")
-        fake_app.active_project.return_value = fake_project
-
-        mock_exporter = MagicMock()
-        mock_exporter_cls.return_value = mock_exporter
-        mock_exporter.export.return_value = {"version": 1, "project": "P", "rhapsody-model": []}
-
         args = MagicMock()
-        args.file = "output.yaml"
-        args.verbose = False
+        args.path = None
+        args.file = "out.yaml"
+        args.force = True
+        args.format = "table"
 
-        with patch.object(action, "_connect_app", return_value=fake_app):
-            action.execute(args)
-
-        mock_exporter_cls.assert_called_once_with(app=fake_app)
-        mock_exporter.export.assert_called_once_with(fake_project)
-        mock_yaml_cls.assert_called_once()
-        mock_yaml_cls.return_value.write.assert_called_once_with("output.yaml", {"version": 1, "project": "P", "rhapsody-model": []})
-
-    @patch("rhapsody_cli.actions.project.export.RhapsodyYaml")
-    @patch("rhapsody_cli.actions.project.export.RhapsodyExporter")
-    def test_export_raises_on_connection_failure(self, mock_exporter_cls: MagicMock, mock_yaml_cls: MagicMock) -> None:
-        action = ProjectExportAction()
-
-        args = MagicMock()
-        args.file = "output.yaml"
-        args.verbose = False
-
-        with patch.object(action, "_connect_app", side_effect=Exception("connection failed")):
-            with pytest.raises(CliExecutionError):
+        with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "_get_active_root", return_value=fake_project) as mock_root:
+            with patch("rhapsody_cli.actions.transfer.export.RhapsodyExporter") as mock_exporter, patch("rhapsody_cli.actions.transfer.export.RhapsodyYaml"):
                 action.execute(args)
 
-    @patch("rhapsody_cli.actions.project.export.RhapsodyYaml")
-    @patch("rhapsody_cli.actions.project.export.RhapsodyExporter")
-    def test_export_to_stdout_writes_yaml_without_file(self, mock_exporter_cls: MagicMock, mock_yaml_cls: MagicMock) -> None:
-        action = ProjectExportAction()
+        mock_root.assert_called_once_with()
+        mock_exporter.return_value.export.assert_called_once_with(fake_project)
+
+    def test_root_import_targets_the_project_root_without_path(self) -> None:
+        """`project import --file x` became `import --file x` (root scope)."""
+        from rhapsody_cli.actions.transfer.importer import ImportAction
+
+        action = ImportAction()
         fake_app = MagicMock(name="FakeApplication")
         fake_project = MagicMock(name="FakeProject")
-        fake_app.active_project.return_value = fake_project
-
-        mock_exporter = MagicMock()
-        mock_exporter_cls.return_value = mock_exporter
-        mock_exporter.export.return_value = {"version": 2, "project": "P", "rhapsody-model": []}
-        mock_yaml_cls.return_value.dumps.return_value = "version: 2\n"
-
         args = MagicMock()
-        args.file = "-"
-        args.verbose = False
+        args.path = None
+        args.file = "in.yaml"
+        args.dry_run = False
+        args.no_save = False
+        args.strict = False
+        args.yes = True
+        args.format = "table"
 
-        with patch.object(action, "_connect_app", return_value=fake_app), patch("sys.stdout") as mock_stdout:
-            action.execute(args)
+        with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "_get_active_root", return_value=fake_project) as mock_root:
+            with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer, patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml:
+                document = {"version": 3, "rhapsody-model": []}
+                mock_yaml.return_value.read.return_value = document
+                mock_importer.return_value.import_template.return_value = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+                action.execute(args)
 
-        mock_stdout.write.assert_called_once_with("version: 2\n")
-        mock_yaml_cls.return_value.write.assert_not_called()
-
-    def test_export_refuses_to_overwrite_existing_file(self, tmp_path: Path) -> None:
-        action = ProjectExportAction()
-        existing = tmp_path / "out.yaml"
-        existing.write_text("old", encoding="utf-8")
-
-        args = MagicMock()
-        args.file = str(existing)
-        args.verbose = False
-        args.force = False
-
-        with pytest.raises(CliExecutionError, match="already exists") as exc_info:
-            action.execute(args)
-
-        assert exc_info.value.exit_code == 2
-
-    def test_export_overwrites_existing_file_with_force(self, tmp_path: Path) -> None:
-        action = ProjectExportAction()
-        existing = tmp_path / "out.yaml"
-        existing.write_text("old", encoding="utf-8")
-
-        fake_app = MagicMock(name="FakeApplication")
-        fake_app.active_project.return_value = MagicMock(name="FakeProject")
-        args = MagicMock()
-        args.file = str(existing)
-        args.verbose = False
-        args.force = True
-
-        with patch("rhapsody_cli.actions.project.export.RhapsodyExporter") as mock_exporter_cls, patch("rhapsody_cli.actions.project.export.RhapsodyYaml") as mock_yaml_cls, patch.object(
-            action, "_connect_app", return_value=fake_app
-        ):
-            mock_exporter_cls.return_value.export.return_value = {"version": 2, "project": "P", "rhapsody-model": []}
-            action.execute(args)
-
-        mock_yaml_cls.return_value.write.assert_called_once()
-
-
-class TestProjectImportAction:
-    """UTS_XCH_00087: project import action reads YAML and imports into project."""
-
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyImporter")
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyYaml")
-    def test_import_reads_yaml_and_calls_import_template(self, mock_yaml_cls: MagicMock, mock_importer_cls: MagicMock) -> None:
-        action = ProjectImportAction()
-        fake_app = MagicMock(name="FakeApplication")
-        fake_project = MagicMock(name="FakeProject")
-        fake_app.active_project.return_value = fake_project
-
-        mock_yaml = MagicMock()
-        mock_yaml_cls.return_value = mock_yaml
-        mock_yaml.read.return_value = {"version": 1, "project": "P", "rhapsody-model": []}
-
-        mock_importer = MagicMock()
-        mock_importer_cls.return_value = mock_importer
-
-        args = MagicMock()
-        args.file = "input.yaml"
-        args.verbose = False
-
-        with patch.object(action, "_connect_app", return_value=fake_app):
-            action.execute(args)
-
-        mock_yaml.read.assert_called_once_with("input.yaml")
-        mock_importer_cls.assert_called_once_with(app=fake_app)
-        mock_importer.import_template.assert_called_once_with({"version": 1, "project": "P", "rhapsody-model": []}, fake_project)
+        mock_root.assert_called_once_with()
+        mock_importer.return_value.import_template.assert_called_once_with(document, fake_project)
         fake_app.save_all.assert_called_once()
 
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyImporter")
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyYaml")
-    def test_import_raises_on_yaml_read_failure(self, mock_yaml_cls: MagicMock, mock_importer_cls: MagicMock) -> None:
-        action = ProjectImportAction()
-        fake_app = MagicMock(name="FakeApplication")
-        fake_app.active_project.return_value = MagicMock()
+    def test_root_registry_still_exposes_export_and_import(self) -> None:
+        from rhapsody_cli.cli.cli import build_registry
 
-        mock_yaml = MagicMock()
-        mock_yaml_cls.return_value = mock_yaml
-        mock_yaml.read.side_effect = CliExecutionError("file not found")
-
-        args = MagicMock()
-        args.file = "missing.yaml"
-        args.verbose = False
-
-        with patch.object(action, "_connect_app", return_value=fake_app):
-            with pytest.raises(CliExecutionError, match="file not found"):
-                action.execute(args)
-
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyImporter")
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyYaml")
-    def test_import_reads_yaml_from_stdin(self, mock_yaml_cls: MagicMock, mock_importer_cls: MagicMock) -> None:
-        action = ProjectImportAction()
-        fake_app = MagicMock(name="FakeApplication")
-        fake_project = MagicMock(name="FakeProject")
-        fake_app.active_project.return_value = fake_project
-
-        mock_yaml = MagicMock()
-        mock_yaml_cls.return_value = mock_yaml
-        mock_yaml.loads.return_value = {"version": 2, "project": "P", "rhapsody-model": []}
-        mock_importer_cls.return_value.import_template.return_value = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
-
-        args = MagicMock()
-        args.file = "-"
-        args.dry_run = False
-        args.no_save = False
-        args.strict = False
-        args.yes = True
-        args.format = "table"
-        args.verbose = False
-
-        with patch.object(action, "_connect_app", return_value=fake_app), patch("sys.stdin") as mock_stdin:
-            mock_stdin.read.return_value = "version: 2\n"
-            action.execute(args)
-
-        mock_stdin.read.assert_called_once()
-        mock_yaml.loads.assert_called_once_with("version: 2\n")
-        mock_yaml.read.assert_not_called()
-
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyImporter")
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyYaml")
-    def test_import_dry_run_skips_model_changes(self, mock_yaml_cls: MagicMock, mock_importer_cls: MagicMock) -> None:
-        action = ProjectImportAction()
-        fake_app = MagicMock(name="FakeApplication")
-        fake_app.active_project.return_value = MagicMock(name="FakeProject")
-
-        mock_yaml_cls.return_value.read.return_value = {
-            "version": 2,
-            "project": "P",
-            "rhapsody-model": [{"type": "Class", "name": "A"}, {"type": "Class", "name": "B"}, {"type": "Package", "name": "Pkg"}],
-        }
-
-        args = MagicMock()
-        args.file = "input.yaml"
-        args.dry_run = True
-        args.no_save = False
-        args.strict = False
-        args.yes = True
-        args.format = "table"
-        args.verbose = False
-
-        with patch.object(action, "_connect_app", return_value=fake_app):
-            action.execute(args)
-
-        mock_importer_cls.assert_not_called()
-        fake_app.save_all.assert_not_called()
-        fake_app.start_undo_transaction.assert_not_called()
-
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyImporter")
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyYaml")
-    def test_import_no_save_skips_save_all(self, mock_yaml_cls: MagicMock, mock_importer_cls: MagicMock) -> None:
-        action = ProjectImportAction()
-        fake_app = MagicMock(name="FakeApplication")
-        fake_project = MagicMock(name="FakeProject")
-        fake_app.active_project.return_value = fake_project
-
-        mock_yaml_cls.return_value.read.return_value = {"version": 2, "project": "P", "rhapsody-model": []}
-        mock_importer_cls.return_value.import_template.return_value = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
-
-        args = MagicMock()
-        args.file = "input.yaml"
-        args.dry_run = False
-        args.no_save = True
-        args.strict = False
-        args.yes = True
-        args.format = "table"
-        args.verbose = False
-
-        with patch.object(action, "_connect_app", return_value=fake_app):
-            action.execute(args)
-
-        fake_app.save_all.assert_not_called()
-
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyImporter")
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyYaml")
-    def test_import_wraps_changes_in_undo_transaction(self, mock_yaml_cls: MagicMock, mock_importer_cls: MagicMock) -> None:
-        action = ProjectImportAction()
-        fake_app = MagicMock(name="FakeApplication")
-        fake_project = MagicMock(name="FakeProject")
-        fake_app.active_project.return_value = fake_project
-
-        mock_yaml_cls.return_value.read.return_value = {"version": 2, "project": "P", "rhapsody-model": []}
-        mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
-
-        args = MagicMock()
-        args.file = "input.yaml"
-        args.dry_run = False
-        args.no_save = False
-        args.strict = False
-        args.yes = True
-        args.format = "table"
-        args.verbose = False
-
-        with patch.object(action, "_connect_app", return_value=fake_app):
-            action.execute(args)
-
-        fake_app.start_undo_transaction.assert_called_once()
-        fake_app.end_undo_transaction.assert_called_once()
-
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyImporter")
-    @patch("rhapsody_cli.actions.project.importer.RhapsodyYaml")
-    def test_import_strict_raises_on_unresolved_references(self, mock_yaml_cls: MagicMock, mock_importer_cls: MagicMock) -> None:
-        action = ProjectImportAction()
-        fake_app = MagicMock(name="FakeApplication")
-        fake_project = MagicMock(name="FakeProject")
-        fake_app.active_project.return_value = fake_project
-
-        mock_yaml_cls.return_value.read.return_value = {"version": 2, "project": "P", "rhapsody-model": []}
-        mock_importer_cls.return_value.import_template.return_value = {
-            "created": 0,
-            "found": 0,
-            "skipped": 0,
-            "warnings": [],
-            "unresolved": [{"path": "Pkg/Missing", "field": "classifier"}],
-        }
-
-        args = MagicMock()
-        args.file = "input.yaml"
-        args.dry_run = False
-        args.no_save = False
-        args.strict = True
-        args.yes = True
-        args.format = "table"
-        args.verbose = False
-
-        with patch.object(action, "_connect_app", return_value=fake_app):
-            with pytest.raises(CliExecutionError, match="unresolved"):
-                action.execute(args)
+        assert {"export", "import"} <= set(build_registry())
