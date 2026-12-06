@@ -3,7 +3,6 @@
 import uuid
 
 import pytest
-from win32com.client import CastTo
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
@@ -33,6 +32,9 @@ class TestIRPTableViewIntegration:
         raw_layout = package.add_new_aggr("TableLayout", self._unique(f"{prefix}Layout"))
         assert isinstance(raw_view, IRPTableView)
         assert isinstance(raw_layout, IRPTableLayout)
+        # Windows-only import: keeps macOS collect-only green (pywin32 never installs off-Windows).
+        from win32com.client import CastTo
+
         view = IRPTableView(CastTo(raw_view._com, "IRPTableView"))
         layout = IRPTableLayout(CastTo(raw_layout._com, "IRPTableLayout"))
         view.set_its_table_layout(layout)
