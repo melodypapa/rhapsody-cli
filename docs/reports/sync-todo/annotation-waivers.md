@@ -7,6 +7,13 @@ deliberate, documented Python-facing contract — never a shortcut for a missing
 fix. Add a row only with evidence the wrapper's own docstring or the live COM
 binding supports.
 
+`verify_sync.py` validates this ledger the same way it validates the wrapper:
+the Evidence cell is required, `Code` must be one of `RETURN_TYPE_MISMATCH`,
+`PARAMETER_TYPE_MISMATCH`, `PARAMETER_COUNT_MISMATCH`, or
+`COM_PARAMETER_TYPE_MISMATCH` (`MISSING_ANNOTATION` is never waived), and a row
+that suppresses no finding is stale and fails Step 8 — remove it once the
+wrapper is fixed.
+
 ## IRPApplication
 
 | Member | Code | Evidence |
@@ -26,8 +33,7 @@ binding supports.
 
 | Member | Code | Evidence |
 | --- | --- | --- |
-| get_display_option | PARAMETER_COUNT_MISMATCH | JavaDoc `getDisplayOption(String, String)` is a two-parameter accessor, but pywin32 exposes `displayOption` property-shaped; the method/property shape gate mandates a zero-argument `@property`, which cannot carry the two JavaDoc parameters. |
-| set_display_option | PARAMETER_COUNT_MISMATCH | JavaDoc `setDisplayOption(String, String, String)` accessor shape cannot be exposed under the property-shaped pywin32 `displayOption` member; the wrapper's setter carries the value parameter only. |
+| get_display_option | PARAMETER_COUNT_MISMATCH | Deprecated Java member: JavaDoc declares `getDisplayOption(char pVal, String pDisplayName)` with two output parameters, but the wrapper keeps a zero-argument `RhapsodyDeprecatedException` stub that raises before COM dispatch; a stub cannot carry the JavaDoc parameters. |
 
 ## IRPProject
 

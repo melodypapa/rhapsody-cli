@@ -1952,6 +1952,29 @@ class IRPType:
     assert any("is_ready" in issue and "RETURN_TYPE_MISMATCH" in issue for issue in issues)
 
 
+def test_annotation_check_flags_annotation_lying_about_lambda_conversion(tmp_path: Path) -> None:
+    """The lambda-internal conversion binds the annotation to the converted type."""
+    tools = _load_sync_tools()
+    _write_annotation_javadoc(
+        tmp_path,
+        "IRPType",
+        '<A NAME="setReadOnly(int)"><!-- --></A><H3>setReadOnly</H3><PRE>\nvoid <B>setReadOnly</B>(int&nbsp;pVal)</PRE>\n',
+    )
+    _write_annotation_catalog(
+        tmp_path,
+        "IRPType",
+        {"setReadOnly": "method"},
+        {"setReadOnly": {"codes": [3], "count": 1, "names": ["pVal"], "types": ["int"]}},
+    )
+    wrapper = """
+class IRPType:
+    def set_read_only(self, read_only: str) -> None:
+        self.call_com(lambda: self._com.setReadOnly(1 if read_only else 0))
+"""
+    issues = tools.verify_wrapper_annotations(tmp_path, "IRPType", wrapper)
+    assert any("'str'" in issue and "converts it to 'bool'" in issue and "PARAMETER_TYPE_MISMATCH" in issue for issue in issues)
+
+
 def test_annotation_check_accepts_covariant_application_return(tmp_path: Path) -> None:
     """A wrapper annotation naming a registered subclass of the JavaDoc type conforms."""
     tools = _load_sync_tools()
@@ -2079,6 +2102,246 @@ class IRPType:
     assert tools.verify_wrapper_annotations(tmp_path, "IRPType", wrapper) == []
 
 
+def test_annotation_check_sees_every_parameter_kind(tmp_path: Path) -> None:
+    """Keyword-only, positional-only, variadic, and staticmethod parameters are presence-checked."""
+    tools = _load_sync_tools()
+    _write_annotation_javadoc(tmp_path, "IRPType", "")
+    _write_annotation_catalog(tmp_path, "IRPType", {}, {})
+    wrapper = """
+class IRPType:
+    def kw_only(self, a: int, *, flag) -> None:
+        self.call_com(lambda: self._com.setMode(a))
+
+    @staticmethod
+    def build(name) -> int:
+        return len(name)
+
+    def positional_only(self, a, /, b: int) -> None:
+        self.call_com(lambda: self._com.setMode(a))
+
+    def variadic(self, a: int, *args, **kwargs) -> None:
+        self.call_com(lambda: self._com.setMode(a))
+"""
+    issues = tools.verify_wrapper_annotations(tmp_path, "IRPType", wrapper)
+    flagged = {issue.split(" member '")[1].split("'")[0]: issue for issue in issues if "MISSING_ANNOTATION" in issue}
+
+    assert "parameter 'flag'" in flagged["kw_only"]
+    assert "parameter 'name'" in flagged["build"]
+    assert "parameter 'a'" in flagged["positional_only"]
+    assert "parameter '*args'" in flagged["variadic"] and "parameter '**kwargs'" in flagged["variadic"]
+
+
+def test_annotation_check_counts_positional_only_parameters(tmp_path: Path) -> None:
+    """A positional-only parameter still counts toward the JavaDoc arity and type checks."""
+    tools = _load_sync_tools()
+    _write_annotation_javadoc(
+        tmp_path,
+        "IRPType",
+        '<A NAME="setMode(int)"><!-- --></A><H3>setMode</H3><PRE>\nvoid <B>setMode</B>(int&nbsp;mode)</PRE>\n',
+    )
+    # No catalog signature: JavaDoc is the only arity evidence, so the count is judged.
+    _write_annotation_catalog(tmp_path, "IRPType", {"setMode": "method"}, {})
+    conforming = """
+class IRPType:
+    def set_mode(self, mode: int, /) -> None:
+        self.call_com(lambda: self._com.setMode(mode))
+"""
+    wrong_type = """
+class IRPType:
+    def set_mode(self, mode: str, /) -> None:
+        self.call_com(lambda: self._com.setMode(mode))
+"""
+    assert tools.verify_wrapper_annotations(tmp_path, "IRPType", conforming) == []
+    assert any("PARAMETER_TYPE_MISMATCH" in issue for issue in tools.verify_wrapper_annotations(tmp_path, "IRPType", wrong_type))
+
+
+def _write_annotation_waivers(tmp_path: Path, interface_name: str, rows: str) -> None:
+    todo_dir = tmp_path / "docs" / "reports" / "sync-todo"
+    todo_dir.mkdir(parents=True, exist_ok=True)
+    (todo_dir / "annotation-waivers.md").write_text(
+        f"# Annotation waivers\n\n## {interface_name}\n\n| Member | Code | Evidence |\n| --- | --- | --- |\n{rows}",
+        encoding="utf-8",
+    )
+
+
+_CREATE_NEW_PROJECT_JAVADOC = (
+    '<A NAME="createNewProject(java.lang.String)"><!-- --></A><H3>createNewProject</H3>\n'
+    "<PRE>\nvoid <B>createNewProject</B>(java.lang.String&nbsp;projectLocation)</PRE>\n"
+)
+
+
+def test_annotation_check_flags_waiver_without_evidence(tmp_path: Path) -> None:
+    """A waiver row with no Evidence text is not a reviewed deviation and fails Step 8."""
+    tools = _load_sync_tools()
+    _write_annotation_javadoc(tmp_path, "IRPType", _CREATE_NEW_PROJECT_JAVADOC)
+    _write_annotation_catalog(tmp_path, "IRPType", {"createNewProject": "method"}, {})
+    _write_annotation_waivers(tmp_path, "IRPType", "| create_new_project | RETURN_TYPE_MISMATCH |   |\n")
+    wrapper = """
+class IRPType:
+    def create_new_project(self, project_location: str) -> IRPProject | None:
+        return self.wrap(self.call_com(lambda: self._com.createNewProject(project_location)))
+"""
+    issues = tools.verify_wrapper_annotations(tmp_path, "IRPType", wrapper)
+
+    assert any("create_new_project" in issue and "waiver" in issue and "Evidence" in issue for issue in issues)
+
+
+def test_annotation_check_flags_waiver_with_unknown_or_unwaivable_code(tmp_path: Path) -> None:
+    """Only the four waivable finding codes name a suppressible finding."""
+    tools = _load_sync_tools()
+    _write_annotation_javadoc(tmp_path, "IRPType", _CREATE_NEW_PROJECT_JAVADOC)
+    _write_annotation_catalog(tmp_path, "IRPType", {"createNewProject": "method"}, {})
+    _write_annotation_waivers(
+        tmp_path,
+        "IRPType",
+        "| create_new_project | RETURN_TYPE_MISMACH | Typo in the finding code. |\n" "| get_value | MISSING_ANNOTATION | Presence cannot be waived. |\n",
+    )
+    wrapper = """
+class IRPType:
+    def create_new_project(self, project_location: str) -> None:
+        self.call_com(lambda: self._com.createNewProject(project_location))
+"""
+    issues = tools.verify_wrapper_annotations(tmp_path, "IRPType", wrapper)
+
+    assert any("create_new_project" in issue and "RETURN_TYPE_MISMACH" in issue and "waiver" in issue for issue in issues)
+    assert any("get_value" in issue and "MISSING_ANNOTATION" in issue and "waiver" in issue for issue in issues)
+
+
+def test_annotation_check_flags_stale_waiver(tmp_path: Path) -> None:
+    """A waiver that suppresses nothing is stale and fails Step 8."""
+    tools = _load_sync_tools()
+    _write_annotation_javadoc(tmp_path, "IRPType", _CREATE_NEW_PROJECT_JAVADOC)
+    _write_annotation_catalog(tmp_path, "IRPType", {"createNewProject": "method"}, {})
+    _write_annotation_waivers(tmp_path, "IRPType", "| create_new_project | RETURN_TYPE_MISMATCH | Left behind after the wrapper was fixed. |\n")
+    wrapper = """
+class IRPType:
+    def create_new_project(self, project_location: str) -> None:
+        self.call_com(lambda: self._com.createNewProject(project_location))
+"""
+    issues = tools.verify_wrapper_annotations(tmp_path, "IRPType", wrapper)
+
+    assert any("create_new_project" in issue and "waiver" in issue and "stale" in issue for issue in issues)
+
+
+def test_annotation_check_does_not_judge_waivers_stale_without_javadoc(tmp_path: Path) -> None:
+    """Without the JavaDoc page no JavaDoc-driven finding can fire, so its waiver is not stale."""
+    tools = _load_sync_tools()
+    _write_annotation_javadoc(tmp_path, "IRPType", "")
+    _write_annotation_catalog(tmp_path, "IRPType", {"createNewProject": "method"}, {})
+    _write_annotation_waivers(tmp_path, "IRPType", "| create_new_project | RETURN_TYPE_MISMATCH | Documented Python improvement. |\n")
+    wrapper = """
+class IRPType:
+    def create_new_project(self, project_location: str) -> IRPProject | None:
+        return self.wrap(self.call_com(lambda: self._com.createNewProject(project_location)))
+"""
+    assert tools.verify_wrapper_annotations(tmp_path, "IRPType", wrapper) == []
+
+
+def _write_sweep_interface(root: Path, interface_name: str, module_stem: str, wrapper_body: str, javadoc: str) -> None:
+    # ``find_project_root`` needs the validator marker beside docs/java_api.
+    (root / "scripts").mkdir(exist_ok=True)
+    (root / "scripts" / "validate_model_api.py").write_text("", encoding="utf-8")
+    report_dir = root / "docs" / "reports" / Path(*_JAVADOC_PACKAGE_PARTS)
+    report_dir.mkdir(parents=True, exist_ok=True)
+    (report_dir / f"{interface_name}_api_report.md").write_text(
+        f"# Rhapsody API Validation: {interface_name}\n\n"
+        "## Summary\n\n"
+        f"- Target wrapper: `{interface_name}` (`src/rhapsody_cli/models/com/telelogic/rhapsody/core/{module_stem}.py`)\n",
+        encoding="utf-8",
+    )
+    wrapper_dir = root / "src" / "rhapsody_cli" / "models" / "com" / "telelogic" / "rhapsody" / "core"
+    wrapper_dir.mkdir(parents=True, exist_ok=True)
+    (wrapper_dir / f"{module_stem}.py").write_text(wrapper_body, encoding="utf-8")
+    if javadoc:
+        _write_annotation_javadoc(root, interface_name, javadoc)
+
+
+_GET_VALUE_JAVADOC = '<A NAME="getValue()"><!-- --></A><H3>getValue</H3><PRE>\nint <B>getValue</B>()</PRE>\n'
+
+
+def test_annotation_sweep_reports_each_interface_with_findings(tmp_path: Path) -> None:
+    """The whole-tree sweep runs the annotation check for every interface that has an API report."""
+    tools = _load_sync_tools()
+    _write_sweep_interface(tmp_path, "IRPThing", "irp_thing", "class IRPThing:\n    def get_value(self) -> str:\n        return self.call_com(lambda: self._com.getValue())\n", _GET_VALUE_JAVADOC)
+    _write_sweep_interface(tmp_path, "IRPClean", "irp_clean", "class IRPClean:\n    def get_value(self) -> int:\n        return int(self.call_com(lambda: self._com.getValue()))\n", _GET_VALUE_JAVADOC)
+    _write_annotation_catalog(tmp_path, "IRPThing", {"getValue": "method"}, {})
+
+    results = dict(tools.sweep_wrapper_annotations(tmp_path))
+
+    assert list(results) == ["IRPThing"]
+    assert any("get_value" in issue and "RETURN_TYPE_MISMATCH" in issue for issue in results["IRPThing"])
+
+
+def test_annotation_sweep_fails_when_javadoc_is_unavailable(tmp_path: Path) -> None:
+    """A sweep must not pass vacuously where the JavaDoc evidence is missing."""
+    tools = _load_sync_tools()
+    _write_sweep_interface(tmp_path, "IRPThing", "irp_thing", "class IRPThing:\n    def get_value(self) -> int:\n        return self.call_com(lambda: self._com.getValue())\n", "")
+    _write_annotation_catalog(tmp_path, "IRPThing", {"getValue": "method"}, {})
+
+    results = dict(tools.sweep_wrapper_annotations(tmp_path))
+
+    assert any("JavaDoc unavailable" in issue for issue in results["IRPThing"])
+
+
+def _load_verify_sync() -> ModuleType:
+    scripts_dir = SKILL_ROOT / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    spec = importlib.util.spec_from_file_location("rhapsody_sync_skill_verify_sync", scripts_dir / "verify_sync.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_verify_sync_sweep_annotations_flag_reports_every_finding(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """``verify_sync.py --sweep-annotations`` fails on any finding across all reports."""
+    tools = _load_sync_tools()
+    _write_sweep_interface(tmp_path, "IRPThing", "irp_thing", "class IRPThing:\n    def get_value(self) -> str:\n        return self.call_com(lambda: self._com.getValue())\n", _GET_VALUE_JAVADOC)
+    _write_annotation_catalog(tmp_path, "IRPThing", {"getValue": "method"}, {})
+    verify_sync = _load_verify_sync()
+
+    exit_code = verify_sync.main(["--sweep-annotations", "--root", str(tmp_path)])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "FAIL: IRPThing member 'get_value'" in captured.err and "RETURN_TYPE_MISMATCH" in captured.err
+    assert "1 with findings" in captured.err
+    assert tools.sweep_wrapper_annotations(tmp_path)  # the CLI reports what the sweep function finds
+
+
+def test_verify_sync_sweep_annotations_flag_passes_a_clean_tree(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A clean sweep exits 0 without needing an interface argument."""
+    _write_sweep_interface(
+        tmp_path,
+        "IRPThing",
+        "irp_thing",
+        "class IRPThing:\n    def get_value(self) -> int:\n        return int(self.call_com(lambda: self._com.getValue()))\n",
+        _GET_VALUE_JAVADOC,
+    )
+    _write_annotation_catalog(tmp_path, "IRPThing", {"getValue": "method"}, {})
+    verify_sync = _load_verify_sync()
+
+    exit_code = verify_sync.main(["--sweep-annotations", "--root", str(tmp_path)])
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert "Annotation sweep verified for 1 interface report(s)." in captured.out
+
+
+def test_verify_sync_requires_an_interface_outside_the_sweep(tmp_path: Path) -> None:
+    """The interface stays mandatory for the single-class gate."""
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "validate_model_api.py").write_text("", encoding="utf-8")
+    (tmp_path / "docs" / "java_api").mkdir(parents=True)
+    verify_sync = _load_verify_sync()
+
+    with pytest.raises(SystemExit) as exit_info:
+        verify_sync.main(["--root", str(tmp_path)])
+
+    assert exit_info.value.code == 2
+
+
 def test_skill_documents_annotation_verification() -> None:
     """SKILL.md must document the machine-checked annotation conformance rule."""
     skill_text = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
@@ -2093,3 +2356,8 @@ def test_skill_documents_annotation_verification() -> None:
     assert "Covariant returns" in skill_text
     assert "COM-authoritative parameters" in skill_text
     assert "annotation-waivers.md" in skill_text
+    # The validated ledger and the reproducible whole-tree sweep are documented rules.
+    assert "empty Evidence cell" in skill_text and "is stale and fails" in skill_text
+    assert "--sweep-annotations" in skill_text
+    # The parameter-conversion allowance covers the call_com lambda, not only setters.
+    assert "inside the `call_com` lambda" in skill_text

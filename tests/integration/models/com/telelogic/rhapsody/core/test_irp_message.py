@@ -3,7 +3,6 @@
 import uuid
 
 import pytest
-from win32com.client import CastTo
 
 from rhapsody_cli.exceptions.core import RhapsodyRuntimeException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
@@ -42,6 +41,9 @@ class TestIRPMessageIntegration:
     def _collaboration_for(message: IRPMessage) -> IRPCollaboration:
         owner = message.owner
         assert isinstance(owner, IRPCollaboration)
+        # Windows-only import: keeps macOS collect-only green (pywin32 never installs off-Windows).
+        from win32com.client import CastTo
+
         return IRPCollaboration(CastTo(owner._com, "IRPCollaboration"))
 
     def test_actual_parameter_list(self, test_project: IRPProject) -> None:

@@ -270,9 +270,9 @@ class TestIRPUnitCrossProjectIntegration:
         pkg = test_project.add_package(self._unique("UnitOpsPkg"))
         try:
             assert pkg.is_stub in (0, 1)
-            # The wrapper annotates load() -> IRPModelElement (JavaDoc), but live
-            # COM has been observed returning None for an already-loaded unit.
-            # Accept either until a Windows probe pins the exact contract.
+            # The wrapper annotates load() -> IRPUnit (JavaDoc), but live COM has
+            # been observed returning None for an already-loaded unit. Accept
+            # either until a Windows probe pins the exact contract.
             loaded = pkg.load(0)
             assert loaded is None or isinstance(loaded, IRPModelElement)
             assert pkg.unload() is None  # type: ignore[func-returns-value]
