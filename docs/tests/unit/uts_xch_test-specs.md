@@ -770,29 +770,14 @@ These 14 test cases cover `_export_<type>` for the 6 new element types (Dependen
 
 ---
 
-## UTS_XCH_00090: ProjectCommand registers export/import subcommands
+## UTS_XCH_00090: ProjectCommand registers export/import subcommands (withdrawn)
 
 **ID:** UTS_XCH_00090
-**Traces-To:** SWR_XCH_001, SWR_XCH_002
 **Title:** ProjectCommand.get_actions includes ProjectExportAction and ProjectImportAction
-**Type:** Unit
-**Priority:** High
+**Status:** Withdrawn
 **Description:**
-Verify `ProjectCommand.get_actions()` returns 6 actions including "export" and "import".
-**Pre-conditions:**
-- `ProjectCommand` importable
-**Test Steps:**
-1. Construct `ProjectCommand(["open", "x.rpy"])`
-2. Call `get_actions()`
-3. Collect `command_id` values
-4. Assert "export" and "import" present and `len(actions) == 6`
-**Expected Result:**
-All 6 actions registered.
-**Verification Criteria:**
-- `"export" in command_ids`
-- `"import" in command_ids`
-- `len(actions) == 6`
-**Last Changed:** 2026-07-19
+Withdrawn 2026-12-06: `project export` and `project import` were removed. The replacement is UTS_XCH_00103.
+**Last Changed:** 2026-12-06
 
 ---
 
@@ -819,3 +804,171 @@ All 7 actions registered.
 - `"import" in command_ids`
 - `len(actions) == 7`
 **Last Changed:** 2026-07-19
+
+---
+
+## UTS_XCH_00092: Metaclass aliases normalize onto the curated exchange types
+
+**ID:** UTS_XCH_00092
+**Traces-To:** SWR_XCH_005, SWR_XCH_014
+**Title:** normalize_exchange_type maps live metaclasses and legacy names onto one dispatch key
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify `Association`, `AssociationEnd` and `Relation` normalize to `Relation`, `Instance` to `Object`, and anything else to itself; every alias target is curated; `Relation` is created under `Association`.
+**Test Location:** tests/unit/exchange/test_schema.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00093: validate_document counts element types at every depth
+
+**ID:** UTS_XCH_00093
+**Traces-To:** SWR_XCH_014
+**Title:** Nested element documents are counted, not only the top-level specs
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify `validate_document` and `count_elements` count every element document at any depth.
+**Test Location:** tests/unit/exchange/test_validation.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00094: validate_document rejects malformed documents
+
+**ID:** UTS_XCH_00094
+**Traces-To:** SWR_XCH_005, SWR_XCH_009
+**Title:** Out-of-range versions and malformed element documents raise CliExecutionError
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify versions 1–3 are accepted, other versions are rejected with the historical message, and a malformed `rhapsody-model`, `name`, `type`, `children`, `stereotypes`, `tags` or `description` is rejected with the offending path in the message.
+**Test Location:** tests/unit/exchange/test_validation.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00095: The find-or-create lookup is symmetric with the export walk
+
+**ID:** UTS_XCH_00095
+**Traces-To:** SWR_XCH_006
+**Title:** find_child_by_name sees package globals and matches associations by exchange type
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify package-level global functions are found (re-import creates no duplicate), an element stored as `AssociationEnd` is found through `Relation` and `Association`, unreadable children are ignored, and a Relation is created under `Association`.
+**Test Location:** tests/unit/exchange/test_core.py, tests/unit/exchange/test_importer.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00096: Every metaclass without a curated exporter is exported
+
+**ID:** UTS_XCH_00096
+**Traces-To:** SWR_XCH_014
+**Title:** Unlisted metaclasses export as name/type/children and are never skipped
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify a generic element exports with name, type and nested children plus stereotypes and tags; every metaclass in the wrapper registry exports as itself; the exporter dispatch table equals `CURATED_TYPES`; an `AssociationEnd` goes through the relation exporter and an `Instance` through the object exporter, each keeping its real metaclass as `type`.
+**Test Location:** tests/unit/exchange/test_exporter.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00097: Every element type without a curated creator is imported
+
+**ID:** UTS_XCH_00097
+**Traces-To:** SWR_XCH_014
+**Title:** Unlisted types are created through addNewAggr and children are visited under every type
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify a generic container's children are created, children are visited under curated types such as Statechart, an existing generic element is reused, common fields are applied to generic elements, and a curated type under a generic parent keeps its curated creator.
+**Test Location:** tests/unit/exchange/test_importer.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00098: A refused type is reported and the siblings are still imported
+
+**ID:** UTS_XCH_00098
+**Traces-To:** SWR_XCH_009
+**Title:** A RhapsodyRuntimeException during creation skips the element and its children only
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify a refused type (generic or curated) and a `None` result are counted in `skipped` with a warning, the subtree is dropped, siblings are still created, `created` is not incremented for a refused element, and non-COM errors still propagate.
+**Test Location:** tests/unit/exchange/test_importer.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00099: Documents carry the live metaclass and dispatch normalizes it
+
+**ID:** UTS_XCH_00099
+**Traces-To:** SWR_XCH_005, SWR_XCH_014
+**Title:** AssociationEnd and Instance documents take the curated paths
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify an `AssociationEnd` document is created under `Association` and wired as a relation, an `Instance` document is created as `Instance`, and re-import finds a stored association end.
+**Test Location:** tests/unit/exchange/test_importer.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00100: The element description round-trips as a common field
+
+**ID:** UTS_XCH_00100
+**Traces-To:** SWR_XCH_007, SWR_XCH_014
+**Title:** description is exported for and applied to every element type
+**Type:** Unit
+**Priority:** Medium
+**Description:**
+Verify `description` is exported for generic and curated elements and omitted when blank, and is applied on import to generic elements.
+**Test Location:** tests/unit/exchange/test_exporter.py, tests/unit/exchange/test_importer.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00101: Tag values are read through the pywin32 value property
+
+**ID:** UTS_XCH_00101
+**Traces-To:** SWR_XCH_007
+**Title:** _export_tags reads IRPTag.value; a get_value call surface fails the test
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify tags export as name → value with fakes created from `MagicMock(spec=IRPTag)`, so a member the wrapper does not expose cannot be mocked in.
+**Test Location:** tests/unit/exchange/test_exporter.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00102: A malformed document is rejected before anything is created
+
+**ID:** UTS_XCH_00102
+**Traces-To:** SWR_XCH_002, SWR_XCH_009
+**Title:** import_template validates the whole document before phase 1
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify a malformed top-level or nested spec raises `CliExecutionError` naming the document and no element is created.
+**Test Location:** tests/unit/exchange/test_importer.py, tests/unit/actions/test_exchange_payload.py
+**Last Changed:** 2026-12-06
+
+---
+
+## UTS_XCH_00103: project export / project import are removed
+
+**ID:** UTS_XCH_00103
+**Traces-To:** SWR_XCH_001, SWR_XCH_002
+**Title:** ProjectCommand registers open/list/close/new only; the root commands cover the project scope
+**Type:** Unit
+**Priority:** High
+**Description:**
+Verify the project actions no longer export the exchange action classes, `get_actions()` returns exactly open, list, close and new, the parser rejects `project export` and `project import` with exit 2, and root `export` / `import` without `--path` target the project root.
+**Test Location:** tests/unit/actions/test_project_action.py, tests/unit/commands/test_project_command.py
+**Last Changed:** 2026-12-06
