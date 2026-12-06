@@ -11,7 +11,7 @@ UTS_XCH_00044: _process_element dispatches Type with kind
 UTS_XCH_00045: _process_element dispatches Object
 UTS_XCH_00046: _process_element dispatches EnumerationLiteral (via Type extras)
 UTS_XCH_00047: _process_element applies stereotypes and tags
-UTS_XCH_00048: _process_element skips unsupported type with warning
+UTS_XCH_00048: _process_element creates an unlisted type through addNewAggr
 UTS_XCH_00049: _apply_operation_extras sets return_type
 UTS_XCH_00050: _apply_operation_extras sets is_static
 UTS_XCH_00051: _apply_operation_extras creates arguments
@@ -28,6 +28,12 @@ UTS_XCH_00061: _apply_port_extras sets flags, contract, interfaces
 UTS_XCH_00062: _apply_event_extras sets base_event and super_event
 UTS_XCH_00063: _apply_event_reception_extras sets event reference
 UTS_XCH_00064: _process_element dispatches 6 new element types
+UTS_XCH_00095: the find-or-create lookup is symmetric with the export walk
+UTS_XCH_00097: every element type without a curated creator is created through addNewAggr
+UTS_XCH_00098: a type Rhapsody refuses is reported; its siblings are still imported
+UTS_XCH_00099: documents carry the live metaclass; dispatch normalizes it
+UTS_XCH_00100: the element description round-trips as a common field
+UTS_XCH_00102: a malformed document is rejected before anything is created
 """
 
 from typing import TYPE_CHECKING, Dict, List, Optional, cast
@@ -35,7 +41,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from rhapsody_cli.exceptions import CliExecutionError
+from rhapsody_cli.exceptions import CliExecutionError, RhapsodyRuntimeException
 from rhapsody_cli.exchange.importer import RhapsodyImporter
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 
@@ -207,14 +213,16 @@ class TestProcessElementDispatch:
         new_pkg.add_stereotype.assert_called_once_with("SwComponent", "Package")
         new_pkg.set_property_value.assert_called_once_with("status", "active")
 
-    def test_skips_unsupported_type_with_warning(self) -> None:
+    def test_creates_unlisted_type_generically(self) -> None:
+        """A type without a curated creator is created through addNewAggr, not skipped."""
         importer = _make_importer()
         parent = MagicMock()
+        parent.get_nested_elements.return_value = []
 
         result = importer._process_element(parent, {"name": "Foo", "type": "Activity"})
 
-        assert result is None
-        parent.add_new_aggr.assert_not_called()
+        parent.add_new_aggr.assert_called_once_with("Activity", "Foo")
+        assert result is parent.add_new_aggr.return_value
 
 
 class TestApplyOperationExtras:
@@ -708,16 +716,6 @@ class TestImportStats:
         assert stats["created"] == 0
         assert stats["found"] == 1
 
-    def test_skipped_counts_unsupported_types(self) -> None:
-        importer = _make_importer()
-        root = MagicMock()
-        root.get_nested_elements.return_value = []
-        data = {"version": 1, "rhapsody-model": [{"name": "Weird", "type": "Thing"}]}
-
-        stats = importer.import_template(data, root)
-
-        assert stats["skipped"] == 1
-
     def test_warnings_collected_in_stats(self) -> None:
         importer = _make_importer()
         root = MagicMock()
@@ -858,3 +856,228 @@ def test_specific_wrappers_cast_generic_com_dispatches() -> None:
     assert IRPAttribute._PYWIN_INTERFACE == "IRPAttribute"
     assert IRPEventReception._PYWIN_INTERFACE == "IRPEventReception"
     assert IRPEvent._PYWIN_INTERFACE == "IRPEvent"
+
+
+def _container(children: Optional[List[MagicMock]] = None) -> MagicMock:
+    """A fake container whose nested elements are ``children`` (none by default)."""
+    element = MagicMock()
+    element.get_nested_elements.return_value = children if children is not None else []
+    return element
+
+
+class TestGenericImport:
+    """UTS_XCH_00097: any element type without a curated creator is created through addNewAggr."""
+
+    def test_recurses_into_children_of_a_generic_container(self) -> None:
+        importer = _make_importer()
+        root = _container()
+        flowchart = _container()
+        root.add_new_aggr.return_value = flowchart
+        spec: Dict[str, object] = {
+            "name": "Flow",
+            "type": "Flowchart",
+            "children": [{"name": "Idle", "type": "State"}, {"name": "t1", "type": "Transition"}],
+        }
+
+        stats = importer.import_template({"version": 3, "rhapsody-model": [spec]}, root)
+
+        root.add_new_aggr.assert_called_once_with("Flowchart", "Flow")
+        assert [call.args for call in flowchart.add_new_aggr.call_args_list] == [("State", "Idle"), ("Transition", "t1")]
+        assert stats["created"] == 3
+        assert stats["skipped"] == 0
+
+    def test_recurses_into_children_of_every_curated_type(self) -> None:
+        """Children used to be visited for five hard-coded container types only."""
+        importer = _make_importer()
+        root = _container()
+        statechart = _container()
+        root.add_new_aggr.return_value = statechart
+
+        importer.import_template({"version": 3, "rhapsody-model": [{"name": "SM", "type": "Statechart", "children": [{"name": "Idle", "type": "State"}]}]}, root)
+
+        statechart.add_new_aggr.assert_called_once_with("State", "Idle")
+
+    def test_finds_existing_generic_element_instead_of_duplicating(self) -> None:
+        importer = _make_importer()
+        existing = MagicMock()
+        existing.meta_class = "Comment"
+        existing.name = "Note"
+        parent = _container([existing])
+
+        result = importer._process_element(parent, {"name": "Note", "type": "Comment"})
+
+        parent.add_new_aggr.assert_not_called()
+        assert result is existing
+
+    def test_applies_common_fields_to_generic_elements(self) -> None:
+        """UTS_XCH_00100: stereotypes, tags and description are not curated-type privileges."""
+        importer = _make_importer()
+        root = _container()
+        created = _container()
+        created.meta_class = "Comment"
+        created.stereotypes = []
+        root.add_new_aggr.return_value = created
+
+        importer.import_template(
+            {"version": 3, "rhapsody-model": [{"name": "Note", "type": "Comment", "description": "Why", "stereotypes": ["Draft"], "tags": {"status": "active"}}]},
+            root,
+        )
+
+        created.add_stereotype.assert_called_once_with("Draft", "Comment")
+        created.set_property_value.assert_called_once_with("status", "active")
+        assert created.description == "Why"
+
+    def test_generic_child_is_created_under_a_generic_parent(self) -> None:
+        """A curated type under a generic container still uses its curated creator."""
+        importer = _make_importer()
+        root = _container()
+        flowchart = _container()
+        root.add_new_aggr.return_value = flowchart
+
+        importer.import_template({"version": 3, "rhapsody-model": [{"name": "Flow", "type": "Flowchart", "children": [{"name": "x", "type": "Attribute"}]}]}, root)
+
+        flowchart.add_new_aggr.assert_called_once_with("Attribute", "x")
+
+
+class TestSkipOnRefusedType:
+    """UTS_XCH_00098: a type Rhapsody refuses is reported; siblings are still imported."""
+
+    def test_refused_type_skips_the_element_and_its_children(self) -> None:
+        importer = _make_importer()
+        root = _container()
+        root.add_new_aggr.side_effect = [RhapsodyRuntimeException("bad metaclass"), MagicMock()]
+        data = {
+            "version": 3,
+            "rhapsody-model": [
+                {"name": "Weird", "type": "NotAMetaclass", "children": [{"name": "Child", "type": "Class"}]},
+                {"name": "Pkg", "type": "Package"},
+            ],
+        }
+
+        stats = importer.import_template(data, root)
+
+        assert [call.args for call in root.add_new_aggr.call_args_list] == [("NotAMetaclass", "Weird"), ("Package", "Pkg")]
+        assert stats["created"] == 1
+        assert stats["skipped"] == 2
+        warnings = cast(List[str], stats["warnings"])
+        assert len(warnings) == 1
+        assert "NotAMetaclass" in warnings[0] and "1 nested element(s)" in warnings[0]
+
+    def test_refused_curated_type_is_reported_not_raised(self) -> None:
+        importer = _make_importer()
+        root = _container()
+        root.name = "Root"
+        root.add_new_aggr.side_effect = RhapsodyRuntimeException("no ports here")
+
+        stats = importer.import_template({"version": 3, "rhapsody-model": [{"name": "p", "type": "Port"}]}, root)
+
+        assert stats["created"] == 0
+        assert stats["skipped"] == 1
+        assert stats["warnings"] == ["Cannot create Port 'p' under 'Root' (no ports here); skipped with 0 nested element(s)"]
+
+    def test_none_from_add_new_aggr_is_skipped(self) -> None:
+        importer = _make_importer()
+        root = _container()
+        root.add_new_aggr.return_value = None
+
+        stats = importer.import_template({"version": 3, "rhapsody-model": [{"name": "Note", "type": "Comment"}]}, root)
+
+        assert stats["created"] == 0
+        assert stats["skipped"] == 1
+        assert "returned no element" in cast(List[str], stats["warnings"])[0]
+
+    def test_unrelated_programming_errors_still_propagate(self) -> None:
+        """Only a COM refusal is skipped; a broken fixture must fail loudly."""
+        importer = _make_importer()
+        root = _container()
+        root.add_new_aggr.side_effect = TypeError("fixture bug")
+
+        with pytest.raises(TypeError, match="fixture bug"):
+            importer.import_template({"version": 3, "rhapsody-model": [{"name": "Note", "type": "Comment"}]}, root)
+
+    def test_refused_creation_is_not_counted_as_created(self) -> None:
+        """``created`` is counted after the COM call, so the counts add up."""
+        importer = _make_importer()
+        root = _container()
+        root.add_new_aggr.side_effect = RhapsodyRuntimeException("refused")
+
+        stats = importer.import_template({"version": 3, "rhapsody-model": [{"name": "A", "type": "Class"}, {"name": "B", "type": "Class"}]}, root)
+
+        assert sum(cast(int, stats[key]) for key in ("created", "found", "skipped")) == 2
+
+
+class TestRealMetaclassAliases:
+    """UTS_XCH_00099: documents carry the live metaclass; dispatch normalizes it."""
+
+    def test_association_end_document_takes_the_relation_path(self) -> None:
+        importer = _make_importer()
+        parent = _container()
+        created = MagicMock()
+        parent.add_new_aggr.return_value = created
+
+        importer._process_element(parent, {"name": "targets", "type": "AssociationEnd"})
+
+        parent.add_new_aggr.assert_called_once_with("Association", "targets")
+        assert created.of_class is parent  # relation wiring ran, not just creation
+
+    def test_instance_document_creates_the_instance_metaclass(self) -> None:
+        importer = _make_importer()
+        parent = _container()
+
+        importer._process_element(parent, {"name": "obj", "type": "Instance"})
+
+        parent.add_new_aggr.assert_called_once_with("Instance", "obj")
+
+    def test_reimport_finds_a_stored_association_end(self) -> None:
+        importer = _make_importer()
+        existing = MagicMock()
+        existing.meta_class = "AssociationEnd"
+        existing.name = "targets"
+        root = _container([existing])
+
+        stats = importer.import_template({"version": 3, "rhapsody-model": [{"name": "targets", "type": "AssociationEnd"}]}, root)
+
+        root.add_new_aggr.assert_not_called()
+        assert stats["found"] == 1
+        assert stats["created"] == 0
+
+    def test_reimport_finds_a_package_global_function(self) -> None:
+        """UTS_XCH_00095: getNestedElements() omits package globals; re-import must not duplicate them."""
+        importer = _make_importer()
+        existing = MagicMock()
+        existing.meta_class = "Operation"
+        existing.name = "globalFn"
+        pkg = _container()
+        pkg.meta_class = "Package"
+        pkg.global_functions = [existing]
+        pkg.global_variables = []
+        pkg.global_objects = []
+
+        stats = importer.import_template({"version": 3, "rhapsody-model": [{"name": "globalFn", "type": "Operation"}]}, pkg)
+
+        pkg.add_global_function.assert_not_called()
+        assert stats["found"] == 1
+        assert stats["created"] == 0
+
+
+class TestValidateBeforeCreate:
+    """UTS_XCH_00102: a malformed document is rejected before anything is created."""
+
+    def test_malformed_top_level_spec_creates_nothing(self) -> None:
+        importer = _make_importer()
+        root = _container()
+
+        with pytest.raises(CliExecutionError, match=r"rhapsody-model\[1\]: 'type' must be a string"):
+            importer.import_template({"version": 3, "rhapsody-model": [{"name": "Pkg", "type": "Package"}, {"name": "Broken"}]}, root)
+
+        root.add_new_aggr.assert_not_called()
+
+    def test_malformed_nested_spec_creates_nothing(self) -> None:
+        importer = _make_importer()
+        root = _container()
+        data = {"version": 3, "rhapsody-model": [{"name": "Pkg", "type": "Package", "children": [{"name": "A", "type": "Class"}, {"note": "no name"}]}]}
+
+        with pytest.raises(CliExecutionError, match=r"children\[1\]: 'name' must be a string"):
+            importer.import_template(data, root)
+
+        root.add_new_aggr.assert_not_called()

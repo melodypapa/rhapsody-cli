@@ -1,21 +1,25 @@
 """RhapsodyImporter: YAML dict -> Rhapsody model.
 
-SWR_XCH_002: Project Import
-SWR_XCH_004: Package Import
+SWR_XCH_002: Import Command (root ``import``)
 SWR_XCH_006: Element Find-or-Create (uses RhapsodyModelHelper)
 SWR_XCH_008: Core Type-Specific Fields
 SWR_XCH_009: Error Handling and Skip-on-Unsupported
+SWR_XCH_014: Generic Element Exchange
 """
 
 import logging
 from typing import Dict, List, Optional, Tuple, cast
 
-from rhapsody_cli.exceptions import CliExecutionError, RhapsodyRuntimeException
+from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
-from rhapsody_cli.exchange.schema import MIN_SCHEMA_VERSION, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, VERSION_KEY
+from rhapsody_cli.exchange.schema import CHILDREN_KEY, DESCRIPTION_KEY, NAME_KEY, RHAPSODY_MODEL_KEY, TYPE_KEY, normalize_exchange_type
+from rhapsody_cli.exchange.validation import count_elements, validate_document
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 
 logger = logging.getLogger(__name__)
+
+# (owning container, element document, found/created element — None when skipped)
+_Triple = Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement]]
 
 
 class RhapsodyImporter(RhapsodyModelHelper):
@@ -28,6 +32,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
     def import_template(self, data: Dict[str, object], root_element: IRPModelElement) -> Dict[str, object]:
         """Import elements from data['rhapsody-model'] as children of root_element.
+
+        The document is validated before anything is created, so a malformed
+        spec never leaves a half-imported model behind.
 
         Two-phase (Task 10c): phase 1 creates the whole structure in file
         order; phase 2 applies the type-specific reference wiring — by then
@@ -44,14 +51,13 @@ class RhapsodyImporter(RhapsodyModelHelper):
             the collected ``warnings`` list, and ``unresolved`` references.
 
         Raises:
-            CliExecutionError: If schema version does not match SCHEMA_VERSION.
+            CliExecutionError: If the schema version does not match SCHEMA_VERSION
+                or an element document is malformed.
         """
-        version = data.get(VERSION_KEY)
-        if not isinstance(version, int) or not MIN_SCHEMA_VERSION <= version <= SCHEMA_VERSION:
-            raise CliExecutionError(f"Unsupported schema version: {version} (expected {MIN_SCHEMA_VERSION}-{SCHEMA_VERSION})")
+        validate_document(data)
         self.exchange_stats: Dict[str, object] = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
         self.project = root_element  # type: ignore[assignment]
-        triples: List[Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement]]] = []
+        triples: List[_Triple] = []
         for spec in cast(List[Dict[str, object]], data.get(RHAPSODY_MODEL_KEY, [])):
             self._create_tree(root_element, spec, triples)
         for parent, spec, element in triples:
@@ -96,80 +102,107 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 stats["unresolved"].append({"name": name})
         return element
 
-    def _create_tree(
-        self,
-        parent: IRPModelElement,
-        spec: Dict[str, object],
-        triples: "List[Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement]]]",
-    ) -> None:
+    def _create_tree(self, parent: IRPModelElement, spec: Dict[str, object], triples: "List[_Triple]") -> None:
         """Phase 1: create this element and recursively create its children."""
-        element = self._create_element(parent, spec)
-        triples.append((parent, spec, element))
-        if element is None:
+        try:
+            element = self._create_element(parent, spec)
+        except RhapsodyRuntimeException as exc:
+            # Rhapsody refused this type under this container: report it, drop
+            # its subtree and keep importing the siblings.
+            self._skip(parent, spec, exc)
+            triples.append((parent, spec, None))
             return
-        element_type = cast(str, spec["type"])
-        if element_type in ("Package", "Class", "Type", "Actor", "UseCase"):
-            for child_spec in cast(List[Dict[str, object]], spec.get("children", [])):
-                self._create_tree(element, child_spec, triples)
+        triples.append((parent, spec, element))
+        for child_spec in cast(List[Dict[str, object]], spec.get(CHILDREN_KEY, [])):
+            self._create_tree(element, child_spec, triples)
 
-    def _create_element(self, parent: IRPModelElement, spec: Dict[str, object]) -> Optional[IRPModelElement]:
-        """Phase 1: dispatch a single spec to find_or_create_<type> (no wiring)."""
-        element_type = cast(str, spec["type"])
-        name = cast(str, spec["name"])
-
-        if element_type == "Package":
-            return self.find_or_create_package(parent, name)
-        if element_type == "Class":
-            return self.find_or_create_class(parent, name)
-        if element_type == "Operation":
-            return self.find_or_create_operation(parent, name)
-        if element_type == "Attribute":
-            return self.find_or_create_attribute(parent, name)
-        if element_type == "Argument":
-            return self.find_or_create_argument(parent, name)
-        if element_type == "Type":
-            return self.find_or_create_type(parent, name, cast(Optional[str], spec.get("kind")))
-        if element_type == "Object":
-            return self.find_or_create_object(parent, name)
-        if element_type == "EnumerationLiteral":
-            return self.find_or_create_enumeration_literal(parent, name)
-        if element_type == "Dependency":
-            return self.find_or_create_dependency(parent, name)
-        if element_type == "Generalization":
-            return self.find_or_create_generalization(parent, name)
-        if element_type == "Relation":
-            return self.find_or_create_relation(parent, name)
-        if element_type == "Port":
-            return self.find_or_create_port(parent, name)
-        if element_type == "Event":
-            return self.find_or_create_event(parent, name)
-        if element_type == "EventReception":
-            return self.find_or_create_event_reception(parent, name)
-        if element_type == "Actor":
-            return self.find_or_create_actor(parent, name)
-        if element_type == "UseCase":
-            return self.find_or_create_use_case(parent, name)
-        if element_type == "Statechart":
-            return self.find_or_create_statechart(parent, name)
-        if element_type == "Requirement":
-            return self.find_or_create_requirement(parent, name)
-        if element_type == "Constraint":
-            return self.find_or_create_constraint(parent, name)
-        logger.warning("Unsupported element type '%s'; skipping", element_type)
+    def _skip(self, parent: IRPModelElement, spec: Dict[str, object], error: Exception) -> None:
+        """Record an element that was not created, together with its nested specs."""
+        dropped = count_elements(spec)
+        self._warn("Cannot create %s '%s' under '%s' (%s); skipped with %d nested element(s)", spec.get(TYPE_KEY), spec.get(NAME_KEY), getattr(parent, "name", "?"), error, dropped - 1)
         stats = getattr(self, "exchange_stats", None)
         if stats is not None:
-            stats["skipped"] += 1
-        return None
+            stats["skipped"] += dropped
+
+    def _create_generic(self, parent: IRPModelElement, meta_class: str, name: str) -> IRPModelElement:
+        """Find or create any element type that has no curated creator.
+
+        Args:
+            parent: Container to own the element.
+            meta_class: The document ``type`` verbatim — the string the exporter
+                read from ``getMetaClass()``, passed straight to ``addNewAggr``.
+            name: Element name.
+
+        Returns:
+            The found or created element.
+
+        Raises:
+            RhapsodyRuntimeException: If Rhapsody rejects the metaclass under
+                this container or returns no element.
+        """
+        existing = self.find_child_by_name(parent, meta_class, name)
+        if existing is not None:
+            self._record(False)
+            return existing
+        return self._create_child(parent, meta_class, name)
+
+    def _create_element(self, parent: IRPModelElement, spec: Dict[str, object]) -> IRPModelElement:
+        """Phase 1: dispatch a single spec to its curated creator or the generic one (no wiring)."""
+        element_type = cast(str, spec[TYPE_KEY])
+        name = cast(str, spec[NAME_KEY])
+        exchange_type = normalize_exchange_type(element_type)
+
+        if exchange_type == "Package":
+            return self.find_or_create_package(parent, name)
+        if exchange_type == "Class":
+            return self.find_or_create_class(parent, name)
+        if exchange_type == "Operation":
+            return self.find_or_create_operation(parent, name)
+        if exchange_type == "Attribute":
+            return self.find_or_create_attribute(parent, name)
+        if exchange_type == "Argument":
+            return self.find_or_create_argument(parent, name)
+        if exchange_type == "Type":
+            return self.find_or_create_type(parent, name, cast(Optional[str], spec.get("kind")))
+        if exchange_type == "Object":
+            return self.find_or_create_object(parent, name, element_type)
+        if exchange_type == "EnumerationLiteral":
+            return self.find_or_create_enumeration_literal(parent, name)
+        if exchange_type == "Dependency":
+            return self.find_or_create_dependency(parent, name)
+        if exchange_type == "Generalization":
+            return self.find_or_create_generalization(parent, name)
+        if exchange_type == "Relation":
+            return self.find_or_create_relation(parent, name)
+        if exchange_type == "Port":
+            return self.find_or_create_port(parent, name)
+        if exchange_type == "Event":
+            return self.find_or_create_event(parent, name)
+        if exchange_type == "EventReception":
+            return self.find_or_create_event_reception(parent, name)
+        if exchange_type == "Actor":
+            return self.find_or_create_actor(parent, name)
+        if exchange_type == "UseCase":
+            return self.find_or_create_use_case(parent, name)
+        if exchange_type == "Statechart":
+            return self.find_or_create_statechart(parent, name)
+        if exchange_type == "Requirement":
+            return self.find_or_create_requirement(parent, name)
+        if exchange_type == "Constraint":
+            return self.find_or_create_constraint(parent, name)
+        return self._create_generic(parent, element_type, name)
 
     def _wire_element(self, parent: IRPModelElement, spec: Dict[str, object], element: Optional[IRPModelElement]) -> None:
         """Phase 2: apply common properties and type-specific reference wiring."""
         if element is None:
             return
-        element_type = cast(str, spec["type"])
+        element_type = normalize_exchange_type(cast(str, spec[TYPE_KEY]))
 
         # Common properties
         self.apply_stereotypes(element, cast(List[str], spec.get("stereotypes", [])))
         self.apply_tags(element, cast(Dict[str, str], spec.get("tags", {})))
+        if DESCRIPTION_KEY in spec:
+            self._set_field(element, "description", cast(str, spec[DESCRIPTION_KEY]), "description")
 
         # Type-specific extras
         if element_type == "Operation":
@@ -198,18 +231,17 @@ class RhapsodyImporter(RhapsodyModelHelper):
             self._apply_requirement_extras(element, spec)
 
     def _process_element(self, parent: IRPModelElement, spec: Dict[str, object]) -> Optional[IRPModelElement]:
-        """Create and fully wire a single spec (single-spec convenience path).
+        """Create and fully wire one spec subtree (single-spec convenience path).
 
-        import_template no longer uses this — it walks two phases. Kept for
-        callers/tests that wire one spec at a time.
+        ``import_template`` no longer uses this — it walks two phases over the
+        whole document. Kept for callers/tests that import one spec at a time;
+        it runs the same two phases on just this subtree.
         """
-        element = self._create_element(parent, spec)
-        self._wire_element(parent, spec, element)
-        element_type = cast(str, spec["type"])
-        if element is not None and element_type in ("Package", "Class", "Type", "Actor", "UseCase"):
-            for child_spec in cast(List[Dict[str, object]], spec.get("children", [])):
-                self._process_element(element, child_spec)
-        return element
+        triples: List[_Triple] = []
+        self._create_tree(parent, spec, triples)
+        for triple_parent, triple_spec, element in triples:
+            self._wire_element(triple_parent, triple_spec, element)
+        return triples[0][2]
 
     def _apply_operation_extras(self, operation: IRPModelElement, spec: Dict[str, object]) -> None:
         """Apply Operation-specific fields: return_type, is_static, arguments."""
