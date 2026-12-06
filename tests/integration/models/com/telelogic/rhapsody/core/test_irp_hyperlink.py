@@ -11,7 +11,6 @@ issue #202.
 """
 
 import pytest
-from win32com.client import CastTo
 
 from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_hyperlink import IRPHyperLink
@@ -47,6 +46,9 @@ class TestIRPHyperLinkIntegration:
         package = test_project.add_package("HyperLinkGetDisplay")
         try:
             raw = package.add_new_aggr("HyperLink", "LinkSourceGet")
+            # Windows-only import: keeps macOS collect-only green (pywin32 never installs off-Windows).
+            from win32com.client import CastTo
+
             link = IRPHyperLink(CastTo(raw._com, "IRPHyperLink"))
 
             with pytest.raises(RhapsodyDeprecatedException, match="getTextToDisplayType"):
