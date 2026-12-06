@@ -1,24 +1,31 @@
 """Tests for exchange.schema constants.
 
 UTS_XCH_00001: Schema version constant sanity
+UTS_XCH_00092: Metaclass aliases normalize onto the curated exchange types
 """
 
+import pytest
+
 from rhapsody_cli.exchange.schema import (
+    CREATION_META_CLASS,
+    CURATED_TYPES,
+    EXCHANGE_TYPE_ALIASES,
     MIN_SCHEMA_VERSION,
     PROJECT_KEY,
     RHAPSODY_MODEL_KEY,
     SCHEMA_VERSION,
     VERSION_KEY,
+    normalize_exchange_type,
 )
 
 
-def test_schema_version_is_two() -> None:
-    """UTS_XCH_00001: v2 adds Actor/UseCase/Statechart/Requirement/Constraint."""
-    assert SCHEMA_VERSION == 2
+def test_schema_version_is_three() -> None:
+    """UTS_XCH_00001: v3 exchanges every metaclass (generic path)."""
+    assert SCHEMA_VERSION == 3
 
 
 def test_min_schema_version_stays_one() -> None:
-    """Older v1 files contain no v2 element types and remain importable."""
+    """Older v1/v2 files remain importable."""
     assert MIN_SCHEMA_VERSION == 1
 
 
@@ -40,3 +47,34 @@ def test_version_key_constant() -> None:
 def test_project_key_constant() -> None:
     """UTS_XCH_00001: project key constant matches YAML schema."""
     assert PROJECT_KEY == "project"
+
+
+@pytest.mark.parametrize(
+    ("element_type", "expected"),
+    [
+        ("Association", "Relation"),
+        ("AssociationEnd", "Relation"),
+        ("Instance", "Object"),
+        ("Relation", "Relation"),
+        ("Class", "Class"),
+        ("Comment", "Comment"),
+    ],
+)
+def test_normalize_exchange_type(element_type: str, expected: str) -> None:
+    """UTS_XCH_00092: a live metaclass and the legacy name reach the same handler."""
+    assert normalize_exchange_type(element_type) == expected
+
+
+def test_every_alias_target_is_curated() -> None:
+    """UTS_XCH_00092: an alias pointing at a generic type would bypass its handler."""
+    assert set(EXCHANGE_TYPE_ALIASES.values()) <= CURATED_TYPES
+
+
+def test_relation_is_created_under_the_rhapsody_metaclass() -> None:
+    """UTS_XCH_00092: 'Relation' is a CLI-side name; addNewAggr takes 'Association'."""
+    assert CREATION_META_CLASS == {"Relation": "Association"}
+
+
+def test_curated_types_are_the_nineteen_hand_coded_handlers() -> None:
+    """UTS_XCH_00092: every other type takes the generic path."""
+    assert len(CURATED_TYPES) == 19

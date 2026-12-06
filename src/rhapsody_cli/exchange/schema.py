@@ -1,23 +1,91 @@
 """YAML schema constants for Rhapsody model exchange.
 
-SWR_XCH_005: YAML Schema (version 2)
+SWR_XCH_005: YAML Schema (version 3)
 
 Version history:
   1 — original 14 metaclasses.
   2 — adds Actor, UseCase, Statechart, Requirement and Constraint.
+  3 — every metaclass is exchanged: elements without a curated handler are
+      written as name/type/children documents and re-created on import.
 
 The importer accepts every version in ``[MIN_SCHEMA_VERSION, SCHEMA_VERSION]``:
-existing v1 files stay importable, while an older CLI refuses a v2 file
-instead of silently dropping the new element types.
+existing files stay importable, while an older CLI refuses a v3 file instead of
+silently dropping the element types it does not know.
 """
 
-# Current schema format version emitted by the exporter.
-SCHEMA_VERSION: int = 2
+from typing import Dict, FrozenSet
 
-# Oldest format version the importer still accepts (v1 files contain no new types).
+# Current schema format version emitted by the exporter.
+SCHEMA_VERSION: int = 3
+
+# Oldest format version the importer still accepts.
 MIN_SCHEMA_VERSION: int = 1
 
-# Top-level YAML keys (kept as constants so importer/exporter stay in sync).
+# Top-level document keys (kept as constants so importer/exporter stay in sync).
 VERSION_KEY: str = "version"
 PROJECT_KEY: str = "project"
 RHAPSODY_MODEL_KEY: str = "rhapsody-model"
+
+# Keys shared by every element document, curated or generic.
+NAME_KEY: str = "name"
+TYPE_KEY: str = "type"
+CHILDREN_KEY: str = "children"
+STEREOTYPES_KEY: str = "stereotypes"
+TAGS_KEY: str = "tags"
+DESCRIPTION_KEY: str = "description"
+
+# Element types with a curated exporter/importer that carries type-specific
+# fields. Every other ``type`` takes the generic path.
+CURATED_TYPES: FrozenSet[str] = frozenset(
+    {
+        "Package",
+        "Class",
+        "Operation",
+        "Argument",
+        "Attribute",
+        "Type",
+        "Object",
+        "EnumerationLiteral",
+        "Dependency",
+        "Generalization",
+        "Relation",
+        "Port",
+        "Event",
+        "EventReception",
+        "Actor",
+        "UseCase",
+        "Statechart",
+        "Requirement",
+        "Constraint",
+    }
+)
+
+# Real ``getMetaClass()`` strings — the wrapper-registry keys — that a curated
+# handler also covers, mapped to that handler's exchange type. Export writes the
+# real metaclass as ``type``; import normalizes the file's ``type`` through this
+# map before dispatch, so both directions share one dispatch key.
+EXCHANGE_TYPE_ALIASES: Dict[str, str] = {
+    "Association": "Relation",
+    "AssociationEnd": "Relation",
+    "AssociationRole": "Relation",
+    "Instance": "Object",
+}
+
+# Metaclass passed to ``addNewAggr`` where it differs from the exchange type.
+# ``Relation`` is a CLI-side name: Rhapsody owns associations under the
+# metaclass ``Association``.
+CREATION_META_CLASS: Dict[str, str] = {"Relation": "Association"}
+
+
+def normalize_exchange_type(element_type: str) -> str:
+    """Map a document ``type`` or a live metaclass onto its exchange type.
+
+    Args:
+        element_type: A ``type`` value from a document, or the string reported
+            by ``getMetaClass()``.
+
+    Returns:
+        The exchange type that dispatches to the curated handler, or
+        ``element_type`` unchanged when it has no alias.
+    """
+    return EXCHANGE_TYPE_ALIASES.get(element_type, element_type)
