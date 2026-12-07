@@ -99,6 +99,30 @@ class TestImportAction:
                 mock_importer.import_template.assert_called_once_with(payload, fake_package)
                 fake_app.save_all.assert_called_once()
 
+    def test_import_output_is_plain_text_by_default(self, capsys: pytest.CaptureFixture) -> None:
+        action = ImportAction()
+        args = MagicMock()
+        args.path = None
+        args.file = "sensors.yaml"
+        args.dry_run = False
+        args.format = "table"
+        args.no_save = True
+        args.strict = False
+        stats = {"created": 1, "found": 0, "skipped": 0, "warnings": ["bad reference"], "unresolved": [{"name": "Missing"}]}
+
+        with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls, patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
+            mock_yaml_cls.return_value.read.return_value = {"version": 1, "project": "P", "rhapsody-model": []}
+            mock_importer_cls.return_value.import_template.return_value = stats
+            with patch.object(action, "_connect_app", return_value=MagicMock()), patch.object(action, "_get_active_root", return_value=MagicMock()):
+                action.execute(args)
+
+        out = capsys.readouterr().out
+        assert "+---" not in out
+        assert "file: sensors.yaml" in out
+        assert "created: 1" in out
+        assert "  - bad reference" in out
+        assert "  - name: Missing" in out
+
     def test_import_raises_on_unresolved_package(self) -> None:
         action = ImportAction()
         fake_app = MagicMock(name="FakeApplication")

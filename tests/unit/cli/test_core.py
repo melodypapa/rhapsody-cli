@@ -37,6 +37,19 @@ def test_formatter_json() -> None:
     assert "value" in output
 
 
+def test_formatter_plain() -> None:
+    data = {
+        "created": 1,
+        "saved": False,
+        "warnings": ["first warning", "second warning"],
+        "unresolved": [{"name": "Missing"}],
+    }
+
+    output = OutputFormatter.plain_format(data)
+
+    assert output == ("created: 1\n" "saved: false\n" "warnings:\n" "  - first warning\n" "  - second warning\n" "unresolved:\n" "  - name: Missing")
+
+
 def test_formatter_csv() -> None:
     """Test CSV formatter."""
     headers = ["Name", "Type"]
