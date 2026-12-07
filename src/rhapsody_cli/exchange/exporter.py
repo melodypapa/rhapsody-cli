@@ -366,7 +366,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
             collection = element.all_tags
             for tag in collection:
                 try:
-                    name = tag.name
+                    name = self._tag_reference(tag)
                     # IRPTag exposes the pywin32 ``value`` property; there is no
                     # ``getValue`` in the generated interface.
                     value = tag.value
@@ -455,6 +455,31 @@ class RhapsodyExporter(RhapsodyModelHelper):
         except Exception:
             pass
         return references
+
+    def _tag_reference(self, tag: IRPTag) -> str:
+        """Return a tag's full path, splitting Rhapsody's ``Owner.Tag`` form.
+
+        ``getFullPathName`` encodes a local tag as ``...::Owner.Tag`` rather
+        than a nested element path; the importer uses the path's leaf name
+        with ``getTag``, matching the original Java helper.
+        """
+        name = self._safe_read(lambda: tag.name)
+        if not isinstance(name, str) or not name:
+            return ""
+        path = self._safe_read(lambda: tag.get_full_path_name())
+        if not isinstance(path, str) or not path:
+            return name
+        if self._root_path:
+            prefix = self._root_path + "::"
+            if path.startswith(prefix):
+                path = path[len(prefix) :]
+        parts = path.split("::")
+        if "." in parts[-1]:
+            owner = parts[-1].split(".", 1)[0]
+            parts[-1:] = [owner, name] if owner else [name]
+        elif parts[-1] != name:
+            parts.append(name)
+        return "::".join(parts)
 
     def _reference(self, element: object) -> Optional[str]:
         """Serialize one reference as a full path relative to the export root.

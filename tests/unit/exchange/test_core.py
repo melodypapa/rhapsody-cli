@@ -478,6 +478,15 @@ class TestResolveClassifier:
 
         assert resolved is fake_type
 
+    def test_class_reference_does_not_use_find_type_fallback(self) -> None:
+        """A Class reference must not bind to an unrelated type from findType."""
+        root = IRPPackage(MagicMock())
+        root.get_nested_elements = lambda: cast("IRPCollection", [])  # type: ignore[method-assign]
+        root.find_type = lambda name: MagicMock()  # type: ignore[method-assign]
+        helper = _make_helper(project=cast(Optional["IRPProject"], root))
+
+        assert helper.resolve_classifier("MissingIface", "Class") is None
+
     def test_non_package_root_skips_find_type_fallback(self) -> None:
         """A plain mock root is not an IRPPackage, so find_type is not called."""
         root = MagicMock()

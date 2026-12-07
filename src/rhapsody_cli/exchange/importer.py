@@ -39,6 +39,7 @@ logger = logging.getLogger(__name__)
 
 # (owning container, element document, found/created element — None when skipped)
 _Triple = Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement]]
+_DeferredInterface = Tuple[IRPPort, IRPClass, str, bool]
 
 
 class _ImportStats(TypedDict):
@@ -61,6 +62,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
     #: Initialized by import_template; None outside a full import (log-only warnings).
     exchange_stats: Optional[_ImportStats] = None
+
+    #: Interface adds Rhapsody rejects until the wiring pass ends are retried there.
+    _deferred_interfaces: List[_DeferredInterface] = []
 
     def import_template(self, data: Dict[str, object], root_element: IRPModelElement) -> _ImportStats:
         """Import elements from data['rhapsody-model'] as children of root_element.
@@ -88,12 +92,17 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """
         validate_document(data)
         self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        self._deferred_interfaces = []
         self.project = root_element  # type: ignore[assignment]
         triples: List[_Triple] = []
         for spec in cast(List[Dict[str, object]], data.get(RHAPSODY_MODEL_KEY, [])):
             self._create_tree(root_element, spec, triples)
         for parent, spec, element in triples:
             self._wire_element(parent, spec, element)
+        for port, iface, name, provided in self._deferred_interfaces:
+            call = partial(port.add_provided_interface if provided else port.add_required_interface, iface)
+            self._try_call(f"add {'provided' if provided else 'required'} interface '{name}'", call)
+        self._deferred_interfaces = []
         return self.exchange_stats
 
     def _warn(self, message: str, *args: object) -> None:
@@ -138,25 +147,27 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def apply_tags(self, element: IRPModelElement, tags: Dict[str, str]) -> None:
         """Apply tags one by one, so one rejected key cannot abort the import.
 
-        Stereotype tags go through the documented tag API: ``getTag`` finds the
-        tag instance defined by the element's applied stereotypes. When the
-        element has no local instance, the project-level ``Tag`` definition is
-        resolved and passed to ``setTagValue`` (``setPropertyValue`` answers
-        ``OLE_E_ENUM_NOMORE (0x80040002)`` for a bare tag name). Plain
-        properties remain the last fallback; every rejection warns and keeps
-        the import going.
+        Mirrors the Java helper ``setModelElementTagVaue``: resolve the tag
+        with ``getTag`` and write it with ``setTagValue``. When ``getTag``
+        returns null the tag is not defined on this element in the target
+        model, so the write is skipped silently; relying on
+        ``setPropertyValue`` for a bare tag name answers
+        ``OLE_E_ENUM_NOMORE (0x80040002)``. Keys may be full ``::`` paths from
+        the source document; only their leaf name is needed for ``getTag``.
         """
-        for name, value in tags.items():
+        for key, value in tags.items():
+            name = key.split("::")[-1]
             try:
                 tag = element.get_tag(name)
-                if tag is None:
-                    tag = self.resolve_tag(name)
-                if tag is not None:
-                    element.set_tag_value(tag, str(value))
-                else:
-                    element.set_property_value(name, str(value))
             except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set tag '%s' on '%s' (%s); skipped", name, element.name, exc)
+                self._warn("Cannot resolve tag '%s' on '%s' (%s); skipped", key, element.name, exc)
+                continue
+            if tag is None:
+                continue
+            try:
+                element.set_tag_value(tag, str(value))
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set tag '%s' on '%s' (%s); skipped", key, element.name, exc)
 
     def apply_stereotypes(self, element: IRPModelElement, stereotypes: List[str]) -> None:
         """Apply stereotypes one by one, so one rejection cannot abort the import.
@@ -194,6 +205,21 @@ class RhapsodyImporter(RhapsodyModelHelper):
             call()
         except (AttributeError, RhapsodyRuntimeException) as exc:
             self._warn("Cannot %s (%s); skipped", description, exc)
+
+    def _defer_interface_add(self, port: IRPPort, iface: IRPClass, name: str, provided: bool) -> None:
+        """Add an interface now, or defer it to the retry pass after wiring.
+
+        Rhapsody rejects interface adds while the referenced Class has just
+        been created in the same import; the same call succeeds once the
+        wiring pass has finished.
+        """
+        try:
+            if provided:
+                port.add_provided_interface(iface)
+            else:
+                port.add_required_interface(iface)
+        except (AttributeError, RhapsodyRuntimeException):
+            self._deferred_interfaces.append((port, iface, name, provided))
 
     def _has_element_named(self, collection: IRPCollection, name: str) -> bool:
         """Check a 1-based COM collection for an element with the given name."""
@@ -622,7 +648,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 continue
             if self._has_element_named(port.provided_interfaces, iface.name):
                 continue
-            self._try_call(f"add provided interface '{iface_name}'", partial(port.add_provided_interface, cast(IRPClass, iface)))
+            self._defer_interface_add(port, cast(IRPClass, iface), iface_name, True)
         for iface_name in cast(List[str], spec.get("required_interfaces", [])):
             iface = self.resolve_classifier(iface_name, "Class")
             if iface is None:
@@ -634,7 +660,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 continue
             if self._has_element_named(port.required_interfaces, iface.name):
                 continue
-            self._try_call(f"add required interface '{iface_name}'", partial(port.add_required_interface, cast(IRPClass, iface)))
+            self._defer_interface_add(port, cast(IRPClass, iface), iface_name, False)
 
     def _apply_event_extras(self, event: IRPEvent, spec: Dict[str, object]) -> None:
         """Apply Event-specific fields: base_event, super_event."""

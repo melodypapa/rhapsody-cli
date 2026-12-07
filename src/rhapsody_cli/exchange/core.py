@@ -7,7 +7,7 @@ SWR_XCH_014: Generic Element Exchange
 """
 
 import logging
-from typing import Callable, Dict, Iterator, List, Optional, Set, Tuple, cast
+from typing import Callable, Dict, List, Optional, Set, Tuple, cast
 
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
@@ -32,7 +32,6 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProje
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
-from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_use_case import IRPUseCase
 
@@ -63,7 +62,6 @@ class RhapsodyModelHelper:
             app = RhapsodyApplication.connect(attach_only=True)
         self.app = app
         self.project: Optional["IRPProject"] = None  # noqa: UP037
-        self._tag_index: Optional[Dict[str, IRPTag]] = None
 
     # ------------------------------------------------------------------
     # Element find/create (idempotent)
@@ -406,44 +404,12 @@ class RhapsodyModelHelper:
         found = self._find_element_by_name(self.project, name)
         if found is not None:
             return found
-        if isinstance(self.project, IRPPackage):
+        if isinstance(self.project, IRPPackage) and (meta_class is None or normalize_exchange_type(meta_class) == "Type"):
             try:
                 return self.project.find_type(name)
             except RhapsodyRuntimeException:
                 return None
         return None
-
-    def resolve_tag(self, name: str) -> Optional[IRPTag]:
-        """Find a project-level Tag definition by name for ``setTagValue``.
-
-        A tag applied to an element is not always returned by ``getTag``
-        (profile-defined tags can be absent from the element's local tag
-        collection). Rhapsody accepts the project-level ``Tag`` definition as
-        the ``setTagValue`` argument. The project is walked once and the
-        definitions indexed by name, since the walk is recursive and an import
-        resolves many tags.
-        """
-        if self._tag_index is None:
-            self._tag_index = {}
-            project = self.app.active_project()
-            if project is not None:
-                for element in self._walk_elements(project):
-                    try:
-                        if normalize_exchange_type(element.meta_class) == "Tag":
-                            self._tag_index[element.name] = cast(IRPTag, element)
-                    except Exception:
-                        continue
-        return self._tag_index.get(name)
-
-    def _walk_elements(self, container: IRPModelElement) -> Iterator[IRPModelElement]:
-        """Yield ``container``'s nested elements and all their descendants."""
-        try:
-            children = container.get_nested_elements()
-        except Exception:
-            return
-        for child in children:
-            yield child
-            yield from self._walk_elements(child)
 
     def get_classifier_name(self, classifier: Optional[IRPModelElement]) -> Optional[str]:
         """Return classifier's name, or None if classifier is None or unreadable."""
