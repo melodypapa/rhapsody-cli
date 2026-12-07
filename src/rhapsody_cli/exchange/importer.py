@@ -15,7 +15,12 @@ from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
 from rhapsody_cli.exchange.schema import CHILDREN_KEY, DESCRIPTION_KEY, NAME_KEY, RHAPSODY_MODEL_KEY, TYPE_KEY, normalize_exchange_type
 from rhapsody_cli.exchange.validation import count_elements, validate_document
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 logger = logging.getLogger(__name__)
 
@@ -291,19 +296,22 @@ class RhapsodyImporter(RhapsodyModelHelper):
         self.apply_stereotypes(element, cast(List[str], spec.get("stereotypes", [])))
         self.apply_tags(element, cast(Dict[str, str], spec.get("tags", {})))
         if DESCRIPTION_KEY in spec:
-            self._set_field(element, "description", cast(str, spec[DESCRIPTION_KEY]), "description")
+            try:
+                element.description = cast(str, spec[DESCRIPTION_KEY])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set description on '%s' (%s); skipped", element.name, exc)
 
         # Type-specific extras
         if element_type == "Operation":
-            self._apply_operation_extras(element, spec)
+            self._apply_operation_extras(cast(IRPOperation, element), spec)
         elif element_type == "Attribute":
-            self._apply_attribute_extras(element, spec)
+            self._apply_attribute_extras(cast(IRPAttribute, element), spec)
         elif element_type == "Argument":
             self._apply_argument_extras(element, spec)
         elif element_type == "Type":
-            self._apply_type_extras(element, spec)
+            self._apply_type_extras(cast(IRPType, element), spec)
         elif element_type == "Object":
-            self._apply_object_extras(element, spec)
+            self._apply_object_extras(cast(IRPInstance, element), spec)
         elif element_type == "Dependency":
             self._apply_dependency_extras(element, spec, parent)
         elif element_type == "Generalization":
@@ -340,13 +348,16 @@ class RhapsodyImporter(RhapsodyModelHelper):
             self._wire_element(triple_parent, triple_spec, element)
         return triples[0][2]
 
-    def _apply_operation_extras(self, operation: IRPModelElement, spec: Dict[str, object]) -> None:
+    def _apply_operation_extras(self, operation: IRPOperation, spec: Dict[str, object]) -> None:
         """Apply Operation-specific fields: return_type, is_static, arguments."""
         if "return_type" in spec:
             return_type = cast(str, spec["return_type"])
             classifier = self.resolve_classifier(return_type)
             if classifier is not None:
-                operation.returns = classifier  # type: ignore[attr-defined]
+                try:
+                    operation.returns = cast(IRPClassifier, classifier)
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set return_type on '%s' (%s); skipped", operation.name, exc)
             else:
                 self._warn(
                     "Cannot resolve return_type '%s' for operation '%s'",
@@ -354,7 +365,10 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     operation.name,
                 )
         if "is_static" in spec:
-            operation.is_static = cast(bool, spec["is_static"])  # type: ignore[attr-defined]
+            try:
+                operation.is_static = cast(bool, spec["is_static"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set is_static on '%s' (%s); skipped", operation.name, exc)
         for arg_spec in cast(List[Dict[str, object]], spec.get("arguments", [])):
             arg = self.find_or_create_argument(operation, cast(str, arg_spec["name"]))
             self._apply_argument_extras(arg, arg_spec)
@@ -378,27 +392,39 @@ class RhapsodyImporter(RhapsodyModelHelper):
         self.apply_stereotypes(arg, cast(List[str], spec.get("stereotypes", [])))
         self.apply_tags(arg, cast(Dict[str, str], spec.get("tags", {})))
 
-    def _apply_attribute_extras(self, attr: IRPModelElement, spec: Dict[str, object]) -> None:
+    def _apply_attribute_extras(self, attribute: IRPAttribute, spec: Dict[str, object]) -> None:
         """Apply Attribute-specific fields: data_type, visibility, multiplicity, is_static."""
         if "data_type" in spec:
             data_type = cast(str, spec["data_type"])
             classifier = self.resolve_classifier(data_type)
             if classifier is not None:
-                self._set_field(attr, "type", classifier, "data_type")
+                try:
+                    attribute.type = cast(IRPClassifier, classifier)
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set data_type on '%s' (%s); skipped", attribute.name, exc)
             else:
                 self._warn(
                     "Cannot resolve data_type '%s' for attribute '%s'",
                     data_type,
-                    attr.name,
+                    attribute.name,
                 )
         if "visibility" in spec:
-            self._set_field(attr, "visibility", cast(str, spec["visibility"]), "visibility")
+            try:
+                attribute.visibility = cast(str, spec["visibility"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set visibility on '%s' (%s); skipped", attribute.name, exc)
         if "multiplicity" in spec:
-            self._set_field(attr, "multiplicity", cast(str, spec["multiplicity"]), "multiplicity")
+            try:
+                attribute.multiplicity = cast(str, spec["multiplicity"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set multiplicity on '%s' (%s); skipped", attribute.name, exc)
         if "is_static" in spec:
-            self._set_field(attr, "is_static", cast(bool, spec["is_static"]), "is_static")
+            try:
+                attribute.is_static = cast(bool, spec["is_static"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set is_static on '%s' (%s); skipped", attribute.name, exc)
 
-    def _apply_type_extras(self, type_element: IRPModelElement, spec: Dict[str, object]) -> None:
+    def _apply_type_extras(self, type_element: IRPType, spec: Dict[str, object]) -> None:
         """Apply Type-specific fields: enumeration literals (kind already set in find_or_create_type)."""
         if spec.get("kind") == "Enumeration":
             for literal_spec in cast(List[Dict[str, object]], spec.get("literals", [])):
@@ -406,13 +432,16 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 self.apply_stereotypes(literal, cast(List[str], literal_spec.get("stereotypes", [])))
                 self.apply_tags(literal, cast(Dict[str, str], literal_spec.get("tags", {})))
 
-    def _apply_object_extras(self, obj: IRPModelElement, spec: Dict[str, object]) -> None:
+    def _apply_object_extras(self, obj: IRPInstance, spec: Dict[str, object]) -> None:
         """Apply Object-specific fields: classifier."""
         if "classifier" in spec:
             classifier_name = cast(str, spec["classifier"])
             classifier = self.resolve_classifier(classifier_name)
             if classifier is not None:
-                self._set_field(obj, "of_class", classifier, "classifier")
+                try:
+                    obj.of_class = cast(IRPClassifier, classifier)
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set classifier on '%s' (%s); skipped", obj.name, exc)
             else:
                 self._warn(
                     "Cannot resolve classifier '%s' for object '%s'",

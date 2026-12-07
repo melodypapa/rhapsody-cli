@@ -14,6 +14,7 @@ from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.schema import CREATION_META_CLASS, normalize_exchange_type
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +130,7 @@ class RhapsodyModelHelper:
             return existing
         element = self._create_child(parent, "Type", name)
         if kind is not None:
-            self._set_type_kind(element, kind)
+            self._set_type_kind(cast(IRPType, element), kind)
         return element
 
     def find_or_create_object(self, parent: IRPModelElement, name: str, meta_class: str = "Object") -> IRPModelElement:
@@ -346,9 +347,9 @@ class RhapsodyModelHelper:
     # Private (exchange-specific internals)
     # ------------------------------------------------------------------
 
-    def _set_type_kind(self, type_element: IRPModelElement, kind: str) -> None:
+    def _set_type_kind(self, type_element: IRPType, kind: str) -> None:
         """Set a Type's kind (Enumeration, Structure, Language, Typedef, Union)."""
-        type_element.kind = kind  # type: ignore[attr-defined]
+        type_element.kind = kind
 
     def _collect_children(self, container: IRPModelElement) -> List[IRPModelElement]:
         """Collect all children of a container.

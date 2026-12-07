@@ -656,6 +656,18 @@ class TestFindOrCreateRelation:
         parent.add_new_aggr.assert_called_once_with("Association", "assoc1")
         assert result.name == "assoc1"
 
+    def test_creates_explicit_metaclass_when_supplied(self) -> None:
+        """An AssociationEnd document must create an AssociationEnd, not a bare Association."""
+        parent = MagicMock()
+        parent.get_nested_elements.return_value = []
+        new_rel = MagicMock()
+        parent.add_new_aggr.return_value = new_rel
+        helper = _make_helper()
+
+        helper.find_or_create_relation(parent, "assoc1", "AssociationEnd")
+
+        parent.add_new_aggr.assert_called_once_with("AssociationEnd", "assoc1")
+
     def test_returns_existing_association_end(self) -> None:
         """A stored association ('AssociationEnd') satisfies the 'Relation' lookup."""
         existing = MagicMock()

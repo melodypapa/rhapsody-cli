@@ -52,14 +52,17 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_hyperlink import IRPHyperLink
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_object_model_diagram import IRPObjectModelDiagram
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 
 class _UnsupportedFieldElement:
@@ -68,7 +71,7 @@ class _UnsupportedFieldElement:
     name = "limited"
 
     def __setattr__(self, key: str, value: object) -> None:
-        if key in {"derived_class", "base_class", "visibility", "is_virtual", "multiplicity", "is_static"}:
+        if key in {"derived_class", "base_class", "visibility", "is_virtual", "multiplicity", "is_static", "returns", "type"}:
             raise AttributeError(f"object has no attribute '{key}'")
         object.__setattr__(self, key, value)
 
@@ -91,6 +94,37 @@ class TestWarnWithoutImportRun:
         importer._warn("Cannot set %s", "field")
 
         assert importer.exchange_stats is None
+
+
+class TestGuardedOperationExtras:
+    """Rejected Operation field writes warn-and-skip instead of aborting (SWR_XCH_009)."""
+
+    def test_rejected_return_type_warns_and_continues(self) -> None:
+        classifier = MagicMock()
+        classifier.name = "int"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [classifier]
+        importer = _make_importer(project=project)
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        operation = _UnsupportedFieldElement()
+
+        # return_type resolves; the assignment itself must not raise out of here.
+        importer._apply_operation_extras(cast("IRPOperation", operation), {"return_type": "int", "is_static": True})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("is_static" in warning for warning in stats["warnings"])
+
+    def test_rejected_is_static_warns_and_continues(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        operation = _UnsupportedFieldElement()
+
+        importer._apply_operation_extras(cast("IRPOperation", operation), {"is_static": True})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("is_static" in warning for warning in stats["warnings"])
 
 
 class TestImportTemplateVersionCheck:
@@ -262,7 +296,7 @@ class TestApplyOperationExtras:
         op = MagicMock()
         op.name = "reset"
 
-        importer._apply_operation_extras(op, {"return_type": "int"})
+        importer._apply_operation_extras(cast("IRPOperation", op), {"return_type": "int"})
 
         assert op.returns is classifier
 
@@ -273,7 +307,7 @@ class TestApplyOperationExtras:
         op = MagicMock()
         op.name = "reset"
 
-        importer._apply_operation_extras(op, {"return_type": "Missing"})
+        importer._apply_operation_extras(cast("IRPOperation", op), {"return_type": "Missing"})
 
         assert "returns" not in op.__dict__
 
@@ -281,7 +315,7 @@ class TestApplyOperationExtras:
         importer = _make_importer()
         op = MagicMock()
 
-        importer._apply_operation_extras(op, {"is_static": True})
+        importer._apply_operation_extras(cast("IRPOperation", op), {"is_static": True})
 
         assert op.is_static is True
 
@@ -292,7 +326,7 @@ class TestApplyOperationExtras:
         new_arg = MagicMock()
         op.add_argument.return_value = new_arg
 
-        importer._apply_operation_extras(op, {"arguments": [{"name": "x", "data_type": "int"}]})
+        importer._apply_operation_extras(cast("IRPOperation", op), {"arguments": [{"name": "x", "data_type": "int"}]})
 
         op.add_argument.assert_called_once_with("x")
 
@@ -335,7 +369,7 @@ class TestApplyAttributeExtras:
         attr.name = "count"
 
         importer._apply_attribute_extras(
-            attr,
+            cast("IRPAttribute", attr),
             {
                 "data_type": "int",
                 "visibility": "public",
@@ -354,7 +388,7 @@ class TestApplyAttributeExtras:
         importer = _make_importer()
         attr = _UnsupportedFieldElement()
 
-        importer._apply_attribute_extras(cast(IRPModelElement, attr), {"visibility": "public"})
+        importer._apply_attribute_extras(cast("IRPAttribute", attr), {"visibility": "public"})
 
         assert not hasattr(attr, "visibility")
 
@@ -370,7 +404,7 @@ class TestApplyTypeExtras:
         type_element.add_new_aggr.return_value = new_lit
 
         importer._apply_type_extras(
-            type_element,
+            cast("IRPType", type_element),
             {"kind": "Enumeration", "literals": [{"name": "RED"}, {"name": "GREEN"}]},
         )
 
@@ -391,7 +425,7 @@ class TestApplyObjectExtras:
         obj = MagicMock()
         obj.name = "myObj"
 
-        importer._apply_object_extras(obj, {"classifier": "MyClass"})
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "MyClass"})
 
         assert obj.of_class is classifier
 
@@ -767,7 +801,7 @@ class TestImportStats:
 
             stats = importer.import_template(data, root)
 
-        assert any("Missing" in warning for warning in cast(List[str], stats["warnings"]))
+        assert any("Missing" in warning for warning in stats["warnings"])
 
 
 class TestTwoPhaseImport:
@@ -995,7 +1029,7 @@ class TestSkipOnRefusedType:
         assert [call.args for call in root.add_new_aggr.call_args_list] == [("NotAMetaclass", "Weird"), ("Package", "Pkg")]
         assert stats["created"] == 1
         assert stats["skipped"] == 2
-        warnings = cast(List[str], stats["warnings"])
+        warnings = stats["warnings"]
         assert len(warnings) == 1
         assert "NotAMetaclass" in warnings[0] and "1 nested element(s)" in warnings[0]
 
@@ -1020,7 +1054,7 @@ class TestSkipOnRefusedType:
 
         assert stats["created"] == 0
         assert stats["skipped"] == 1
-        assert "returned no element" in cast(List[str], stats["warnings"])[0]
+        assert "returned no element" in stats["warnings"][0]
 
     def test_unrelated_programming_errors_still_propagate(self) -> None:
         """Only a COM refusal is skipped; a broken fixture must fail loudly."""
@@ -1039,7 +1073,7 @@ class TestSkipOnRefusedType:
 
         stats = importer.import_template({"version": 3, "rhapsody-model": [{"name": "A", "type": "Class"}, {"name": "B", "type": "Class"}]}, root)
 
-        assert sum(cast(int, stats[key]) for key in ("created", "found", "skipped")) == 2
+        assert stats["created"] + stats["found"] + stats["skipped"] == 2
 
 
 class TestRealMetaclassAliases:
@@ -1179,7 +1213,7 @@ class TestRejectedTagDoesNotAbortImport:
         importer.apply_tags(element, {"IntendedUse": "SwSystem", "Other": "x"})
 
         assert element.set_property_value.call_count == 2
-        warnings = cast(List[str], importer.exchange_stats["warnings"])
+        warnings = importer.exchange_stats["warnings"]
         assert any("IntendedUse" in warning for warning in warnings)
 
 
