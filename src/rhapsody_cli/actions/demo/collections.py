@@ -8,7 +8,7 @@ import argparse
 from typing import Dict, cast
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
@@ -37,7 +37,7 @@ class CollectionsDemo:
         """Run the PDF section 7 example and return the summary."""
         runner = self._runner
         runner.expect_steps(3)
-        project = open_demo_project(self._app, runner, "collections")
+        project = runner.open_project(self._app, "collections")
         try:
             runner.step("Add package GreeterPackage so the model is not empty", lambda: project.add_package("GreeterPackage"))
 
@@ -46,7 +46,7 @@ class CollectionsDemo:
             runner.record("has_package_meta_class", "Package" in meta_map)
             return runner.summary()
         finally:
-            cleanup_demo_project(self._app, project, runner, self._keep)
+            runner.cleanup(self._app, project, self._keep)
 
 
 class CollectionsDemoAction(SessionAwareAction):
@@ -65,4 +65,4 @@ class CollectionsDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(CollectionsDemo(app, keep=args.keep).run(), self.output_format)
+        DemoSummaryPrinter(CollectionsDemo(app, keep=args.keep).run(), self.output_format).print()

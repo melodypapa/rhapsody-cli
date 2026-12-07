@@ -3,7 +3,7 @@
 import argparse
 
 from rhapsody_cli.actions.abstract_action import AbstractAction
-from rhapsody_cli.config import init_config
+from rhapsody_cli.config import ConnectionConfig
 from rhapsody_cli.session import SessionManager
 
 
@@ -24,7 +24,7 @@ class ConfigInitAction(AbstractAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Write the config file and report the path on stdout."""
-        path = init_config(
+        path = ConnectionConfig.init(
             SessionManager.SESSION_DIR,
             attach_only=True if args.attach_only else None,
             timeout_minutes=args.timeout,

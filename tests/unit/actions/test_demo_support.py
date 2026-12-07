@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from rhapsody_cli.actions.demo.support import DEMO_ROOT, DemoRunner, cleanup_demo_project, find_java_toolchain, find_reporterplus_template, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DEMO_ROOT, DemoEnvironment, DemoRunner, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
@@ -74,7 +74,7 @@ def test_open_and_cleanup_use_an_isolated_run_directory(tmp_path: Path, monkeypa
     runner = DemoRunner("model-elements")
     runner.expect_steps(1)
 
-    opened = open_demo_project(cast(RhapsodyApplication, app), runner, "model-elements")
+    opened = runner.open_project(cast(RhapsodyApplication, app), "model-elements")
     run_dir = runner.project_directory
     assert opened is project
     assert run_dir is not None
@@ -85,7 +85,7 @@ def test_open_and_cleanup_use_an_isolated_run_directory(tmp_path: Path, monkeypa
     assert runner.summary()["results"]["project_file"] == str(project_file)
     app.save_all.assert_called_once()
 
-    cleanup_demo_project(cast(RhapsodyApplication, app), opened, runner, keep=False)
+    runner.cleanup(cast(RhapsodyApplication, app), opened, keep=False)
 
     assert not run_dir.exists()
     assert sentinel.read_text(encoding="utf-8") == "user data"
@@ -122,7 +122,7 @@ def test_open_demo_project_sets_language_after_saving_existing_projects(tmp_path
     runner = DemoRunner("build-run")
     runner.expect_steps(2)
 
-    open_demo_project(app, runner, "build-run", language="Java")
+    runner.open_project(app, "build-run", language="Java")
 
     assert events == ["save", "language:Java", "create"]
     assert runner.summary()["steps"][0] == "OK   [1/2] Set application language to Java"
@@ -139,7 +139,7 @@ def test_cleanup_preserves_run_directory_when_close_fails(tmp_path: Path, monkey
     runner.set_project_directory(run_dir)
 
     with pytest.raises(RuntimeError, match="close failed"):
-        cleanup_demo_project(cast(RhapsodyApplication, app), cast(IRPProject, project), runner, keep=False)
+        runner.cleanup(cast(RhapsodyApplication, app), cast(IRPProject, project), keep=False)
 
     assert run_dir.exists()
 
@@ -154,7 +154,7 @@ def test_cleanup_skips_a_project_already_closed_by_the_demo(tmp_path: Path, monk
     runner.set_project_directory(run_dir)
     runner.mark_project_closed()
 
-    cleanup_demo_project(cast(RhapsodyApplication, app), cast(IRPProject, project), runner, keep=True)
+    runner.cleanup(cast(RhapsodyApplication, app), cast(IRPProject, project), keep=True)
 
     app.save_all.assert_not_called()
     project.close.assert_not_called()
@@ -175,7 +175,7 @@ def test_cleanup_reports_run_directory_removal_failure(tmp_path: Path, monkeypat
     monkeypatch.setattr("rhapsody_cli.actions.demo.support.shutil.rmtree", fail_removal)
 
     with pytest.raises(RuntimeError, match="failed to remove demo run directory"):
-        cleanup_demo_project(cast(RhapsodyApplication, app), cast(IRPProject, project), runner, keep=False)
+        runner.cleanup(cast(RhapsodyApplication, app), cast(IRPProject, project), keep=False)
 
 
 def test_find_reporterplus_template_honors_env_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -183,13 +183,13 @@ def test_find_reporterplus_template_honors_env_override(tmp_path: Path, monkeypa
     template.write_text("template", encoding="utf-8")
     monkeypatch.setenv("RHAPSODY_REPORTERPLUS_TEMPLATES", str(tmp_path))
 
-    assert find_reporterplus_template() == template
+    assert DemoEnvironment.find_reporterplus_template() == template
 
 
 def test_find_java_toolchain_returns_none_without_jdk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RHAPSODY_DEMO_JDK", str(tmp_path))
 
-    assert find_java_toolchain() is None
+    assert DemoEnvironment.find_java_toolchain() is None
 
 
 def test_find_java_toolchain_accepts_valid_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -198,7 +198,7 @@ def test_find_java_toolchain_accepts_valid_override(tmp_path: Path, monkeypatch:
     java.touch()
     monkeypatch.setenv("RHAPSODY_DEMO_JDK", str(tmp_path))
 
-    assert find_java_toolchain() == tmp_path
+    assert DemoEnvironment.find_java_toolchain() == tmp_path
 
 
 def test_print_summary_writes_steps_skips_and_results(capsys: pytest.CaptureFixture[str]) -> None:
@@ -207,7 +207,7 @@ def test_print_summary_writes_steps_skips_and_results(capsys: pytest.CaptureFixt
     runner.step("Only step", lambda: None)
     runner.skip("Optional step", "not installed")
     runner.record("answer", 42)
-    print_summary(runner.summary())
+    DemoSummaryPrinter(runner.summary()).print()
 
     out = capsys.readouterr().out
     assert "OK   [1/2] Only step" in out
@@ -219,7 +219,7 @@ def test_print_summary_json(capsys: pytest.CaptureFixture[str]) -> None:
     runner = DemoRunner("unit")
     runner.step("Only step", lambda: None)
     runner.record("answer", 42)
-    print_summary(runner.summary(), "json")
+    DemoSummaryPrinter(runner.summary(), "json").print()
 
     payload = json.loads(capsys.readouterr().out)
     assert payload["name"] == "unit"
@@ -229,7 +229,7 @@ def test_print_summary_json(capsys: pytest.CaptureFixture[str]) -> None:
 def test_print_summary_csv(capsys: pytest.CaptureFixture[str]) -> None:
     runner = DemoRunner("unit")
     runner.step("Only step", lambda: None)
-    print_summary(runner.summary(), "csv")
+    DemoSummaryPrinter(runner.summary(), "csv").print()
 
     out = capsys.readouterr().out
     assert "Field,Value" in out

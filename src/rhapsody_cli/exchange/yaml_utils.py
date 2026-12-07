@@ -20,21 +20,17 @@ from rhapsody_cli.exceptions import CliExecutionError
 JSON_SUFFIX = ".json"
 
 
-def format_for_path(path: str) -> str:
-    """Return ``json`` for a .json path, otherwise ``yaml``.
-
-    Grandfathered module-level helper (still imported by ``document.py``);
-    new format helpers belong on :class:`RhapsodyYaml`.
-    """
-    return "json" if Path(path).suffix.lower() == JSON_SUFFIX else "yaml"
-
-
 class RhapsodyYaml:
     """Read/write exchange documents. Translates parse errors to CliExecutionError.
 
     Stateless: instances are cheap to create. Wraps PyYAML's safe_load /
     safe_dump and ``json`` so callers never see raw parser errors or OSError.
     """
+
+    @staticmethod
+    def format_for_path(path: str) -> str:
+        """Return ``json`` for a .json path, otherwise ``yaml``."""
+        return "json" if Path(path).suffix.lower() == JSON_SUFFIX else "yaml"
 
     @staticmethod
     def normalize_format(value: Optional[str]) -> Optional[str]:
@@ -61,7 +57,7 @@ class RhapsodyYaml:
         Raises:
             CliExecutionError: If the file is missing, invalid, or not a mapping.
         """
-        fmt = self.normalize_format(document_format) or format_for_path(path)
+        fmt = self.normalize_format(document_format) or self.format_for_path(path)
         try:
             text = Path(path).read_text(encoding="utf-8")
         except FileNotFoundError as e:
@@ -117,7 +113,7 @@ class RhapsodyYaml:
             document_format: Raw ``--file-format`` value; unrecognizable values
                 are treated as "infer".
         """
-        fmt = self.normalize_format(document_format) or format_for_path(path)
+        fmt = self.normalize_format(document_format) or self.format_for_path(path)
         text = self.dumps(data, fmt)
         temp = Path(path).with_name(Path(path).name + ".tmp")
         try:

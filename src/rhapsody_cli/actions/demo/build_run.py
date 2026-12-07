@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import List, Optional, cast
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, find_java_toolchain, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DemoEnvironment, DemoRunner, DemoSummary, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
@@ -96,8 +96,8 @@ class BuildRunDemo:
             for previous_project in previous_projects:
                 previous_project.close()
 
-            project = open_demo_project(app, runner, "build-run", language="Java")
-            if find_java_toolchain() is None:
+            project = runner.open_project(app, "build-run", language="Java")
+            if DemoEnvironment.find_java_toolchain() is None:
                 runner.skip("Build and run", "no JDK found (set RHAPSODY_DEMO_JDK)")
                 return runner.summary()
 
@@ -124,7 +124,7 @@ class BuildRunDemo:
         finally:
             try:
                 if project is not None:
-                    cleanup_demo_project(app, project, runner, self._keep)
+                    runner.cleanup(app, project, self._keep)
             finally:
                 _restore_open_projects(app, project_files, active_project_file, previous_language)
 
@@ -145,4 +145,4 @@ class BuildRunDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(BuildRunDemo(app, keep=args.keep).run(), self.output_format)
+        DemoSummaryPrinter(BuildRunDemo(app, keep=args.keep).run(), self.output_format).print()

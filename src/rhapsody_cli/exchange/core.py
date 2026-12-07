@@ -11,7 +11,7 @@ from typing import Callable, Dict, List, Optional, Set, Tuple, cast
 
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
-from rhapsody_cli.exchange.schema import CREATION_META_CLASS, normalize_exchange_type
+from rhapsody_cli.exchange.schema import CREATION_META_CLASS, ExchangeSchema
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_actor import IRPActor
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
@@ -341,7 +341,7 @@ class RhapsodyModelHelper:
         parts = path.split("::")
         if parts and parts[0] == self.project.name:
             parts = parts[1:]
-        wanted = normalize_exchange_type(meta_class) if meta_class is not None else None
+        wanted = ExchangeSchema.normalize_type(meta_class) if meta_class is not None else None
         for root in (self.project, self.app.active_project()):
             if root is None:
                 continue
@@ -362,7 +362,7 @@ class RhapsodyModelHelper:
             for child in children:
                 if child.name != part:
                     continue
-                if wanted is not None and index == len(parts) - 1 and normalize_exchange_type(child.meta_class) != wanted:
+                if wanted is not None and index == len(parts) - 1 and ExchangeSchema.normalize_type(child.meta_class) != wanted:
                     continue
                 match = child
                 break
@@ -401,13 +401,13 @@ class RhapsodyModelHelper:
         if "::" in name:
             return None
         if meta_class is not None:
-            typed = self._find_element_by_name_and_type(self.project, name, normalize_exchange_type(meta_class))
+            typed = self._find_element_by_name_and_type(self.project, name, ExchangeSchema.normalize_type(meta_class))
             if typed is not None:
                 return typed
         found = self._find_element_by_name(self.project, name)
         if found is not None:
             return found
-        if isinstance(self.project, IRPPackage) and (meta_class is None or normalize_exchange_type(meta_class) == "Type"):
+        if isinstance(self.project, IRPPackage) and (meta_class is None or ExchangeSchema.normalize_type(meta_class) == "Type"):
             try:
                 return self.project.find_type(name)
             except RhapsodyRuntimeException:
@@ -436,10 +436,10 @@ class RhapsodyModelHelper:
         is found by ``"Relation"`` and re-importing a document creates no
         duplicates.
         """
-        wanted = normalize_exchange_type(meta_class)
+        wanted = ExchangeSchema.normalize_type(meta_class)
         for child in self._collect_children(parent):
             try:
-                if normalize_exchange_type(child.meta_class) == wanted and child.name == name:
+                if ExchangeSchema.normalize_type(child.meta_class) == wanted and child.name == name:
                     return child
             except Exception:
                 continue
@@ -538,7 +538,7 @@ class RhapsodyModelHelper:
             return None
         for child in children:
             try:
-                if child.name == name and normalize_exchange_type(child.meta_class) == wanted:
+                if child.name == name and ExchangeSchema.normalize_type(child.meta_class) == wanted:
                     return child  # type: ignore[no-any-return]
             except Exception:
                 continue

@@ -89,7 +89,7 @@ The exchange module
 - SHALL set `rhapsody-model` to a list of element documents, one per top-level child.
 - SHALL use the element's real `getMetaClass()` string as the `type` discriminator of every element document.
 - SHALL accept any integer `version` in `[MIN_SCHEMA_VERSION, SCHEMA_VERSION]` on import and raise `CliExecutionError` on mismatch (message reports the accepted range).
-- SHALL define `CURATED_TYPES` (the 19 element types with a curated exporter and importer), `EXCHANGE_TYPE_ALIASES` (live metaclasses a curated handler also covers: `Association`, `AssociationEnd`, `AssociationRole` → `Relation`; `Instance` → `Object`) and `CREATION_META_CLASS` (`Relation` → `Association`), and expose `normalize_exchange_type()` used by both directions.
+- SHALL define `CURATED_TYPES` (the 19 element types with a curated exporter and importer), `EXCHANGE_TYPE_ALIASES` (live metaclasses a curated handler also covers: `Association`, `AssociationEnd`, `AssociationRole` → `Relation`; `Instance` → `Object`) and `CREATION_META_CLASS` (`Relation` → `Association`), and expose `ExchangeSchema.normalize_type()` used by both directions.
 - Version 1 covered 14 metaclasses; version 2 adds `Actor`, `UseCase`, `Statechart`, `Requirement` and `Constraint`; version 3 exchanges every metaclass (SWR_XCH_014).
 **Implementation:** src/rhapsody_cli/exchange/schema.py
 **Last Changed:** 2026-12-06
@@ -265,7 +265,7 @@ The exporter SHALL serialize these fields via the corresponding getters (None-sa
 **Priority:** High
 **Description:**
 The exchange module
-- SHALL dispatch both directions on the element's exchange type: `normalize_exchange_type(type)` in `CURATED_TYPES` selects the curated handler, anything else the generic path.
+- SHALL dispatch both directions on the element's exchange type: `ExchangeSchema.normalize_type(type)` in `CURATED_TYPES` selects the curated handler, anything else the generic path.
 - SHALL export an element without a curated exporter as `name`, `type` and nested `children`, plus the common fields `stereotypes`, `tags` and `description`.
 - SHALL write `type` as the element's real metaclass for curated and generic elements alike.
 - SHALL import an element whose `type` has no curated creator by find-or-create: an existing child with the same metaclass and name is reused, otherwise `addNewAggr(type, name)` creates it under its parent in the document.
@@ -292,5 +292,5 @@ The exchange module
 - SHALL import `geometry` into `addNewNodeForElement(element, x, y, width, height)`, falling back to `20, 20, 80, 50` when absent and warning once when malformed.
 - SHALL skip `populateDiagram` when a diagram has geometry entries, so automatic layout does not duplicate the restored nodes.
 - SHALL keep `SCHEMA_VERSION = 3`; `geometry` is additive and optional.
-**Implementation:** src/rhapsody_cli/exchange/importer.py:RhapsodyImporter.import_template, _create_tree, _apply_diagram_extras; src/rhapsody_cli/exchange/exporter.py:RhapsodyExporter._export_graphics; src/rhapsody_cli/exchange/schema.py:is_diagram_type
+**Implementation:** src/rhapsody_cli/exchange/importer.py:RhapsodyImporter.import_template, _create_tree, _apply_diagram_extras; src/rhapsody_cli/exchange/exporter.py:RhapsodyExporter._export_graphics; src/rhapsody_cli/exchange/schema.py:ExchangeSchema.is_diagram_type
 **Last Changed:** 2026-12-07

@@ -8,7 +8,7 @@ from typing import Dict, Optional
 
 from rhapsody_cli.actions.abstract_action import RootCommandAction
 from rhapsody_cli.application import RhapsodyApplication
-from rhapsody_cli.config import load_config, resolve_timeout
+from rhapsody_cli.config import ConnectionConfig
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
 from rhapsody_cli.session import Session, SessionManager
 
@@ -69,7 +69,7 @@ class ConnectAction(RootCommandAction):
 
         # Connect to Rhapsody. Config defaults (config.json) apply where the
         # corresponding CLI flag is unset; flags win.
-        connect_config = load_config(SessionManager.SESSION_DIR)
+        connect_config = ConnectionConfig.load(SessionManager.SESSION_DIR)
         effective_attach_only = bool(args.attach_only or connect_config.get("attach_only", False))
         connect_as = args.connect_as
         if connect_as == "attach":
@@ -124,7 +124,7 @@ class ConnectAction(RootCommandAction):
         """Get timeout from args, config file, env var, or default.
 
         Priority: CLI flag > config file > env var > default (5).
-        Delegates to ``rhapsody_cli.config.resolve_timeout`` — the chain
+        Delegates to ``ConnectionConfig.resolve_timeout`` — the chain
         extracted verbatim from this method (agent-UX Task 5).
 
         Args:
@@ -133,6 +133,6 @@ class ConnectAction(RootCommandAction):
         Returns:
             Timeout in minutes (0 = no timeout).
         """
-        config = load_config(SessionManager.SESSION_DIR)
+        config = ConnectionConfig.load(SessionManager.SESSION_DIR)
         env_value = os.environ.get("RHAPSODY_CLI_TIMEOUT")
-        return resolve_timeout(args.timeout, config, env_value)
+        return ConnectionConfig.resolve_timeout(args.timeout, config, env_value)

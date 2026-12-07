@@ -8,7 +8,7 @@ import argparse
 from typing import cast
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
@@ -43,7 +43,7 @@ class CodegenDemo:
         """Run the PDF code-generation example and return the summary."""
         runner = self._runner
         runner.expect_steps(7)
-        project = open_demo_project(self._app, runner, "codegen")
+        project = runner.open_project(self._app, "codegen")
         try:
             vehicles = cast(IRPPackage, runner.step("Add package Vehicles", lambda: project.add_package("Vehicles")))
 
@@ -56,7 +56,7 @@ class CodegenDemo:
             runner.record("generated_file_count", generated.count)
             return runner.summary()
         finally:
-            cleanup_demo_project(self._app, project, runner, self._keep)
+            runner.cleanup(self._app, project, self._keep)
 
 
 class CodegenDemoAction(SessionAwareAction):
@@ -75,4 +75,4 @@ class CodegenDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(CodegenDemo(app, keep=args.keep).run(), self.output_format)
+        DemoSummaryPrinter(CodegenDemo(app, keep=args.keep).run(), self.output_format).print()

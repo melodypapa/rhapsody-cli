@@ -92,27 +92,31 @@ EXCHANGE_TYPE_ALIASES: Dict[str, str] = {
 CREATION_META_CLASS: Dict[str, str] = {"Relation": "Association"}
 
 
-def normalize_exchange_type(element_type: str) -> str:
-    """Map a document ``type`` or a live metaclass onto its exchange type.
+class ExchangeSchema:
+    """Schema-level type helpers shared by the exporter, importer and core helper."""
 
-    Args:
-        element_type: A ``type`` value from a document, or the string reported
-            by ``getMetaClass()``.
+    @staticmethod
+    def normalize_type(element_type: str) -> str:
+        """Map a document ``type`` or a live metaclass onto its exchange type.
 
-    Returns:
-        The exchange type that dispatches to the curated handler, or
-        ``element_type`` unchanged when it has no alias.
-    """
-    return EXCHANGE_TYPE_ALIASES.get(element_type, element_type)
+        Args:
+            element_type: A ``type`` value from a document, or the string reported
+                by ``getMetaClass()``.
 
+        Returns:
+            The exchange type that dispatches to the curated handler, or
+            ``element_type`` unchanged when it has no alias.
+        """
+        return EXCHANGE_TYPE_ALIASES.get(element_type, element_type)
 
-def is_diagram_type(element_type: str) -> bool:
-    """Return True for curated or generic Rhapsody diagram metaclasses.
+    @staticmethod
+    def is_diagram_type(element_type: str) -> bool:
+        """Return True for curated or generic Rhapsody diagram metaclasses.
 
-    Helper classes such as ``DiagramView`` and ``DiagramElement`` are not
-    diagrams; a bare ``Diagram`` is not a real metaclass either.
-    """
-    normalized = normalize_exchange_type(element_type)
-    if normalized in CURATED_DIAGRAM_TYPES:
-        return True
-    return normalized.endswith("Diagram") and normalized not in ("Diagram", "DiagramView", "DiagramElement")
+        Helper classes such as ``DiagramView`` and ``DiagramElement`` are not
+        diagrams; a bare ``Diagram`` is not a real metaclass either.
+        """
+        normalized = ExchangeSchema.normalize_type(element_type)
+        if normalized in CURATED_DIAGRAM_TYPES:
+            return True
+        return normalized.endswith("Diagram") and normalized not in ("Diagram", "DiagramView", "DiagramElement")

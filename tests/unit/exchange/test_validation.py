@@ -9,7 +9,7 @@ from typing import Dict
 import pytest
 
 from rhapsody_cli.exceptions import CliExecutionError
-from rhapsody_cli.exchange.validation import count_elements, validate_document
+from rhapsody_cli.exchange.validation import ExchangeDocumentValidator
 
 
 def test_counts_types_at_every_depth() -> None:
@@ -29,23 +29,23 @@ def test_counts_types_at_every_depth() -> None:
         ],
     }
 
-    assert validate_document(data) == {"Package": 1, "Class": 2, "Operation": 1, "Comment": 1}
+    assert ExchangeDocumentValidator.validate_document(data) == {"Package": 1, "Class": 2, "Operation": 1, "Comment": 1}
 
 
 @pytest.mark.parametrize("version", [1, 2, 3])
 def test_accepts_every_supported_version(version: int) -> None:
-    assert validate_document({"version": version, "rhapsody-model": []}) == {}
+    assert ExchangeDocumentValidator.validate_document({"version": version, "rhapsody-model": []}) == {}
 
 
 def test_document_without_elements_counts_nothing() -> None:
-    assert validate_document({"version": 3}) == {}
+    assert ExchangeDocumentValidator.validate_document({"version": 3}) == {}
 
 
 @pytest.mark.parametrize("version", [0, 99, "3", None])
 def test_rejects_out_of_range_version(version: object) -> None:
     """UTS_XCH_00094: the same message import_template always raised."""
     with pytest.raises(CliExecutionError, match="Unsupported schema version"):
-        validate_document({"version": version, "rhapsody-model": []})
+        ExchangeDocumentValidator.validate_document({"version": version, "rhapsody-model": []})
 
 
 @pytest.mark.parametrize(
@@ -67,7 +67,7 @@ def test_rejects_out_of_range_version(version: object) -> None:
 def test_rejects_malformed_common_fields(specs: object, message: str) -> None:
     """UTS_XCH_00094: every element document is checked, curated or generic alike."""
     with pytest.raises(CliExecutionError, match=message):
-        validate_document({"version": 3, "rhapsody-model": specs})
+        ExchangeDocumentValidator.validate_document({"version": 3, "rhapsody-model": specs})
 
 
 @pytest.mark.parametrize(
@@ -80,7 +80,7 @@ def test_rejects_malformed_common_fields(specs: object, message: str) -> None:
 )
 def test_accepts_well_formed_common_fields(specs: object) -> None:
     """A null description means 'absent'; tag values may be YAML scalars (they are stringified)."""
-    assert validate_document({"version": 3, "rhapsody-model": specs})
+    assert ExchangeDocumentValidator.validate_document({"version": 3, "rhapsody-model": specs})
 
 
 def test_reports_the_path_of_a_malformed_nested_spec() -> None:
@@ -97,11 +97,11 @@ def test_reports_the_path_of_a_malformed_nested_spec() -> None:
     }
 
     with pytest.raises(CliExecutionError, match=r"rhapsody-model\[0\]\.children\[1\]: 'type' must be a string, got 7"):
-        validate_document(data)
+        ExchangeDocumentValidator.validate_document(data)
 
 
 def test_count_elements_counts_the_whole_subtree() -> None:
     spec: Dict[str, object] = {"name": "Pkg", "type": "Package", "children": [{"name": "A", "type": "Class", "children": [{"name": "op", "type": "Operation"}]}]}
 
-    assert count_elements(spec) == 3
-    assert count_elements({"name": "op", "type": "Operation"}) == 1
+    assert ExchangeDocumentValidator.count_elements(spec) == 3
+    assert ExchangeDocumentValidator.count_elements({"name": "op", "type": "Operation"}) == 1

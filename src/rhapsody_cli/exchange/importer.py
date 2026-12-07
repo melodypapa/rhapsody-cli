@@ -14,8 +14,8 @@ from typing import Callable, Dict, List, Optional, Tuple, TypedDict, Union, cast
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
-from rhapsody_cli.exchange.schema import CHILDREN_KEY, DESCRIPTION_KEY, GEOMETRY_KEY, GRAPHICS_KEY, NAME_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, TYPE_KEY, is_diagram_type, normalize_exchange_type
-from rhapsody_cli.exchange.validation import count_elements, validate_document
+from rhapsody_cli.exchange.schema import CHILDREN_KEY, DESCRIPTION_KEY, GEOMETRY_KEY, GRAPHICS_KEY, NAME_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, TYPE_KEY, ExchangeSchema
+from rhapsody_cli.exchange.validation import ExchangeDocumentValidator
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
@@ -95,7 +95,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
             CliExecutionError: If the schema version does not match SCHEMA_VERSION
                 or an element document is malformed.
         """
-        validate_document(data)
+        ExchangeDocumentValidator.validate_document(data)
         project_name = data.get(PROJECT_KEY)
         self._document_project_name = str(project_name) if isinstance(project_name, str) else ""
         self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
@@ -261,7 +261,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Phase 1: create non-diagram elements; queue diagrams for the last pass."""
         if diagrams is None:
             diagrams = []
-        if is_diagram_type(cast(str, spec.get(TYPE_KEY, ""))):
+        if ExchangeSchema.is_diagram_type(cast(str, spec.get(TYPE_KEY, ""))):
             diagrams.append((parent, spec))
             return
         try:
@@ -304,7 +304,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
     def _skip(self, parent: IRPModelElement, spec: Dict[str, object], error: Exception) -> None:
         """Record an element that was not created, together with its nested specs."""
-        stats_dropped = count_elements(spec)
+        stats_dropped = ExchangeDocumentValidator.count_elements(spec)
         try:
             parent_name = parent.name
         except AttributeError:
@@ -346,7 +346,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Phase 1: dispatch a single spec to its curated creator or the generic one (no wiring)."""
         element_type = cast(str, spec[TYPE_KEY])
         name = cast(str, spec[NAME_KEY])
-        exchange_type = normalize_exchange_type(element_type)
+        exchange_type = ExchangeSchema.normalize_type(element_type)
 
         if exchange_type == "Package":
             return self.find_or_create_package(parent, name)
@@ -392,7 +392,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Phase 2: apply common properties and type-specific reference wiring."""
         if element is None:
             return
-        element_type = normalize_exchange_type(cast(str, spec[TYPE_KEY]))
+        element_type = ExchangeSchema.normalize_type(cast(str, spec[TYPE_KEY]))
 
         # Common properties
         self.apply_stereotypes(element, cast(List[str], spec.get("stereotypes", [])))
@@ -436,7 +436,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
             self._apply_hyperlink_extras(cast(IRPHyperLink, element), spec)
         elif element_type == "TableView":
             self._apply_table_view_extras(cast(IRPTableView, element), spec)
-        elif is_diagram_type(element_type):
+        elif ExchangeSchema.is_diagram_type(element_type):
             self._apply_diagram_extras(element, spec)
 
     def _process_element(self, parent: IRPModelElement, spec: Dict[str, object]) -> Optional[IRPModelElement]:

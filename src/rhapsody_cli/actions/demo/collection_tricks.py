@@ -8,7 +8,7 @@ import argparse
 from typing import cast
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
@@ -63,7 +63,7 @@ class CollectionTricksDemo:
         """Run the PDF CollectionHandler example and return the summary."""
         runner = self._runner
         runner.expect_steps(11)
-        project = open_demo_project(self._app, runner, "collection-tricks")
+        project = runner.open_project(self._app, "collection-tricks")
         try:
             vehicles = cast(IRPPackage, runner.step("Add package Vehicles", lambda: project.add_package("Vehicles")))
 
@@ -95,7 +95,7 @@ class CollectionTricksDemo:
             runner.record("diagram_elements", diagram.get_elements_in_diagram().count)
             return runner.summary()
         finally:
-            cleanup_demo_project(self._app, project, runner, self._keep)
+            runner.cleanup(self._app, project, self._keep)
 
 
 class CollectionTricksDemoAction(SessionAwareAction):
@@ -114,4 +114,4 @@ class CollectionTricksDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(CollectionTricksDemo(app, keep=args.keep).run(), self.output_format)
+        DemoSummaryPrinter(CollectionTricksDemo(app, keep=args.keep).run(), self.output_format).print()

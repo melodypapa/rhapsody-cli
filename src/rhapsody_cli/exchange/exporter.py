@@ -9,7 +9,7 @@ import logging
 from typing import Callable, Dict, List, Optional, Protocol, TypedDict, TypeVar, cast
 
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
-from rhapsody_cli.exchange.schema import DESCRIPTION_KEY, GEOMETRY_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, TYPE_KEY, VERSION_KEY, normalize_exchange_type
+from rhapsody_cli.exchange.schema import DESCRIPTION_KEY, GEOMETRY_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, TYPE_KEY, VERSION_KEY, ExchangeSchema
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
@@ -112,7 +112,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         meta_class: Optional[str] = None
         try:
             meta_class = wrapped.meta_class
-            exporter = _EXPORTERS.get(normalize_exchange_type(meta_class))
+            exporter = _EXPORTERS.get(ExchangeSchema.normalize_type(meta_class))
             spec = self._export_container(wrapped, meta_class) if exporter is None else exporter(self, wrapped)
             # The document ``type`` is always the element's real metaclass — the
             # string ``addNewAggr`` takes — even when a curated exporter spells

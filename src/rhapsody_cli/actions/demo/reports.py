@@ -9,7 +9,7 @@ import argparse
 from typing import cast
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, find_reporterplus_template, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DemoEnvironment, DemoRunner, DemoSummary, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
@@ -45,7 +45,7 @@ class ReportsDemo:
         app = self._app
         runner = self._runner
         runner.expect_steps(8)
-        project = open_demo_project(app, runner, "reports")
+        project = runner.open_project(app, "reports")
         try:
             vehicles = cast(IRPPackage, runner.step("Add package Vehicles", lambda: project.add_package("Vehicles")))
 
@@ -71,7 +71,7 @@ class ReportsDemo:
             runner.step("getPictureAs JPG (PDF: vehicleOmd.getPictureAs)", lambda: omd.get_picture_as(str(jpg_path), "JPG", 0, empty_map))
             runner.record("jpg_written", jpg_path.exists())
 
-            template = find_reporterplus_template()
+            template = DemoEnvironment.find_reporterplus_template()
             if template is None:
                 runner.skip("ReporterPLUS generateReport", "no ReporterPLUS templates found (set RHAPSODY_REPORTERPLUS_TEMPLATES)")
             else:
@@ -80,7 +80,7 @@ class ReportsDemo:
                 runner.record("reporterplus_used", template)
             return runner.summary()
         finally:
-            cleanup_demo_project(app, project, runner, self._keep)
+            runner.cleanup(app, project, self._keep)
 
 
 class ReportsDemoAction(SessionAwareAction):
@@ -99,4 +99,4 @@ class ReportsDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(ReportsDemo(app, keep=args.keep).run(), self.output_format)
+        DemoSummaryPrinter(ReportsDemo(app, keep=args.keep).run(), self.output_format).print()

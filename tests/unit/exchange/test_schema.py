@@ -15,21 +15,20 @@ from rhapsody_cli.exchange.schema import (
     RHAPSODY_MODEL_KEY,
     SCHEMA_VERSION,
     VERSION_KEY,
-    is_diagram_type,
-    normalize_exchange_type,
+    ExchangeSchema,
 )
 
 
 @pytest.mark.parametrize("element_type", ["ObjectModelDiagram", "SequenceDiagram", "ActivityDiagram", "StatechartDiagram"])
 def test_is_diagram_type_accepts_diagram_metaclasses(element_type: str) -> None:
     """SWR_XCH_015: curated and generic diagram types are detected."""
-    assert is_diagram_type(element_type) is True
+    assert ExchangeSchema.is_diagram_type(element_type) is True
 
 
 @pytest.mark.parametrize("element_type", ["Class", "Package", "Diagram", "DiagramView", "DiagramElement"])
 def test_is_diagram_type_rejects_non_diagrams(element_type: str) -> None:
     """SWR_XCH_015: plain elements and diagram helper classes are not diagrams."""
-    assert is_diagram_type(element_type) is False
+    assert ExchangeSchema.is_diagram_type(element_type) is False
 
 
 def test_schema_version_is_three() -> None:
@@ -75,7 +74,7 @@ def test_project_key_constant() -> None:
 )
 def test_normalize_exchange_type(element_type: str, expected: str) -> None:
     """UTS_XCH_00092: a live metaclass and the legacy name reach the same handler."""
-    assert normalize_exchange_type(element_type) == expected
+    assert ExchangeSchema.normalize_type(element_type) == expected
 
 
 def test_every_alias_target_is_curated() -> None:

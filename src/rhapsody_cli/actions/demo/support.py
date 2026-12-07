@@ -96,119 +96,129 @@ class DemoRunner:
         """Return the accumulated summary."""
         return {"name": self._name, "steps": list(self._steps), "results": dict(self._results), "skipped": list(self._skipped)}
 
+    @staticmethod
+    def _set_application_language(app: RhapsodyApplication, language: str) -> None:
+        """Set the application language through the IRPApplication.language setter."""
+        app.language = language
 
-def _set_application_language(app: RhapsodyApplication, language: str) -> None:
-    """Set the application language through the IRPApplication.language setter."""
-    app.language = language
+    def open_project(self, app: RhapsodyApplication, example_name: str, language: Optional[str] = None) -> IRPProject:
+        """Create and open an isolated throwaway project for this demo run.
 
-
-def open_demo_project(app: RhapsodyApplication, runner: DemoRunner, example_name: str, language: Optional[str] = None) -> IRPProject:
-    """Create and open an isolated throwaway project for one demo.
-
-    ``save_all()`` runs before switching projects to avoid Rhapsody's modal
-    save prompt. If requested, set the application language after saving the
-    current project and immediately before creating the new project. The unique
-    run directory prevents collisions between concurrent invocations and
-    ensures cleanup can remove only this run's data.
-    """
-    app.save_all()
-    if language is not None:
-        runner.step(f"Set application language to {language}", lambda: _set_application_language(app, language))
-    example_root = DEMO_ROOT / example_name
-    example_root.mkdir(parents=True, exist_ok=True)
-    work_dir = example_root / uuid4().hex
-    work_dir.mkdir(exist_ok=False)
-    runner.set_project_directory(work_dir)
-
-    project_name = "Demo_" + "".join(part.capitalize() for part in example_name.split("-"))
-    project = app.create_new_project(str(work_dir), project_name)
-    project_file = next((path for path in (work_dir / f"{project_name}.rpyx", work_dir / f"{project_name}.rpy") if path.is_file()), None)
-    if project is None:
-        project_file = project_file or work_dir / f"{project_name}.rpy"
-        project = app.open_project(str(project_file))
-    project.allow_auto_save(1)
-    runner.record("project_file", project_file or work_dir / f"{project_name}.rpyx")
-    runner.step(f"Create and open throwaway project {project_name}", lambda: project)
-    return project
-
-
-def cleanup_demo_project(app: RhapsodyApplication, project: IRPProject, runner: DemoRunner, keep: bool) -> None:
-    """Close and (unless kept) delete only this run's throwaway project.
-
-    The run directory is preserved if save or close fails. Cleanup never
-    suppresses COM errors and never removes a shared example directory.
-    """
-    if not runner.project_closed:
+        ``save_all()`` runs before switching projects to avoid Rhapsody's modal
+        save prompt. If requested, set the application language after saving the
+        current project and immediately before creating the new project. The unique
+        run directory prevents collisions between concurrent invocations and
+        ensures cleanup can remove only this run's data.
+        """
         app.save_all()
-        project.close()
-        runner.mark_project_closed()
+        if language is not None:
+            self.step(f"Set application language to {language}", lambda: self._set_application_language(app, language))
+        example_root = DEMO_ROOT / example_name
+        example_root.mkdir(parents=True, exist_ok=True)
+        work_dir = example_root / uuid4().hex
+        work_dir.mkdir(exist_ok=False)
+        self.set_project_directory(work_dir)
 
-    run_directory = runner.project_directory
-    if keep or run_directory is None:
-        return
+        project_name = "Demo_" + "".join(part.capitalize() for part in example_name.split("-"))
+        project = app.create_new_project(str(work_dir), project_name)
+        project_file = next((path for path in (work_dir / f"{project_name}.rpyx", work_dir / f"{project_name}.rpy") if path.is_file()), None)
+        if project is None:
+            project_file = project_file or work_dir / f"{project_name}.rpy"
+            project = app.open_project(str(project_file))
+        project.allow_auto_save(1)
+        self.record("project_file", project_file or work_dir / f"{project_name}.rpyx")
+        self.step(f"Create and open throwaway project {project_name}", lambda: project)
+        return project
 
-    expected_parent = (DEMO_ROOT / runner.name).resolve()
-    resolved_directory = run_directory.resolve()
-    if resolved_directory.parent != expected_parent:
-        raise RuntimeError(f"refusing to remove demo directory outside {expected_parent}")
-    try:
-        shutil.rmtree(resolved_directory)
-    except OSError as exc:
-        raise RuntimeError(f"failed to remove demo run directory {resolved_directory}") from exc
+    def cleanup(self, app: RhapsodyApplication, project: IRPProject, keep: bool) -> None:
+        """Close and (unless kept) delete only this run's throwaway project.
+
+        The run directory is preserved if save or close fails. Cleanup never
+        suppresses COM errors and never removes a shared example directory.
+        """
+        if not self.project_closed:
+            app.save_all()
+            project.close()
+            self.mark_project_closed()
+
+        run_directory = self.project_directory
+        if keep or run_directory is None:
+            return
+
+        expected_parent = (DEMO_ROOT / self.name).resolve()
+        resolved_directory = run_directory.resolve()
+        if resolved_directory.parent != expected_parent:
+            raise RuntimeError(f"refusing to remove demo directory outside {expected_parent}")
+        try:
+            shutil.rmtree(resolved_directory)
+        except OSError as exc:
+            raise RuntimeError(f"failed to remove demo run directory {resolved_directory}") from exc
 
 
-def find_reporterplus_template(template_name: str = "Rhapsody HTML Exporter.tpl") -> Optional[Path]:
-    """Locate a ReporterPLUS template, or ``None`` when ReporterPLUS is absent.
+class DemoSummaryPrinter:
+    """Prints a demo's steps, skips and results in the requested format."""
 
-    Honors ``RHAPSODY_REPORTERPLUS_TEMPLATES`` as the templates directory.
-    """
-    override = os.environ.get("RHAPSODY_REPORTERPLUS_TEMPLATES")
-    if override:
-        candidate = Path(override) / template_name
-        return candidate if candidate.exists() else None
-    patterns = [
-        r"C:\Program Files\IBM\Rational\Rhapsody*\ReporterPLUS\Templates",
-        r"C:\Program Files (x86)\IBM\Rational\Rhapsody*\ReporterPLUS\Templates",
-        r"C:\LegacyApp\Rhapsody*\ReporterPLUS\Templates",
-    ]
-    for pattern in patterns:
-        for directory in sorted(glob.glob(pattern)):
-            candidate = Path(directory) / template_name
-            if candidate.exists():
+    def __init__(self, summary: DemoSummary, output_format: str = "table") -> None:
+        """Store the summary and the output format to render."""
+        self._summary = summary
+        self._output_format = output_format
+
+    def print(self) -> None:
+        """Render the summary on stdout."""
+        if self._output_format != "table":
+            data: Dict[str, object] = dict(self._summary)
+            if self._output_format == "json":
+                print(OutputFormatter.json_format(data))
+            else:
+                print(OutputFormatter.csv_format(["Field", "Value"], [[key, str(value)] for key, value in data.items()]))
+            return
+        for line in self._summary["steps"]:
+            print(line)
+        for line in self._summary["skipped"]:
+            print(line)
+        for key, value in self._summary["results"].items():
+            print(f"{key}: {value}")
+
+
+class DemoEnvironment:
+    """Locates optional external tooling used by the demo actions."""
+
+    @staticmethod
+    def find_reporterplus_template(template_name: str = "Rhapsody HTML Exporter.tpl") -> Optional[Path]:
+        """Locate a ReporterPLUS template, or ``None`` when ReporterPLUS is absent.
+
+        Honors ``RHAPSODY_REPORTERPLUS_TEMPLATES`` as the templates directory.
+        """
+        override = os.environ.get("RHAPSODY_REPORTERPLUS_TEMPLATES")
+        if override:
+            candidate = Path(override) / template_name
+            return candidate if candidate.exists() else None
+        patterns = [
+            r"C:\Program Files\IBM\Rational\Rhapsody*\ReporterPLUS\Templates",
+            r"C:\Program Files (x86)\IBM\Rational\Rhapsody*\ReporterPLUS\Templates",
+            r"C:\LegacyApp\Rhapsody*\ReporterPLUS\Templates",
+        ]
+        for pattern in patterns:
+            for directory in sorted(glob.glob(pattern)):
+                candidate = Path(directory) / template_name
+                if candidate.exists():
+                    return candidate
+        return None
+
+    @staticmethod
+    def find_java_toolchain() -> Optional[Path]:
+        """Locate a JDK for the build/run demo, or ``None`` when no JDK is found.
+
+        Honors ``RHAPSODY_DEMO_JDK`` as the JDK home directory.
+        """
+        override = os.environ.get("RHAPSODY_DEMO_JDK")
+        patterns = (
+            r"C:\LegacyApp\Rhapsody*\jdk",
+            r"C:\Program Files\IBM\Rational\Rhapsody*\jdk",
+            r"C:\Program Files (x86)\IBM\Rational\Rhapsody*\jdk",
+        )
+        candidates = [Path(override)] if override else [Path(found) for pattern in patterns for found in sorted(glob.glob(pattern))]
+        for candidate in candidates:
+            if (candidate / "bin" / "java.exe").exists():
                 return candidate
-    return None
-
-
-def find_java_toolchain() -> Optional[Path]:
-    """Locate a JDK for the build/run demo, or ``None`` when no JDK is found.
-
-    Honors ``RHAPSODY_DEMO_JDK`` as the JDK home directory.
-    """
-    override = os.environ.get("RHAPSODY_DEMO_JDK")
-    patterns = (
-        r"C:\LegacyApp\Rhapsody*\jdk",
-        r"C:\Program Files\IBM\Rational\Rhapsody*\jdk",
-        r"C:\Program Files (x86)\IBM\Rational\Rhapsody*\jdk",
-    )
-    candidates = [Path(override)] if override else [Path(found) for pattern in patterns for found in sorted(glob.glob(pattern))]
-    for candidate in candidates:
-        if (candidate / "bin" / "java.exe").exists():
-            return candidate
-    return None
-
-
-def print_summary(summary: DemoSummary, output_format: str = "table") -> None:
-    """Print the demo's steps, skips, and results in the requested format."""
-    if output_format != "table":
-        data: Dict[str, object] = dict(summary)
-        if output_format == "json":
-            print(OutputFormatter.json_format(data))
-        else:
-            print(OutputFormatter.csv_format(["Field", "Value"], [[key, str(value)] for key, value in data.items()]))
-        return
-    for line in summary["steps"]:
-        print(line)
-    for line in summary["skipped"]:
-        print(line)
-    for key, value in summary["results"].items():
-        print(f"{key}: {value}")
+        return None

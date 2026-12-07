@@ -9,7 +9,7 @@ import argparse
 from typing import List, Optional, cast
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
@@ -42,7 +42,7 @@ class PropertiesDemo:
         """Run the PDF section 9 example and return the summary."""
         runner = self._runner
         runner.expect_steps(5)
-        project = open_demo_project(self._app, runner, "properties")
+        project = runner.open_project(self._app, "properties")
         try:
             greeter = cast(IRPPackage, runner.step("Add package GreeterPackage (PDF: prj.addPackage)", lambda: project.add_package("GreeterPackage")))
             writer = cast(IRPClass, runner.step("Add class TextWriter (PDF: packageToUse.addClass)", lambda: greeter.add_class("TextWriter")))
@@ -60,7 +60,7 @@ class PropertiesDemo:
             runner.record("explicit_after_override", writer.get_property_value_explicit(key))
             return runner.summary()
         finally:
-            cleanup_demo_project(self._app, project, runner, self._keep)
+            runner.cleanup(self._app, project, self._keep)
 
 
 class PropertiesDemoAction(SessionAwareAction):
@@ -79,4 +79,4 @@ class PropertiesDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(PropertiesDemo(app, keep=args.keep).run(), self.output_format)
+        DemoSummaryPrinter(PropertiesDemo(app, keep=args.keep).run(), self.output_format).print()
