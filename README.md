@@ -1,6 +1,6 @@
 # rhapsody-cli
 
-[![Version](https://img.shields.io/badge/version-0.2.1-blue.svg)](https://github.com/user/rhapsody-cli)
+[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](https://github.com/user/rhapsody-cli)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://www.microsoft.com/windows)
@@ -502,7 +502,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 ## Changelog
 
-### Unreleased
+### v0.3.0 (2026-12-07)
 
 - **Breaking**: Removed the `project export` and `project import` subcommands; the root `export` / `import` commands cover the same scope (`--path` omitted targets the project root)
 - **Added**: `export` / `import` exchange every metaclass (schema version 3); 19 curated element types keep their type-specific fields and every other element round-trips as `name`, `type` and nested `children`
