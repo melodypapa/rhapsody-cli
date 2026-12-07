@@ -93,7 +93,7 @@ See [docs/CODE_GUIDELINES.md](docs/CODE_GUIDELINES.md) for detailed coding stand
 - Function definition style (arguments on one line)
 - Type annotations (**no `Any` type** — use accurate concrete types)
 - TDD methodology and coverage targets
-- Class-based architecture patterns
+- **Class-based architecture patterns — new behavior is a method on the owning class, never a loose module-level function** (see Forbidden)
 - CLI command patterns
 
 ## Forbidden
@@ -103,6 +103,7 @@ See [docs/CODE_GUIDELINES.md](docs/CODE_GUIDELINES.md) for detailed coding stand
 - `element._com.delete()` (use `element.delete_from_project()` instead)
 - `Co-authored-by: Copilot` or any AI attribution
 - Direct commits to `main` — always use `feature/`, `fix/`, `refactor/`, `docs/` branches
+- **Module-level helper functions for domain behavior in `src/**` — put the behavior on the owning class as a method (`@staticmethod` / `classmethod` when it needs no instance state).** Module scope is for constants, type aliases, dispatch tables, and registration/factory entry points only. Example: document-format validation lives on `RhapsodyYaml` (`RhapsodyYaml.normalize_format(...)`), not a loose `normalize_format()` beside the class. Grandfathered pure-helper modules (`actions/support.py`) exist for cross-class sharing — do not add new ones.
 
 ## Element Wrappers
 
