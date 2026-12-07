@@ -237,7 +237,7 @@ class RootCommandAction(AbstractAction):
         Args:
             namespace: The argparse namespace parsed by the root parser.
         """
-        self.output_format = getattr(namespace, "format", "table")
+        self.output_format = namespace.format
         self.execute(namespace)
 
 

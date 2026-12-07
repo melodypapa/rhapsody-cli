@@ -24,7 +24,7 @@ class DisconnectAction(RootCommandAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Disconnect from Rhapsody and clear session."""
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         session_manager = SessionManager()
         session = session_manager.load()
         instance_type: Optional[str] = session.get("instance_type") if session else None

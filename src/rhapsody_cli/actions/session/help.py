@@ -24,7 +24,7 @@ class HelpAction(RootCommandAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Print the command catalog from the real root parser."""
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
 
         from rhapsody_cli.cli.cli import build_registry
 
@@ -45,7 +45,7 @@ class SchemaAction(RootCommandAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Look up the requested member and print the result."""
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         parts = str(args.target).split(".")
         if len(parts) != 2 or not parts[0] or not parts[1]:
             raise CliExecutionError(

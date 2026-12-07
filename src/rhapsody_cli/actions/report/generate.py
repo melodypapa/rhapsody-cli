@@ -27,7 +27,7 @@ class ReportGenerateAction(SessionAwareAction):
     def execute(self, args: argparse.Namespace) -> None:
         """Generate the report, or print the plan under --dry-run."""
         super().execute(args)  # session gate
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         planned: Dict[str, object] = {
             "planned": "generate_report",
             "scope": args.scope or "<active project>",
@@ -36,7 +36,7 @@ class ReportGenerateAction(SessionAwareAction):
             "file": args.file,
             "show": bool(args.show),
         }
-        if getattr(args, "dry_run", False):
+        if args.dry_run:
             self._report(planned)
             return
         confirm_or_dry_run(args, f"generate report {args.file}")

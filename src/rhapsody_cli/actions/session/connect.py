@@ -46,7 +46,7 @@ class ConnectAction(RootCommandAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Connect to Rhapsody and create session."""
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         session_manager = SessionManager()
 
         # Check if already connected
@@ -71,7 +71,7 @@ class ConnectAction(RootCommandAction):
         # corresponding CLI flag is unset; flags win.
         connect_config = load_config(SessionManager.SESSION_DIR)
         effective_attach_only = bool(args.attach_only or connect_config.get("attach_only", False))
-        connect_as = getattr(args, "connect_as", None)
+        connect_as = args.connect_as
         if connect_as == "attach":
             effective_attach_only = True
         launch_only = connect_as == "launch"

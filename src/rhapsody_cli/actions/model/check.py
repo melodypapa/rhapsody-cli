@@ -29,7 +29,7 @@ class ModelCheckAction(SessionAwareAction):
     def execute(self, args: argparse.Namespace) -> None:
         """Clear the output window, run checkModel, parse and report."""
         super().execute(args)  # session gate
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         app = self._connect_app()
         # Snapshot semantics: clear first so the text we read belongs to this run.
         app.clear_output_window(_WINDOW_TITLE)
@@ -51,7 +51,7 @@ class ModelCheckAction(SessionAwareAction):
                 raw.append(stripped)
 
         payload: Dict[str, Any] = {"errors": errors, "warnings": warnings, "raw": "\n".join(raw)}
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         self._print_formatted_output(payload, ["Severity", "Message"], [["Error", e] for e in errors] + [["Warning", w] for w in warnings])
 
         if errors:
