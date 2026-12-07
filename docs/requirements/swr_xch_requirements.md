@@ -81,15 +81,15 @@ Withdrawn 2026-11-28: the `package import` subcommand was promoted to the root `
 **Priority:** High
 **Description:**
 The exchange module
-- SHALL define `SCHEMA_VERSION = 3` as an integer constant in `exchange/schema.py`.
+- SHALL define `ExchangeSchema.SCHEMA_VERSION = 3` as an integer constant in `exchange/schema.py`.
 - SHALL define `MIN_SCHEMA_VERSION = 1` as the oldest importable format version.
-- SHALL define key constants `VERSION_KEY = "version"`, `PROJECT_KEY = "project"`, `RHAPSODY_MODEL_KEY = "rhapsody-model"` and the element-document keys `NAME_KEY`, `TYPE_KEY`, `CHILDREN_KEY`, `STEREOTYPES_KEY`, `TAGS_KEY`, `DESCRIPTION_KEY`.
+- SHALL define key constants `ExchangeSchema.VERSION_KEY = "version"`, `ExchangeSchema.PROJECT_KEY = "project"`, `ExchangeSchema.RHAPSODY_MODEL_KEY = "rhapsody-model"` and the element-document keys `ExchangeSchema.NAME_KEY`, `ExchangeSchema.TYPE_KEY`, `ExchangeSchema.CHILDREN_KEY`, `ExchangeSchema.STEREOTYPES_KEY`, `ExchangeSchema.TAGS_KEY`, `ExchangeSchema.DESCRIPTION_KEY`.
 - SHALL produce documents whose top-level mapping contains `version`, `project`, and `rhapsody-model` keys, and set `version: 3` in every exported file.
 - SHALL set `project` to the project name obtained by walking the owner chain from the export container.
 - SHALL set `rhapsody-model` to a list of element documents, one per top-level child.
 - SHALL use the element's real `getMetaClass()` string as the `type` discriminator of every element document.
-- SHALL accept any integer `version` in `[MIN_SCHEMA_VERSION, SCHEMA_VERSION]` on import and raise `CliExecutionError` on mismatch (message reports the accepted range).
-- SHALL define `CURATED_TYPES` (the 19 element types with a curated exporter and importer), `EXCHANGE_TYPE_ALIASES` (live metaclasses a curated handler also covers: `Association`, `AssociationEnd`, `AssociationRole` → `Relation`; `Instance` → `Object`) and `CREATION_META_CLASS` (`Relation` → `Association`), and expose `ExchangeSchema.normalize_type()` used by both directions.
+- SHALL accept any integer `version` in `[ExchangeSchema.MIN_SCHEMA_VERSION, ExchangeSchema.SCHEMA_VERSION]` on import and raise `CliExecutionError` on mismatch (message reports the accepted range).
+- SHALL define `ExchangeSchema.CURATED_TYPES` (the 19 element types with a curated exporter and importer), `ExchangeSchema.EXCHANGE_TYPE_ALIASES` (live metaclasses a curated handler also covers: `Association`, `AssociationEnd`, `AssociationRole` → `Relation`; `Instance` → `Object`) and `ExchangeSchema.CREATION_META_CLASS` (`Relation` → `Association`), and expose `ExchangeSchema.normalize_type()` used by both directions.
 - Version 1 covered 14 metaclasses; version 2 adds `Actor`, `UseCase`, `Statechart`, `Requirement` and `Constraint`; version 3 exchanges every metaclass (SWR_XCH_014).
 **Implementation:** src/rhapsody_cli/exchange/schema.py
 **Last Changed:** 2026-12-06
@@ -109,7 +109,7 @@ The `RhapsodyModelHelper` base class in `exchange/core.py`
 - SHALL create the element through `_create_child(parent, meta_class, name)` — `add_new_aggr(meta_class, name)` — for most types, `add_global_function(name)` for operations on packages and `add_argument(name)` for arguments, and count it as `created` only after Rhapsody returns the element.
 - SHALL raise `RhapsodyRuntimeException` when `addNewAggr` returns no element.
 - SHALL sanitize package names by replacing spaces with underscores.
-- SHALL create a Relation under the metaclass `Association` (`CREATION_META_CLASS`) and an Object under the metaclass named by the document (`Object` or `Instance`).
+- SHALL create a Relation under the metaclass `Association` (`ExchangeSchema.CREATION_META_CLASS`) and an Object under the metaclass named by the document (`Object` or `Instance`).
 - SHALL expose public `find_child_by_name` and `_set_type_kind` helpers (other internals are private).
 **Implementation:** src/rhapsody_cli/exchange/core.py:RhapsodyModelHelper
 **Last Changed:** 2026-12-06
@@ -265,13 +265,13 @@ The exporter SHALL serialize these fields via the corresponding getters (None-sa
 **Priority:** High
 **Description:**
 The exchange module
-- SHALL dispatch both directions on the element's exchange type: `ExchangeSchema.normalize_type(type)` in `CURATED_TYPES` selects the curated handler, anything else the generic path.
+- SHALL dispatch both directions on the element's exchange type: `ExchangeSchema.normalize_type(type)` in `ExchangeSchema.CURATED_TYPES` selects the curated handler, anything else the generic path.
 - SHALL export an element without a curated exporter as `name`, `type` and nested `children`, plus the common fields `stereotypes`, `tags` and `description`.
 - SHALL write `type` as the element's real metaclass for curated and generic elements alike.
 - SHALL import an element whose `type` has no curated creator by find-or-create: an existing child with the same metaclass and name is reused, otherwise `addNewAggr(type, name)` creates it under its parent in the document.
 - SHALL recurse into `children` under every element type, not only a fixed list of containers.
 - SHALL apply `stereotypes`, `tags` and `description` to every element, and run the type-specific wiring only for curated types.
-- SHALL keep the exporter dispatch table and the importer dispatch in step with `CURATED_TYPES`.
+- SHALL keep the exporter dispatch table and the importer dispatch in step with `ExchangeSchema.CURATED_TYPES`.
 **Implementation:** src/rhapsody_cli/exchange/exporter.py:RhapsodyExporter._export_element; src/rhapsody_cli/exchange/importer.py:RhapsodyImporter._create_element, _create_generic; src/rhapsody_cli/exchange/schema.py
 **Last Changed:** 2026-12-06
 
@@ -291,6 +291,6 @@ The exchange module
 - SHALL export `Position`, `Width` and `Height` as an optional `geometry` mapping with integer `x`, `y`, `width` and `height` on each `graphics` entry; unreadable values SHALL omit `geometry`.
 - SHALL import `geometry` into `addNewNodeForElement(element, x, y, width, height)`, falling back to `20, 20, 80, 50` when absent and warning once when malformed.
 - SHALL skip `populateDiagram` when a diagram has geometry entries, so automatic layout does not duplicate the restored nodes.
-- SHALL keep `SCHEMA_VERSION = 3`; `geometry` is additive and optional.
+- SHALL keep `ExchangeSchema.SCHEMA_VERSION = 3`; `geometry` is additive and optional.
 **Implementation:** src/rhapsody_cli/exchange/importer.py:RhapsodyImporter.import_template, _create_tree, _apply_diagram_extras; src/rhapsody_cli/exchange/exporter.py:RhapsodyExporter._export_graphics; src/rhapsody_cli/exchange/schema.py:ExchangeSchema.is_diagram_type
 **Last Changed:** 2026-12-07

@@ -14,7 +14,7 @@ from typing import Callable, Dict, List, Optional, Tuple, TypedDict, Union, cast
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
-from rhapsody_cli.exchange.schema import CHILDREN_KEY, DESCRIPTION_KEY, GEOMETRY_KEY, GRAPHICS_KEY, NAME_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, TYPE_KEY, ExchangeSchema
+from rhapsody_cli.exchange.schema import ExchangeSchema
 from rhapsody_cli.exchange.validation import ExchangeDocumentValidator
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
@@ -92,18 +92,18 @@ class RhapsodyImporter(RhapsodyModelHelper):
             the collected ``warnings`` list, and ``unresolved`` references.
 
         Raises:
-            CliExecutionError: If the schema version does not match SCHEMA_VERSION
+            CliExecutionError: If the schema version does not match ExchangeSchema.SCHEMA_VERSION
                 or an element document is malformed.
         """
         ExchangeDocumentValidator.validate_document(data)
-        project_name = data.get(PROJECT_KEY)
+        project_name = data.get(ExchangeSchema.PROJECT_KEY)
         self._document_project_name = str(project_name) if isinstance(project_name, str) else ""
         self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
         self._deferred_interfaces = []
         self.project = root_element  # type: ignore[assignment]
         triples: List[_Triple] = []
         diagrams: List[_DiagramTask] = []
-        for spec in cast(List[Dict[str, object]], data.get(RHAPSODY_MODEL_KEY, [])):
+        for spec in cast(List[Dict[str, object]], data.get(ExchangeSchema.RHAPSODY_MODEL_KEY, [])):
             self._create_tree(root_element, spec, triples, diagrams)
         for parent, spec, element in triples:
             self._wire_element(parent, spec, element)
@@ -261,7 +261,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Phase 1: create non-diagram elements; queue diagrams for the last pass."""
         if diagrams is None:
             diagrams = []
-        if ExchangeSchema.is_diagram_type(cast(str, spec.get(TYPE_KEY, ""))):
+        if ExchangeSchema.is_diagram_type(cast(str, spec.get(ExchangeSchema.TYPE_KEY, ""))):
             diagrams.append((parent, spec))
             return
         try:
@@ -273,15 +273,15 @@ class RhapsodyImporter(RhapsodyModelHelper):
             triples.append((parent, spec, None))
             return
         triples.append((parent, spec, element))
-        for child_spec in cast(List[Dict[str, object]], spec.get(CHILDREN_KEY, [])):
+        for child_spec in cast(List[Dict[str, object]], spec.get(ExchangeSchema.CHILDREN_KEY, [])):
             self._create_tree(element, child_spec, triples, diagrams)
 
     def _flush_diagrams(self, diagrams: List[_DiagramTask], triples: "List[_Triple]") -> None:
         """Last import pass: replace old diagrams, then create and wire new ones."""
         while diagrams:
             parent, spec = diagrams.pop(0)
-            element_type = cast(str, spec[TYPE_KEY])
-            name = cast(str, spec[NAME_KEY])
+            element_type = cast(str, spec[ExchangeSchema.TYPE_KEY])
+            name = cast(str, spec[ExchangeSchema.NAME_KEY])
             try:
                 existing = self.find_child_by_name(parent, element_type, name)
                 if existing is not None:
@@ -297,7 +297,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 continue
             start = len(triples)
             triples.append((parent, spec, element))
-            for child_spec in cast(List[Dict[str, object]], spec.get(CHILDREN_KEY, [])):
+            for child_spec in cast(List[Dict[str, object]], spec.get(ExchangeSchema.CHILDREN_KEY, [])):
                 self._create_tree(element, child_spec, triples, diagrams)
             for triple in triples[start:]:
                 self._wire_element(*triple)
@@ -311,8 +311,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
             parent_name = "?"  # container name unreadable (raw COM object)
         self._warn(
             "Cannot create %s '%s' under '%s' (%s); skipped with %d nested element(s)",
-            spec.get(TYPE_KEY),
-            spec.get(NAME_KEY),
+            spec.get(ExchangeSchema.TYPE_KEY),
+            spec.get(ExchangeSchema.NAME_KEY),
             parent_name,
             error,
             stats_dropped - 1,
@@ -344,8 +344,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
     def _create_element(self, parent: IRPModelElement, spec: Dict[str, object]) -> IRPModelElement:
         """Phase 1: dispatch a single spec to its curated creator or the generic one (no wiring)."""
-        element_type = cast(str, spec[TYPE_KEY])
-        name = cast(str, spec[NAME_KEY])
+        element_type = cast(str, spec[ExchangeSchema.TYPE_KEY])
+        name = cast(str, spec[ExchangeSchema.NAME_KEY])
         exchange_type = ExchangeSchema.normalize_type(element_type)
 
         if exchange_type == "Package":
@@ -392,14 +392,14 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Phase 2: apply common properties and type-specific reference wiring."""
         if element is None:
             return
-        element_type = ExchangeSchema.normalize_type(cast(str, spec[TYPE_KEY]))
+        element_type = ExchangeSchema.normalize_type(cast(str, spec[ExchangeSchema.TYPE_KEY]))
 
         # Common properties
         self.apply_stereotypes(element, cast(List[str], spec.get("stereotypes", [])))
         self.apply_tags(element, cast(Dict[str, str], spec.get("tags", {})))
-        if DESCRIPTION_KEY in spec:
+        if ExchangeSchema.DESCRIPTION_KEY in spec:
             try:
-                element.description = cast(str, spec[DESCRIPTION_KEY])
+                element.description = cast(str, spec[ExchangeSchema.DESCRIPTION_KEY])
             except (AttributeError, RhapsodyRuntimeException) as exc:
                 self._warn("Cannot set description on '%s' (%s); skipped", element.name, exc)
 
@@ -835,7 +835,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _geometry_tuple(self, graphic: Dict[str, object], name: str, diagram_name: str) -> Tuple[int, int, int, int]:
         """Read optional graphic geometry, using defaults when absent/invalid."""
         defaults = (20, 20, 80, 50)
-        geometry = graphic.get(GEOMETRY_KEY)
+        geometry = graphic.get(ExchangeSchema.GEOMETRY_KEY)
         if geometry is None:
             return defaults
         try:
@@ -857,8 +857,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 self._warn("Cannot resolve diagram element '%s' for diagram '%s'; skipped", name, typed_diagram.name)
                 continue
             resolved.append(resolved_element)
-        graphics = cast(List[Dict[str, object]], spec.get(GRAPHICS_KEY, []))
-        has_geometry = any(isinstance(g, dict) and g.get(GEOMETRY_KEY) is not None for g in graphics)
+        graphics = cast(List[Dict[str, object]], spec.get(ExchangeSchema.GRAPHICS_KEY, []))
+        has_geometry = any(isinstance(g, dict) and g.get(ExchangeSchema.GEOMETRY_KEY) is not None for g in graphics)
         if resolved and not has_geometry:
             try:
                 elements = self.app.create_new_collection()
