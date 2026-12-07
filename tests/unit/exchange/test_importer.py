@@ -63,6 +63,8 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRela
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_view import IRPTableView
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 
@@ -126,6 +128,75 @@ class TestGuardedOperationExtras:
         stats = importer.exchange_stats
         assert stats is not None
         assert any("is_static" in warning for warning in stats["warnings"])
+
+
+class TestApplyStatechartExtras:
+    """is_main_behavior=true promotes the statechart via setAsMainBehavior."""
+
+    def test_main_behavior_calls_set_as_main_behavior(self) -> None:
+        importer = _make_importer()
+        chart = MagicMock()
+        chart.name = "SwPV03"
+
+        importer._apply_statechart_extras(cast("IRPStatechart", chart), {"is_main_behavior": True})
+
+        chart.set_as_main_behavior.assert_called_once_with()
+
+    def test_non_main_chart_does_nothing(self) -> None:
+        importer = _make_importer()
+        chart = MagicMock()
+        chart.name = "other"
+
+        importer._apply_statechart_extras(cast("IRPStatechart", chart), {"is_main_behavior": False})
+
+        assert not chart.set_as_main_behavior.called
+
+
+class TestApplyRequirementExtrasGuarded:
+    """body warns (pywin32 has no IRPRequirement.body); requirement_id is guarded."""
+
+    def test_body_warns_without_crashing(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        requirement = MagicMock()
+        requirement.name = "swconfigreq_0"
+
+        importer._apply_requirement_extras(cast("IRPRequirement", requirement), {"requirement_id": "REQ-1", "body": "text"})
+
+        assert requirement.requirement_id == "REQ-1"
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("body" in warning for warning in stats["warnings"])
+
+
+class TestApplyTableViewUseOwnerScope:
+    """use_owner_scope goes through the real set_use_owner_scope method."""
+
+    def test_use_owner_scope_is_applied_via_method(self) -> None:
+        importer = _make_importer()
+        view = MagicMock()
+        view.name = "SwPV09"
+
+        importer._apply_table_view_extras(cast("IRPTableView", view), {"include_descendants": 1, "use_owner_scope": 1})
+
+        view.set_use_owner_scope.assert_called_once_with(1)
+
+
+class TestApplyTagReadOnlyMembers:
+    """base/from_profile are read-only in pywin32 — import warns instead of assigning."""
+
+    def test_base_and_from_profile_warn(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        tag = MagicMock()
+        tag.name = "InputPackage"
+
+        importer._apply_tag_extras(cast("IRPTag", tag), {"base": "InputPackage", "from_profile": "CSW_Workbench"})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("base" in warning for warning in stats["warnings"])
+        assert any("from_profile" in warning for warning in stats["warnings"])
 
 
 class TestImportTemplateVersionCheck:
@@ -895,14 +966,18 @@ class TestNewMetaclasses:
         root.add_new_aggr.assert_any_call("Constraint", "MaxLatency")
         assert stats["created"] == 5
 
-    def test_requirement_extras_set_id_and_body(self) -> None:
+    def test_requirement_extras_set_id_and_warn_on_body(self) -> None:
+        """requirement_id is written; body warns (pywin32 has no IRPRequirement.body)."""
         importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
         requirement = MagicMock()
 
-        importer._apply_requirement_extras(requirement, {"requirement_id": "REQ-7", "body": "text"})
+        importer._apply_requirement_extras(cast("IRPRequirement", requirement), {"requirement_id": "REQ-7", "body": "text"})
 
         assert requirement.requirement_id == "REQ-7"
-        assert requirement.body == "text"
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("body" in warning for warning in stats["warnings"])
 
 
 def test_specific_wrappers_cast_generic_com_dispatches() -> None:

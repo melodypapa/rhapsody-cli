@@ -19,13 +19,19 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAtt
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_hyperlink import IRPHyperLink
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_view import IRPTableView
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 logger = logging.getLogger(__name__)
@@ -106,9 +112,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _set_field(self, element: IRPModelElement, field: str, value: Union[str, bool, int, IRPModelElement], description: str) -> None:
         """Assign an optional COM field with explicit named access; skip rejections.
 
-        The dispatch names each wrapper property directly instead of building a
-        dynamic attribute name, so the touched COM member stays visible and
-        verifiable. No module-level helper functions or lookup tables.
+        Legacy helper for the handlers outside the typed restructure scope
+        (Generalization, Argument). In-scope handlers assign wrapper properties
+        directly under their own guarded try/except blocks.
         """
         try:
             if field == "description":
@@ -116,49 +122,13 @@ class RhapsodyImporter(RhapsodyModelHelper):
             elif field == "type":
                 element.type = value  # type: ignore[attr-defined]
             elif field == "visibility":
-                element.visibility = cast(str, value)  # type: ignore[attr-defined]
-            elif field == "multiplicity":
-                element.multiplicity = cast(str, value)  # type: ignore[attr-defined]
-            elif field == "is_static":
-                element.is_static = cast(bool, value)  # type: ignore[attr-defined]
-            elif field == "of_class":
-                element.of_class = cast(IRPModelElement, value)  # type: ignore[attr-defined]
-            elif field == "other_class":
-                element.other_class = cast(IRPModelElement, value)  # type: ignore[attr-defined]
+                element.visibility = value  # type: ignore[attr-defined]
+            elif field == "is_virtual":
+                element.is_virtual = cast(bool, value)  # type: ignore[attr-defined]
             elif field == "derived_class":
                 element.derived_class = cast(IRPModelElement, value)  # type: ignore[attr-defined]
             elif field == "base_class":
                 element.base_class = cast(IRPModelElement, value)  # type: ignore[attr-defined]
-            elif field == "is_virtual":
-                element.is_virtual = cast(bool, value)  # type: ignore[attr-defined]
-            elif field == "relation_type":
-                element.relation_type = cast(str, value)  # type: ignore[attr-defined]
-            elif field == "is_navigable":
-                element.is_navigable = cast(bool, value)  # type: ignore[attr-defined]
-            elif field == "relation_role_name":
-                element.relation_role_name = cast(str, value)  # type: ignore[attr-defined]
-            elif field == "is_behavioral":
-                element.is_behavioral = cast(bool, value)  # type: ignore[attr-defined]
-            elif field == "is_reversed":
-                element.is_reversed = cast(bool, value)  # type: ignore[attr-defined]
-            elif field == "port_contract":
-                element.port_contract = cast(IRPModelElement, value)  # type: ignore[attr-defined]
-            elif field == "value":
-                element.value = value  # type: ignore[attr-defined]
-            elif field == "tag_meta_class":
-                element.tag_meta_class = cast(str, value)  # type: ignore[attr-defined]
-            elif field == "base":
-                element.base = cast(IRPModelElement, value)  # type: ignore[attr-defined]
-            elif field == "from_profile":
-                element.from_profile = cast(IRPModelElement, value)  # type: ignore[attr-defined]
-            elif field == "url":
-                element.url = cast(str, value)  # type: ignore[attr-defined]
-            elif field == "target":
-                element.target = cast(IRPModelElement, value)  # type: ignore[attr-defined]
-            elif field == "include_descendants":
-                element.include_descendants = value  # type: ignore[attr-defined]
-            elif field == "use_owner_scope":
-                element.use_owner_scope = value  # type: ignore[attr-defined]
             else:
                 self._warn("Cannot set %s on '%s' (field '%s' has no named setter); skipped", description, element.name, field)
         except (AttributeError, RhapsodyRuntimeException) as exc:
@@ -330,14 +300,16 @@ class RhapsodyImporter(RhapsodyModelHelper):
             self._apply_event_extras(cast(IRPEvent, element), spec)
         elif element_type == "EventReception":
             self._apply_event_reception_extras(cast(IRPEventReception, element), spec)
+        elif element_type == "Statechart":
+            self._apply_statechart_extras(cast(IRPStatechart, element), spec)
         elif element_type == "Requirement":
-            self._apply_requirement_extras(element, spec)
+            self._apply_requirement_extras(cast(IRPRequirement, element), spec)
         elif element_type == "Tag":
-            self._apply_tag_extras(element, spec)
+            self._apply_tag_extras(cast(IRPTag, element), spec)
         elif element_type == "HyperLink":
-            self._apply_hyperlink_extras(element, spec)
+            self._apply_hyperlink_extras(cast(IRPHyperLink, element), spec)
         elif element_type == "TableView":
-            self._apply_table_view_extras(element, spec)
+            self._apply_table_view_extras(cast(IRPTableView, element), spec)
         elif element_type in ("ObjectModelDiagram", "SequenceDiagram"):
             self._apply_diagram_extras(element, spec)
 
@@ -648,53 +620,104 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     reception.name,
                 )
 
-    def _apply_tag_extras(self, tag: IRPModelElement, spec: Dict[str, object]) -> None:
-        for key in ("value", "multiplicity", "tag_meta_class"):
-            if key in spec:
-                self._set_field(tag, key, cast(Union[str, bool, int, IRPModelElement], spec[key]), key)
+    def _apply_tag_extras(self, tag: IRPTag, spec: Dict[str, object]) -> None:
+        """Apply Tag-specific fields.
+
+        ``value``/``multiplicity``/``tag_meta_class`` are writable. ``base`` and
+        ``from_profile`` are read-only in the pywin32 interface, so those keys
+        warn instead of assigning (the export side still reads them).
+        """
+        if "value" in spec:
+            try:
+                tag.value = cast(str, spec["value"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set value on '%s' (%s); skipped", tag.name, exc)
+        if "multiplicity" in spec:
+            try:
+                tag.multiplicity = cast(str, spec["multiplicity"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set multiplicity on '%s' (%s); skipped", tag.name, exc)
+        if "tag_meta_class" in spec:
+            try:
+                tag.tag_meta_class = cast(str, spec["tag_meta_class"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set tag_meta_class on '%s' (%s); skipped", tag.name, exc)
         for key in ("base", "from_profile"):
             if key in spec:
-                target = self.resolve_classifier(str(spec[key]))
-                if target is not None:
-                    self._set_field(tag, key, target, key)
+                self._warn("pywin32 exposes IRPTag.%s read-only; skipped %s for tag '%s'", key, key, tag.name)
 
-    def _apply_hyperlink_extras(self, link: IRPModelElement, spec: Dict[str, object]) -> None:
+    def _apply_hyperlink_extras(self, link: IRPHyperLink, spec: Dict[str, object]) -> None:
+        """Apply HyperLink-specific fields: url, target."""
         if "url" in spec:
-            self._set_field(link, "url", cast(str, spec["url"]), "url")
+            try:
+                link.url = cast(str, spec["url"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set url on '%s' (%s); skipped", link.name, exc)
         if "target" in spec:
-            target = self.resolve_classifier(str(spec["target"]))
-            if target is not None:
-                self._set_field(link, "target", target, "target")
+            target_name = cast(str, spec["target"])
+            target = self.resolve_classifier(target_name)
+            if target is None:
+                self._warn("Cannot resolve target '%s' for hyperlink '%s'", target_name, link.name)
+                return
+            try:
+                link.target = target
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set target on '%s' (%s); skipped", link.name, exc)
 
-    def _apply_table_view_extras(self, view: IRPModelElement, spec: Dict[str, object]) -> None:
-        for key in ("include_descendants", "use_owner_scope"):
-            if key in spec:
-                self._set_field(view, key, cast(Union[str, bool, int, IRPModelElement], spec[key]), key)
+    def _apply_table_view_extras(self, view: IRPTableView, spec: Dict[str, object]) -> None:
+        """Apply TableView-specific fields.
+
+        ``use_owner_scope`` has no property on the pywin32 surface; it is read
+        and written through the ``get/set_use_owner_scope`` methods.
+        """
+        if "include_descendants" in spec:
+            try:
+                view.include_descendants = int(cast(int, spec["include_descendants"]))
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set include_descendants on '%s' (%s); skipped", view.name, exc)
+        if "use_owner_scope" in spec:
+            try:
+                view.set_use_owner_scope(int(cast(int, spec["use_owner_scope"])))
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set use_owner_scope on '%s' (%s); skipped", view.name, exc)
         scope_names = cast(List[str], spec.get("scope", []))
         if not scope_names:
             return
-        self._set_field(view, "use_owner_scope", 0, "use_owner_scope")
+        try:
+            view.set_use_owner_scope(0)
+        except (AttributeError, RhapsodyRuntimeException) as exc:
+            self._warn("Cannot reset use_owner_scope on '%s' (%s); skipped", view.name, exc)
         try:
             collection = self.app.create_new_collection()
         except Exception:
+            self._warn("Cannot create scope collection for table view '%s'; skipped", view.name)
             return
         for name in scope_names:
             target = self.resolve_classifier(name)
             if target is not None:
                 self._try_call(f"add table scope '{name}'", partial(collection.add_item, target))
-        self._try_call("set table scope", partial(view.set_scope, collection))  # type: ignore[attr-defined]
+        self._try_call(f"set table scope on '{view.name}'", partial(view.set_scope, collection))
 
     def _apply_diagram_extras(self, diagram: IRPModelElement, spec: Dict[str, object]) -> None:
-        resolved = [element for name in cast(List[str], spec.get("elements", [])) if (element := self.resolve_classifier(name)) is not None]
+        """Populate a diagram with resolved elements and restore graphics."""
+        typed_diagram = cast(IRPDiagram, diagram)
+        resolved = [
+            resolved_element
+            for name in cast(List[str], spec.get("elements", []))
+            if (resolved_element := self.resolve_classifier(name)) is not None
+        ]
         if resolved:
             try:
                 elements = self.app.create_new_collection()
                 relations = self.app.create_new_collection()
-                for element in resolved:
-                    elements.add_item(element)
-                self._try_call("populate diagram", partial(diagram.populate_diagram, elements, relations, "among"))  # type: ignore[attr-defined]
-            except Exception:
-                pass
+                for resolved_element in resolved:
+                    elements.add_item(resolved_element)
+                self._try_call(
+                    f"populate diagram '{typed_diagram.name}'",
+                    partial(typed_diagram.populate_diagram, elements, relations, "among"),
+                )
+            except Exception as exc:
+                self._warn("Cannot populate diagram '%s' (%s); skipped", typed_diagram.name, exc)
         for graphic in cast(List[Dict[str, object]], spec.get("graphics", [])):
             graphic_name = graphic.get("model_element")
             if not graphic_name:
@@ -705,12 +728,27 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 continue
             self._try_call(
                 f"restore graphic for '{name}'",
-                partial(diagram.add_new_node_for_element, model_element, 20, 20, 80, 50),  # type: ignore[attr-defined]
+                partial(typed_diagram.add_new_node_for_element, model_element, 20, 20, 80, 50),
             )
 
-    def _apply_requirement_extras(self, requirement: IRPModelElement, spec: Dict[str, object]) -> None:
-        """Apply Requirement-specific fields: requirement_id and body text."""
+    def _apply_statechart_extras(self, chart: IRPStatechart, spec: Dict[str, object]) -> None:
+        """Apply Statechart-specific fields: main-behavior promotion.
+
+        ``isMainBehavior`` is read-only in pywin32; the writable counterpart is
+        the ``setAsMainBehavior`` method, exposed as ``set_as_main_behavior()``.
+        """
+        if spec.get("is_main_behavior"):
+            self._try_call(f"promote statechart '{chart.name}' to main behavior", chart.set_as_main_behavior)
+
+    def _apply_requirement_extras(self, requirement: IRPRequirement, spec: Dict[str, object]) -> None:
+        """Apply Requirement-specific fields: requirement_id (body is pywin32-unavailable)."""
         if "requirement_id" in spec:
-            requirement.requirement_id = cast(str, spec["requirement_id"])  # type: ignore[attr-defined]
+            try:
+                requirement.requirement_id = cast(str, spec["requirement_id"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set requirement_id on '%s' (%s); skipped", requirement.name, exc)
         if "body" in spec:
-            requirement.body = cast(str, spec["body"])  # type: ignore[attr-defined]
+            self._warn(
+                "pywin32 exposes no IRPRequirement.body member; skipped body for requirement '%s'",
+                requirement.name,
+            )
