@@ -12,11 +12,11 @@ from typing import Any, Dict, List
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
 from rhapsody_cli.exceptions import CliExecutionError
 
-_WINDOW_TITLE = "0"
-
 
 class ModelCheckAction(SessionAwareAction):
     """Action for `rhapsody-cli model check` — a scriptable model-check gate."""
+
+    _WINDOW_TITLE = "0"
 
     def __init__(self) -> None:
         super().__init__(command_id="check")
@@ -32,7 +32,7 @@ class ModelCheckAction(SessionAwareAction):
         self.output_format = args.format
         app = self._connect_app()
         # Snapshot semantics: clear first so the text we read belongs to this run.
-        app.clear_output_window(_WINDOW_TITLE)
+        app.clear_output_window(ModelCheckAction._WINDOW_TITLE)
         app.check_model()
         text: str = app.get_output_window_text() or ""
 

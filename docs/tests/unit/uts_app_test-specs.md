@@ -352,23 +352,23 @@ Pass if `app_a._com is fake_app_a`, `app_b._com is fake_app_b`, `app_a is not ap
 
 **ID:** UTS_APP_00015
 **Traces-To:** SWR_APP_00009
-**Title:** _PROG_ID module constant is the canonical Rhapsody2.Application.1 Prog ID
+**Title:** RhapsodyApplication.PROG_ID is the canonical Rhapsody2.Application.1 Prog ID
 **Type:** Unit
 **Priority:** Low
 **Description:**
-Verifies that the `_PROG_ID` module-level constant in `rhapsody_cli.application` equals `"Rhapsody2.Application.1"` and that `_attach()`/`_launch()` pass that exact string to `GetActiveObject`/`Dispatch`.
+Verifies that the `RhapsodyApplication.PROG_ID` class constant equals `"Rhapsody2.Application.1"` and that `_attach()`/`_launch()` pass that exact string to `GetActiveObject`/`Dispatch`.
 **Pre-conditions:**
-- Import access to `rhapsody_cli.application._PROG_ID`.
+- Import access to `rhapsody_cli.application.RhapsodyApplication.PROG_ID`.
 - `GetActiveObject` and `Dispatch` patched to capture call args.
 **Test Steps:**
-1. Import `_PROG_ID` from `rhapsody_cli.application`.
-2. Assert `_PROG_ID == "Rhapsody2.Application.1"`.
+1. Import `RhapsodyApplication` from `rhapsody_cli.application`.
+2. Assert `RhapsodyApplication.PROG_ID == "Rhapsody2.Application.1"`.
 3. Patch `GetActiveObject` to return a fake; call `_attach()`; capture the call argument.
 4. Patch `Dispatch` to return a fake; call `_launch()`; capture the call argument.
 **Expected Result:**
-`_PROG_ID` is `"Rhapsody2.Application.1"`. Both `GetActiveObject` and `Dispatch` are called with exactly that string.
+`RhapsodyApplication.PROG_ID` is `"Rhapsody2.Application.1"`. Both `GetActiveObject` and `Dispatch` are called with exactly that string.
 **Verification Criteria:**
-Pass if `_PROG_ID == "Rhapsody2.Application.1"`, and the captured call args for both `GetActiveObject` and `Dispatch` equal `("Rhapsody2.Application.1",)`.
+Pass if `RhapsodyApplication.PROG_ID == "Rhapsody2.Application.1"`, and the captured call args for both `GetActiveObject` and `Dispatch` equal `("Rhapsody2.Application.1",)`.
 **Last Changed:** 2026-07-11
 
 ---

@@ -2,12 +2,11 @@
 
 import logging
 
-_LOGGER_NAME = "rhapsody_cli"
-
 
 class CliLoggingConfigurator:
     """Configures console + file logging for the rhapsody_cli package logger."""
 
+    LOGGER_NAME = "rhapsody_cli"
     LOG_FILE_NAME = "rhapsody-cli.log"
     LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 
@@ -17,7 +16,7 @@ class CliLoggingConfigurator:
 
     def configure(self) -> None:
         """Apply console + file logging configuration to the rhapsody_cli logger."""
-        logger = logging.getLogger(_LOGGER_NAME)
+        logger = logging.getLogger(CliLoggingConfigurator.LOGGER_NAME)
         logger.handlers.clear()
         logger.setLevel(logging.DEBUG if self.verbose else logging.INFO)
         logger.propagate = False

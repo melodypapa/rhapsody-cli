@@ -10,11 +10,11 @@ from typing import Dict, List, cast
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.schema import ExchangeSchema
 
-_TAG_VALUE_TYPES = (str, int, float, bool)
-
 
 class ExchangeDocumentValidator:
     """Structural validation and element counting for exchange documents."""
+
+    _TAG_VALUE_TYPES = (str, int, float, bool)
 
     @staticmethod
     def count_elements(spec: Dict[str, object]) -> int:
@@ -75,7 +75,7 @@ class ExchangeDocumentValidator:
         if not isinstance(stereotypes, list) or not all(isinstance(item, str) for item in stereotypes):
             raise CliExecutionError(f"{path}: '{ExchangeSchema.STEREOTYPES_KEY}' must be a list of strings")
         tags = document.get(ExchangeSchema.TAGS_KEY, {})
-        if not isinstance(tags, dict) or not all(isinstance(key, str) and isinstance(value, _TAG_VALUE_TYPES) for key, value in tags.items()):
+        if not isinstance(tags, dict) or not all(isinstance(key, str) and isinstance(value, ExchangeDocumentValidator._TAG_VALUE_TYPES) for key, value in tags.items()):
             raise CliExecutionError(f"{path}: '{ExchangeSchema.TAGS_KEY}' must be a mapping of names to scalar values")
         description = document.get(ExchangeSchema.DESCRIPTION_KEY)
         if description is not None and not isinstance(description, str):

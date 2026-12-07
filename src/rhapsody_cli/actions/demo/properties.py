@@ -15,28 +15,28 @@ from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 
-PROPERTY_CANDIDATES: List[str] = ["CPP_CG.Class.GenerateDestructor", "Java_CG.Class.GenerateDestructor"]
-
-
-def _usable_key(writer: IRPClass) -> Optional[str]:
-    """Return the first property key the model answers, or ``None``."""
-    for key in PROPERTY_CANDIDATES:
-        try:
-            writer.get_property_value(key)
-            return key
-        except RhapsodyRuntimeException:
-            continue
-    return None
-
 
 class PropertiesDemo:
     """PDF section 9 example: get/set model properties."""
+
+    PROPERTY_CANDIDATES: List[str] = ["CPP_CG.Class.GenerateDestructor", "Java_CG.Class.GenerateDestructor"]
 
     def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
         """Hold the connected application and the run's keep flag."""
         self._app = app
         self._keep = keep
         self._runner = DemoRunner("properties")
+
+    @staticmethod
+    def _usable_key(writer: IRPClass) -> Optional[str]:
+        """Return the first property key the model answers, or ``None``."""
+        for key in PropertiesDemo.PROPERTY_CANDIDATES:
+            try:
+                writer.get_property_value(key)
+                return key
+            except RhapsodyRuntimeException:
+                continue
+        return None
 
     def run(self) -> DemoSummary:
         """Run the PDF section 9 example and return the summary."""
@@ -47,7 +47,7 @@ class PropertiesDemo:
             greeter = cast(IRPPackage, runner.step("Add package GreeterPackage (PDF: prj.addPackage)", lambda: project.add_package("GreeterPackage")))
             writer = cast(IRPClass, runner.step("Add class TextWriter (PDF: packageToUse.addClass)", lambda: greeter.add_class("TextWriter")))
 
-            key = _usable_key(writer)
+            key = self._usable_key(writer)
             if key is None:
                 runner.skip("Property exercise", "no CPP_CG/Java_CG property available in this model")
                 return runner.summary()

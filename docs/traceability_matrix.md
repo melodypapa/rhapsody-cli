@@ -141,7 +141,7 @@ Three-layer traceability for the rhapsody-cli project:
 | SWR_APP_00006 | src/rhapsody_cli/application.py:RhapsodyApplication.getProjects |
 | SWR_APP_00007 | src/rhapsody_cli/application.py:RhapsodyApplication.quit |
 | SWR_APP_00008 | src/rhapsody_cli/application.py:RhapsodyApplication.__init__ |
-| SWR_APP_00009 | src/rhapsody_cli/application.py:_PROG_ID |
+| SWR_APP_00009 | src/rhapsody_cli/application.py:RhapsodyApplication.PROG_ID |
 
 ### CORE (Wrapping Machinery)
 

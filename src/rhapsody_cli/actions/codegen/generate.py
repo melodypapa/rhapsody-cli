@@ -5,12 +5,12 @@ from typing import Any, Dict
 
 from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
 
-_PLANNED_ALL = "generate_entire_project()"
-_PLANNED_ELEMENTS = "generate_elements(<collection>)"
-
 
 class CodegenGenerateAction(SessionAwareAction, ElementManagementAction):
     """Action for `rhapsody-cli codegen generate` — run code generation."""
+
+    _PLANNED_ALL = "generate_entire_project()"
+    _PLANNED_ELEMENTS = "generate_elements(<collection>)"
 
     def __init__(self) -> None:
         super().__init__(command_id="generate")
@@ -26,7 +26,7 @@ class CodegenGenerateAction(SessionAwareAction, ElementManagementAction):
         super().execute(args)  # session gate
         self.output_format = args.format
         app = self._connect_app()
-        planned = _PLANNED_ELEMENTS if args.scope else _PLANNED_ALL
+        planned = CodegenGenerateAction._PLANNED_ELEMENTS if args.scope else CodegenGenerateAction._PLANNED_ALL
         if args.dry_run:
             self._report({"planned": planned})
             return
