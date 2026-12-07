@@ -471,11 +471,16 @@ class RhapsodyExporter(RhapsodyModelHelper):
         name = self._safe_read(lambda: wrapped.name)
         if isinstance(path, str) and path:
             parts = path.split("::")
-            # Implicit contract classes are nested under their port, but Rhapsody
-            # reports the port's path for them; append their own name so the
-            # reference still resolves to the Class, not the Port.
-            if isinstance(name, str) and name and parts[-1] != name:
-                parts.append(name)
+            # Rhapsody encodes some nested elements (implicit contract classes,
+            # relations) as ``Owner.Child`` in the last path segment, or reports
+            # the owner's path for them. Normalize to ``Owner::Child`` so the
+            # importer can descend to the element itself.
+            if isinstance(name, str) and name:
+                if "." in parts[-1]:
+                    owner = parts[-1].split(".", 1)[0]
+                    parts[-1:] = [owner, name] if owner else [name]
+                elif parts[-1] != name:
+                    parts.append(name)
             reference = "::".join(parts)
             prefix = self._root_path + "::"
             if self._root_path and reference.startswith(prefix):

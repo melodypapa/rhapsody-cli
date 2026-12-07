@@ -14,7 +14,7 @@ from typing import Callable, Dict, List, Optional, Tuple, TypedDict, Union, cast
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
-from rhapsody_cli.exchange.schema import CHILDREN_KEY, DESCRIPTION_KEY, GEOMETRY_KEY, GRAPHICS_KEY, NAME_KEY, RHAPSODY_MODEL_KEY, TYPE_KEY, is_diagram_type, normalize_exchange_type
+from rhapsody_cli.exchange.schema import CHILDREN_KEY, DESCRIPTION_KEY, GEOMETRY_KEY, GRAPHICS_KEY, NAME_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, TYPE_KEY, is_diagram_type, normalize_exchange_type
 from rhapsody_cli.exchange.validation import count_elements, validate_document
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
@@ -68,6 +68,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
     #: Interface adds Rhapsody rejects until the wiring pass ends are retried there.
     _deferred_interfaces: List[_DeferredInterface] = []
 
+    #: Document project name; references to it are container metadata, not elements.
+    _document_project_name: str = ""
+
     def import_template(self, data: Dict[str, object], root_element: IRPModelElement) -> _ImportStats:
         """Import elements from data['rhapsody-model'] as children of root_element.
 
@@ -93,6 +96,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 or an element document is malformed.
         """
         validate_document(data)
+        project_name = data.get(PROJECT_KEY)
+        self._document_project_name = str(project_name) if isinstance(project_name, str) else ""
         self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
         self._deferred_interfaces = []
         self.project = root_element  # type: ignore[assignment]
@@ -241,7 +246,11 @@ class RhapsodyImporter(RhapsodyModelHelper):
         Overrides the helper so every reference site (return_type, data_type,
         relations, ports, …) reports unresolved names instead of only logging.
         The metaclass preference (Package/Class name collisions) is inherited.
+        The document's project name is container metadata, not an element
+        reference, so it is ignored rather than reported as unresolved.
         """
+        if self._document_project_name and name == self._document_project_name:
+            return None
         element = super().resolve_classifier(name, meta_class)
         if element is None:
             if self.exchange_stats is not None:
@@ -859,6 +868,10 @@ class RhapsodyImporter(RhapsodyModelHelper):
             except Exception as exc:
                 self._warn("Cannot populate diagram '%s' (%s); skipped", typed_diagram.name, exc)
         for graphic in graphics:
+            if graphic.get("type") == "IRPGraphEdge":
+                # Edges are relations between restored nodes; Rhapsody rejects
+                # adding their model element as a standalone graph node.
+                continue
             graphic_name = graphic.get("model_element")
             if not graphic_name:
                 continue

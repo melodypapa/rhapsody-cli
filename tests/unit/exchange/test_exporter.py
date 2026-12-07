@@ -283,6 +283,15 @@ class TestExportReferencePaths:
 
         assert exporter._reference(target) == "Pkg::port_0::port_0_implicitContract"
 
+    def test_reference_splits_dotted_owner_segment(self) -> None:
+        exporter = _make_exporter()
+        exporter._root_path = "Root"
+        target = MagicMock()
+        target.name = "SwComponentName"
+        target.get_full_path_name.return_value = "Root::Owner.SwComponentName"
+
+        assert exporter._reference(target) == "Owner::SwComponentName"
+
     def test_returns_name_when_full_path_is_unavailable(self) -> None:
         exporter = _make_exporter()
         target = SimpleNamespace(name="int")

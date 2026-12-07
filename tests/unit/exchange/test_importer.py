@@ -351,6 +351,15 @@ class TestResolveClassifierByPath:
         assert stats is not None
         assert any("Cannot resolve provided_interface" in warning for warning in stats["warnings"])
 
+    def test_document_project_name_is_not_recorded_as_unresolved(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer._document_project_name = "SomeProject"
+
+        assert importer.resolve_classifier("SomeProject") is None
+        assert importer.exchange_stats is not None
+        assert importer.exchange_stats["unresolved"] == []
+
     def test_unresolved_path_does_not_trigger_recursive_search(self) -> None:
         root = MagicMock()
         root.get_nested_elements.return_value = []
@@ -499,6 +508,16 @@ class TestDiagramGeometryImport:
             importer._apply_diagram_extras(diagram, {"elements": [], "graphics": [graphic]})
 
         diagram.add_new_node_for_element.assert_called_once_with(target, 185, 257, 399, 254)
+
+    def test_graph_edge_is_not_restored_as_a_node(self) -> None:
+        diagram, target, importer = self._diagram_with_target()
+        graphic = {"type": "IRPGraphEdge", "model_element": "Node"}
+
+        with patch.object(importer, "resolve_classifier", return_value=target):
+            importer._apply_diagram_extras(diagram, {"graphics": [graphic]})
+
+        diagram.add_new_node_for_element.assert_not_called()
+        cast(MagicMock, importer.app.create_new_collection).assert_not_called()
 
     def test_populate_is_skipped_when_geometry_is_present(self) -> None:
         diagram, target, importer = self._diagram_with_target()
