@@ -6,7 +6,7 @@ knowledge transfers directly. Importing this package registers all core
 element wrappers with the internal ``ComHelper.wrap()`` dispatch factory.
 """
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 
 from rhapsody_cli import models  # noqa: F401
 from rhapsody_cli.application import RhapsodyApplication
