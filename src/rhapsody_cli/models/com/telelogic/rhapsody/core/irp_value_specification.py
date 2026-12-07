@@ -14,5 +14,8 @@ class IRPValueSpecification(IRPModelElement):
         com.telelogic.rhapsody.core.IRPValueSpecification
     """
 
+    # IRPValueSpecification method parity checklist:
+    # [inherited] IRPModelElement methods (covered by i_r_p_model_element checklist)
+
 
 IRPModelElement.register_wrapper("ValueSpecification", IRPValueSpecification)

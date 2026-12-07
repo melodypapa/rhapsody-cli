@@ -14,6 +14,9 @@ class IRPInstanceValue(IRPValueSpecification):
     ``set_com_property`` and exposes it as ``@property`` with a setter.
     """
 
+    # IRPInstanceValue method parity checklist:
+    # [x] value                              [x] impl  [x] docstring  [x] unit test  [x] integration test
+
     @property
     def value(self) -> IRPModelElement | None:
         """Returns the stored model element value, or None if not set.

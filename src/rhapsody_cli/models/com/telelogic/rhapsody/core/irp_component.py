@@ -27,6 +27,43 @@ class IRPComponent(IRPUnit):
 
     # IRPComponent method parity checklist: properties, methods and unavailable
     # stubs are all reconciled against the committed API report.
+    # [x] additional_sources                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] build_type                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] configurations                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] files                              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] include_path                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] libraries                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] nested_components                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] panel_diagrams                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] scope_by_selected_elements         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] scope_elements                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] standard_headers                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] variation_points                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_configuration                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_file                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_folder                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_nested_component               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_scope_element                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_scope_element_without_aggregates [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_to_scope                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] all_elements_in_scope              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] delete_configuration               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] delete_file                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_configuration                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_config_by_dependency           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_file                           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_file_name                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_model_element_file_name        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_package_file                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_possible_variants              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_scope_elements_by_category     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_variant                        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_directory_per_model_component   [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_scope_element               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_variant                        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_path                           [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_path                           [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] update_contained_diagrams_on_server [x] stub  [x] docstring  [x] unit test  [x] integration test
 
     @property
     def additional_sources(self) -> str:

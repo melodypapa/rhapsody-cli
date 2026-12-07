@@ -12,6 +12,9 @@ class IRPActionBlock(IRPMessage):
     All API members are inherited from ``IRPMessage``.
     """
 
+    # IRPActionBlock method parity checklist:
+    # [inherited] IRPMessage methods (covered by i_r_p_message checklist)
+
     pass
 
 

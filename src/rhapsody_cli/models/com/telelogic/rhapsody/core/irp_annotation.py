@@ -14,6 +14,15 @@ class IRPAnnotation(IRPUnit):
     elements.
     """
 
+    # IRPAnnotation method parity checklist:
+    # [x] add_anchor                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] anchored_by_me                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] body                               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] specification                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] specification_rtf                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_specification_rtf               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] remove_anchor                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+
     # addNewAggr returns an IRPModelElement-typed dispatch; the base constructor
     # casts it to this interface so annotation-owned members are available.
     _PYWIN_INTERFACE = "IRPAnnotation"

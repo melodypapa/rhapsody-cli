@@ -18,6 +18,12 @@ class IRPInstanceSlot(IRPModelElement):
     ``values`` properties, so the Python surface mirrors that shape.
     """
 
+    # IRPInstanceSlot method parity checklist:
+    # [x] add_element_value                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_string_value                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] slot_property                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] values                             [x] impl  [x] docstring  [x] unit test  [x] integration test
+
     def add_element_value(self, val: IRPModelElement) -> IRPInstanceValue:
         """Adds an element value to this instance slot.
 

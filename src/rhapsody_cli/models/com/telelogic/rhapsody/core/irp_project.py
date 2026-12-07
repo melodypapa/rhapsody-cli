@@ -26,6 +26,79 @@ if TYPE_CHECKING:
 class IRPProject(IRPPackage):
     """Wraps ``IRPProject``: represents the top-level project container."""
 
+    # IRPProject method parity checklist:
+    # [x] add_package                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] close                              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] become_active_project              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] find_component                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] components                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_element_by_guid               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_component                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_component                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] active_configuration               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] set_active_configuration           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] active_component                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] set_active_component               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] all_stereotypes                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_new_collaboration              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_profile                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] profiles                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] save                               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] save_as                            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_element_by_binary_id          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_element_by_file_name          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_code_generated_files           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] allow_auto_save                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] allow_non_unique_names             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] cg_simplified_model_package        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] locate_in_ide                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_modified_recursive              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] highlight_from_code                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] gateway_export_to_xml              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] gateway_export_to_xml2             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] generate_report                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_custom_view_on_browser         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_custom_view_on_diagram         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] apply_browser_custom_views_on_diagrams [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_active_custom_views_on_browser [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_active_custom_views_on_diagram [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] remove_custom_view_on_browser      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] remove_custom_view_on_diagram      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] close_csv_file                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] open_csv_file                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] reload_csv_file                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] apply_roundtrip_diff_merge         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] enable_rhapsody_model_manager      [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_elements_with_oslc_link       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_remote_resource_packages       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_roundtrip_shadow_model         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_actively_managed                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_resolve_on_demand               [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] migrate_design_manager_links       [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] move_to_design_manager             [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] move_to_design_manager_after_login [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] import_package_from_rose           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] import_project_from_rose           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] check_events_base_ids_solve_collisions [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] recalculate_events_base_ids        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_spell_checker_result           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] clean_unresolved_elements          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] end_transaction_of_no_cg_interest  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] default_directory_scheme           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_new_progress_bar               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_notify_plugin_on_elements_changed [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_requirements_by_id             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove                             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] save_as_prev_version               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_resolve_on_demand              [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_global_configuration           [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_notify_plugin_on_elements_changed [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_object_explicit                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] set_object_implicit                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] use_unique_stereotype_and_ref_cache [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_wait_dialog_watchdog_value     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] start_transaction_of_no_cg_interest [x] impl  [x] docstring  [x] unit test  [x] integration test
+
     # Override the inherited IRPPackage cast: project dispatches must keep the
     # IRPProject interface.
     _PYWIN_INTERFACE = "IRPProject"

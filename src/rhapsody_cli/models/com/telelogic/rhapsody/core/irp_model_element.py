@@ -154,6 +154,7 @@ class IRPModelElement(ComHelper):
     # [x] set_tag_value                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_ti                           [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] synchronize_template_instantiation [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] stereotype                         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [deprecated] get_stereotype          - skipped (use get_stereotypes)
     # [deprecated] set_stereotype          - skipped (use add_specific_stereotype / add_stereotype / remove_stereotype)
     # [deprecated] lock_on_design_manager    - skipped (Design Manager removed in Rhapsody 8.4)

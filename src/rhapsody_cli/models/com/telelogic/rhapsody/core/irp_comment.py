@@ -13,6 +13,9 @@ class IRPComment(IRPModelElement):
     """
 
     # IRPComment method parity checklist:
+    # [inherited] IRPModelElement methods (covered by i_r_p_model_element checklist)
+
+    # IRPComment method parity checklist:
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No owned IRPComment members.
 

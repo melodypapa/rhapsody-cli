@@ -28,6 +28,40 @@ class IRPStatechart(IRPClass):
     statechart object is created through :meth:`IRPClass.add_statechart`.
     """
 
+    # IRPStatechart method parity checklist:
+    # [x] add_free_shape_by_type             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_image                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_new_accept_event_action        [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_new_accept_time_event          [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_new_edge_by_type               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_new_edge_for_element           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_new_node_by_type               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_new_node_for_element           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_text_box                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] open_diagram_view                  [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] close_diagram                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] create_graphics                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_state                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_trigger                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_all_triggers                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_elements_in_diagram            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] graphical_elements                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_inherits_from                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_main_behavior                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_overridden                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] its_class                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_picture                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_picture_as                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_picture_as_divided_metafiles   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_pictures_with_image_map        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] root_state                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_statechart_diagram             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] override_inheritance               [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] populate_diagram                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_as_main_behavior               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_show_diagram_frame             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] unoverride_inheritance             [x] stub  [x] docstring  [x] unit test  [x] integration test
+
     # Override IRPClass's cast: addStatechart returns an IRPStatechart dispatch,
     # which does not expose IRPClass-only members but does expose rootState.
     _PYWIN_INTERFACE = "IRPStatechart"

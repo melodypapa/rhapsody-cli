@@ -49,6 +49,7 @@ class IRPClass(IRPClassifier):
     # [x] get_is_final               [x] impl (method)    [x] docstring  [x] unit test  [x] integration test (integer getter verified live)
     # [x] set_is_final               [x] impl (method)    [x] docstring  [x] unit test  [ ] integration test (live write does not persist; tracked blocker)
     # [x] is_reactive                [x] impl (property)  [x] docstring  [x] unit test  [x] integration test
+    # [x] update_contained_diagrams_on_server [x] stub  [x] docstring  [x] unit test  [x] integration test
     # update_contained_diagrams_on_server: not exposed in the Rhapsody2.Application.1 type library; retained as a documented-unavailable NotImplementedError stub.
     # No deprecated methods in IRPClass.
 

@@ -48,6 +48,200 @@ class IRPApplication(IRPModelElement):
     menu bar.
     """
 
+    # IRPApplication method parity checklist:
+    # [x] open_project                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] create_new_project                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] active_project                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] projects                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] quit                               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_hidden_ui                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_hidden_ui                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] bring_window_to_top                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] save_all                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] version                            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] build_no                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] omroot                             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] create_new_collection              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_search_manager                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_selection                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_code_gen_simplifiers_registry  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_diag_synth_api                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_external_checker_registry      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_external_ide_registry          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_external_roundtrip_invoker     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_ow_pane_mgr                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] generate                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] generate_elements                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] generate_entire_project            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] regenerate                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_to_model                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_to_model_ex                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] set_log                            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] check_model                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_profile_to_model               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_selected_to_favorites          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_to_model_by_reference          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_to_model_from_url              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_units_to_model                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] allow_browser_refresh              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] allow_ge_refresh                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] allow_rmm_remote_oslc_links_load   [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_application_connection_string  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_application_name               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] application_root                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_application_status             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_application_status             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] apply_new_terms_profile            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] apply_window_layout                [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] arc_check_out                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] build                              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] build_entire_project               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] build_with_dependencies            [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] can_redo                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] can_undo                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] check_in                           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] check_out                          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] clean                              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] clear_output_window                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] close_all_animated_sequence_diagrams [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] compare_sequence_diagram           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] set_component                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_configuration                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] connect_to_archive                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] connect_to_imported_model          [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] connect_to_target                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] create_and_insert_project          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] create_domain_from_profile         [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] create_embedded_web_view_window    [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] create_progress_bar                [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_dm_bool_property               [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_dm_bool_property               [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_dm_model_workspace_folder      [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_dm_property                    [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_dm_property                    [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] d_m_refresh_recursive              [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] d_m_sync_and_refresh               [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] dbg_check_com_in                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] dbg_check_com_out                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] deferred_add_to_model              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] delete_project_from_list           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] delete_window_layout               [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_diagram_of_selected_element    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] disconnect_from_target             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] download_to_target                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] end_undo_transaction               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] enter_animation_command            [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] error_message                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_error_message                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_executable_folder              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] execute_command                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] execute_command_line               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] execute_transformation_sequence    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] expand_string_keywords             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] export_window_layout               [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] fixpack                            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] force_output2_console              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] force_roundtrip                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] force_roundtrip_elements           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] generate_main_and_make_files       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] generate_with_dependencies         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_helper_status                  [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_helper_status                  [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] high_light_element                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] highlight_by_handle                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] import_classes                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] import_design_manager_model        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] import_sync_simulink_block2        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] import_tlb                         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] import_window_layout               [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_ini_file_parameter_value       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] insert_project                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] insert_project_from_design_manager [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] interface_name                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] invoke_plugins_method              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] invoke_rpe                         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_load_on_demand                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_rhapsody_cl                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_rhapsody_file_type              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_valid_web_view                  [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] language                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_list_of_factory_properties     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_list_of_selected_elements      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_list_of_site_properties        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_locale_name                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] log_root                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] login_to_design_manager_with_alias [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] login_to_design_manager_with_certificate [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] login_to_design_manager_with_username [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] make                               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] merge_elements                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_model_element_from_source      [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] new_project_on_design_manager      [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] notify_file_changed                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] open_active_x_view                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] open_advanced_search_and_replace_dialog [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] open_diagram_view                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] open_file_list                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] open_project_from_design_manager   [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] open_project_from_design_manager_after_login [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] open_project_from_url              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] open_project_with_last_session     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] open_project_without_sub_units     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_output_window_text             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_progress_bar                   [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] rebuild                            [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] rebuild_entire_project             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] rebuild_with_dependencies          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] redo                               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] refactor_selected_operation        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] refresh_all_views                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] regenerate_elements                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] regenerate_entire_project          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] regenerate_with_dependencies       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] register_com_client                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_progress_bar                [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] rename_window_layout               [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] report                             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] reset_window_layout                [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_rhapsody_handle_error_function [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_rhapsody_handle_error_function_long [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] rhp_checkin_license                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] rhp_checkout_license               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] roundtrip                          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] roundtrip_elements                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] run_application                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] run_helper                         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] run_helper_with_parameters         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] save_check_model_result            [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] save_window_layout                 [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] select_graph_elements              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] select_model_elements              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_selected_element               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_selected_graph_elements        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] serial_no                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] start_undo_transaction             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] sync_build                         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] terminate_application              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_the_code_generator_interface   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_the_external_code_generator_invoker [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_the_integrator_interface       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_the_java_plugins_interface     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_the_roundtrip_interface        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] tool_set                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] undo                               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] unload_from_target                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] unregister_com_client              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] set_update_recent_file_list        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] update_rmm_data_to_new_version     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] user_data_root                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] user_omroot                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] version_number_long                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_web_view_url                   [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_web_view_url                   [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_window_layout_list             [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] write_to_output_window             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_plug_in_window                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+
     def open_project(self, filename: str) -> IRPProject:
         """Open an existing Rhapsody project.
 

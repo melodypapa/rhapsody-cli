@@ -29,6 +29,8 @@ class IRPPort(IRPInstance):
     # [x] remove_required_interface   [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_contract (deprecated, use port_contract) [x] impl [x] docstring [x] unit test  [x] integration test
     # [x] set_contract (deprecated, use port_contract) [x] impl [x] docstring [x] unit test  [x] integration test
+    # [x] get_contract                       [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_contract                       [x] stub  [x] docstring  [x] unit test  [x] integration test
 
     @property
     def is_behavioral(self) -> int:

@@ -44,6 +44,23 @@ class IRPRelation(IRPUnit):
     # [x] relation_type                 property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] visibility                    property (read)              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_typeless_object / make_unidirect / add_qualifier / remove_qualifier  methods  [x] impl  [x] unit test  [x] integration test
+    # [x] get_association_class              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] inverse                            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_navigable                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_symmetric                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] multiplicity                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] object_as_object_type              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] of_class                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] other_class                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] qualifier                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_qualifiers                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] relation_label                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] relation_link_name                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] relation_role_name                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] relation_type                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] visibility                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] remove_qualifier                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_inverse                        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # No deprecated methods in IRPRelation.
 
     def add_qualifier(self, p_val: IRPModelElement) -> None:

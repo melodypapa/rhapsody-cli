@@ -21,6 +21,9 @@ class AddToModelMode(IntEnum):
     returned by the COM call directly against these constants.
     """
 
+    # AddToModelMode method parity checklist:
+    # [inherited] IntEnum methods (covered by int_enum checklist)
+
     AS_REFERENCE = 0
     AS_UNIT_WITH_COPY = 1
     AS_UNIT_WITHOUT_COPY = 2

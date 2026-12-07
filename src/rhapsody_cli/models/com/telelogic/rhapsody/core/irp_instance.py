@@ -40,6 +40,18 @@ class IRPInstance(IRPRelation):
     # [x] set_explicit                     method            [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_implicit                     method            [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_initializer_argument_value   method            [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_all_nested_elements            [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_attribute_value                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_attribute_value                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_in_links                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_out_links                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_relation_to_the_whole          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] instantiated_by                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_list_of_initializer_arguments  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_explicit                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_implicit                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_initializer_argument_value     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] update_contained_diagrams_on_server [x] stub  [x] docstring  [x] unit test  [x] integration test
     # [x] update_contained_diagrams_on_server JavaDoc-only   NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
     # No deprecated methods in IRPInstance.
 
