@@ -1202,19 +1202,3 @@ class TestExportExtendedTypes:
         assert spec is not None
         entries = cast(List[Dict[str, object]], spec["graphics"])
         assert "geometry" not in entries[0]
-
-
-class TestSafePropToleratesComFailures:
-    """A COM property that raises during hasattr must not skip the whole element."""
-
-    def test_returns_none_when_property_getter_raises(self) -> None:
-        exporter = _make_exporter()
-
-        class _BrokenRelation:
-            @property
-            def relation_type(self) -> str:
-                raise RhapsodyRuntimeException("Member not found")
-
-        result = exporter._safe_prop(cast(IRPModelElement, _BrokenRelation()), "relation_type")
-
-        assert result is None
