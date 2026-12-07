@@ -54,7 +54,7 @@ supported_formats = ("json", "csv")  # ❌ Lowercase for constants
 
 It lets type annotations be written without string quotes, e.g. `-> IRPClass` instead of `-> "IRPClass"`. Place it as the first statement after the module docstring.
 
-- `cast(Type, value)` still evaluates its first argument at runtime, so types used only in `cast()` must be imported at runtime (a local import inside the method avoids circular imports).
+- `cast(Type, value)` still evaluates its first argument at runtime, so types used only in `cast()` must be imported at runtime. Import them at module top; fall back to a local import only when a real runtime cycle exists (see [Function-Local Imports](#function-local-imports-exception-only)).
 - `TYPE_CHECKING` imports remain valid for names referenced only in annotations.
 
 ### ❌ WRONG:
@@ -132,6 +132,20 @@ from ..models.com.telelogic.rhapsody.core import IRPClass
 ```
 
 **Exception:** `TYPE_CHECKING` imports are allowed to be grouped separately for type-hint-only imports.
+
+### Function-Local Imports: Circular Imports Are the Only Exception
+
+**Rule: every import statement belongs at the beginning of the file.** The single exception is breaking a real runtime import cycle — a function-local import hides a runtime dependency edge from static analysis and import-cycle review, so it must be justified, never stylistic.
+
+- **Circular import (the only exception).** Must be proven with the runtime dependency graph, not guessed. `if TYPE_CHECKING:` blocks are **not** runtime edges, but a module-level `from rhapsody_cli.models.com.telelogic.rhapsody.core import X` **is**: the lazy registry in `core/__init__.py` (`_EXPORT_MODULES`) resolves `X` to its defining submodule when the importing module is loaded. Resolve those names to their submodules when checking whether a hoist would close a cycle. CLI registry late imports (`build_root_parser` / `build_registry`) are this same case.
+- **Platform-only modules are not an exception.** Import `win32com.client` / `pywintypes` at module top inside a guarded `try/except ImportError` and fall back to `None`, so macOS/Linux development and unit tests can still import the package.
+- **Lazy registry packages are not an exception.** `from rhapsody_cli.models.com.telelogic.rhapsody.core import X` at module top is a real runtime edge — `_EXPORT_MODULES` resolves `X` to its defining submodule on load. Account for that edge in cycle checks; a local import of the same name is justified only when the module-top form would close a cycle.
+
+**When hoisting a local import:**
+
+- Delete the now-duplicate name from `if TYPE_CHECKING:`; if the block becomes empty, remove the block and drop `TYPE_CHECKING` from the `typing` import when nothing else uses it.
+- Verify with one isolated import per module — `PYTHONPATH=src python -c "import <module>"` in **separate processes**. A single-process pass can mask order-dependent cycles.
+- Leave a short comment such as `# Avoids circular import: <route>` only when the cycle is real and the local import must remain.
 
 ### Why Full Package Path?
 
@@ -429,12 +443,20 @@ pytest tests/unit/commands/test_element_command.py::TestElementCommandDispatch -
 
 ### Principle: Classes Over Functions
 
-All code should be organized as classes, not module-level functions:
+**Rule: no module-level functions and no global variables.** All behavior lives on a class — an instance method, a `@classmethod` when it needs class state or is a factory, or a `@staticmethod` when it needs neither. Constants live as class attributes on the owning class, not as module globals.
 
 - **CLI commands** → Command groups (inherit from `AbstractCommand`) and actions (inherit from `AbstractAction`)
 - **Utilities** → Utility classes with methods (not static functions)
 - **Formatters** → Formatter instances (not static methods)
 - **Managers** → Manager classes (not helper functions)
+
+**Narrow exceptions (framework entry points only):**
+
+- `main()`, `build_registry()`, `build_root_parser()`, `register_all_wrappers()` — bootstrap/registration entry points invoked by the CLI or package import.
+- A module-level `__getattr__` — the documented lazy-registry waiver in `models/com/telelogic/rhapsody/core/__init__.py`.
+- Decorators (e.g. `@pytest.fixture`) and lambdas in comprehensions.
+
+Module scope may also hold `__all__`, `__version__`, type aliases, and dispatch/registration tables. A module-level `logger` is **not** allowed — declare it on the base class (see [Shared Attributes in Base Classes](#shared-attributes-in-base-classes)).
 
 ### Why Classes?
 
@@ -486,10 +508,27 @@ Benefits:
 
 ### When to Use Functions
 
-Functions are acceptable only for:
-- **Decorators** (e.g., `@pytest.fixture`)
-- **Lambdas** in comprehensions (e.g., `map(lambda x: x * 2, items)`)
-- **Module-level helpers** (private functions prefixed with `_`) used only within one file
+Module-level functions are limited to the framework entry points listed above. Behavior that would otherwise become a module-level helper belongs on the owning class:
+
+- **No owner instance needed** → `@staticmethod` on the class that owns the behavior.
+- **Needs class state or constructs instances** → `@classmethod` on the owning class.
+- **Private helper used by one file** → `_method` on the class in that file (not a module-level `_function`).
+
+### No Dynamic Attribute Access
+
+**Rule: do not use `getattr()`, `setattr()` or `hasattr()` in `src/**`.** A dynamic attribute name hides which field or COM member is touched, breaks greppability and IDE navigation, and bypasses type checking.
+
+- Read and write attributes explicitly: `element.name`, `args.format`, `wrapper.set_property_value(...)`, `set_com_property(...)`.
+- Replace `hasattr(obj, "x")` with an explicit `obj.x is not None` check or a narrow `try/except AttributeError`.
+- Give argparse arguments defaults so callers read `args.format` directly instead of `getattr(args, "format", ...)`.
+- Tests may use them only to deliberately inspect a private field.
+
+**Two sanctioned waivers only**, each marked with a `Waiver` comment in-source:
+
+1. The string-name COM mechanism in `ComHelper.get_com_property` / `set_com_property` (COM member names are string arguments by design).
+2. The module-level `__getattr__` lazy import in the generated wrapper registry (`models/com/telelogic/rhapsody/core/__init__.py`).
+
+Do not add a third without updating `AGENTS.md` and this section.
 
 ### Anti-Pattern: Static Methods Everywhere
 
@@ -947,7 +986,8 @@ All code reviews must verify:
 - [ ] Code coverage ≥ 80% (preferably 90%+)?
 
 ### Class-Based Architecture
-- [ ] No module-level functions (except decorators and helpers)?
+- [ ] No module-level functions (only `main`/`build_registry`/`build_root_parser`/`register_all_wrappers`, module `__getattr__`, and decorators)?
+- [ ] No global variables (constants are class attributes; no module-level `logger`)?
 - [ ] CLI commands use command classes (not decorators)?
 - [ ] Utilities implemented as classes with methods?
 - [ ] Classes have clear responsibility (single purpose)?
@@ -959,6 +999,7 @@ All code reviews must verify:
 - [ ] Docstrings present for all public methods?
 - [ ] Error handling with `raise ... from e`?
 - [ ] Private methods prefixed with `_`?
+- [ ] No `getattr()` / `setattr()` / `hasattr()` in `src/**` (only the two documented waivers)?
 - [ ] Constants in UPPER_CASE?
 - [ ] No unused imports or variables?
 

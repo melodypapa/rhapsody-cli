@@ -6,14 +6,12 @@ Canonical module for :class:`IRPType`; see the class requirement document at
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_enumeration_literal import IRPEnumerationLiteral
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_enumeration_literal import IRPEnumerationLiteral
 
 
 def _cast_type_dispatch(com_obj: object) -> object:
@@ -82,7 +80,6 @@ class IRPType(IRPClassifier):
         Reference:
             com.telelogic.rhapsody.core.IRPType::addEnumerationLiteral(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_enumeration_literal import IRPEnumerationLiteral
 
         return cast(IRPEnumerationLiteral, self.wrap(self.call_com(lambda: self._com.addEnumerationLiteral(name))))
 

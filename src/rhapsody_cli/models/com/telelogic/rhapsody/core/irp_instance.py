@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
 
@@ -18,10 +19,6 @@ def _cast_instance_dispatch(com_obj: object, interface_name: str) -> object:
     if isinstance(com_obj, DispatchBaseClass):
         return CastTo(com_obj, interface_name)
     return com_obj
-
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 
 
 class IRPInstance(IRPRelation):
@@ -148,7 +145,6 @@ class IRPInstance(IRPRelation):
         Reference:
             com.telelogic.rhapsody.core.IRPInstance::getInstantiatedBy()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 
         return cast(IRPOperation, self.wrap(self.get_com_property(self._com, "instantiatedBy")))
 

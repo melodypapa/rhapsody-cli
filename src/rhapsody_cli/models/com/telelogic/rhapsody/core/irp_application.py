@@ -12,28 +12,28 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_code_generator import IRPCodeGenerator
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_external_code_generator_invoker import IRPExternalCodeGeneratorInvoker
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_integrator import IRPIntegrator
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_java_plugins import IRPJavaPlugins
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_round_trip import IRPRoundTrip
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_unit import IRPUnit
 
 if TYPE_CHECKING:
     from rhapsody_cli.exceptions import RhapsodyRuntimeException  # noqa: F401
     from rhapsody_cli.models.com.telelogic.rhapsody.core import (
-        IRPCodeGenerator,
         IRPCodeGenSimplifiersRegistry,
-        IRPDiagram,
         IRPDiagSynthAPI,
         IRPExternalCheckRegistry,
-        IRPExternalCodeGeneratorInvoker,
         IRPExternalIDERegistry,
         IRPExternalRoundtripInvoker,
-        IRPIntegrator,
-        IRPJavaPlugins,
         IRPowPaneMgr,
         IRPProfile,
         IRPProgressBar,
-        IRPRoundTrip,
         IRPSearchManager,
         IRPSelection,
         IRPSequenceDiagram,
@@ -1287,8 +1287,6 @@ class IRPApplication(IRPModelElement):
         result = self.call_com(lambda: self._com.getDiagramOfSelectedElement())
         if result is None:
             return None
-
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
 
         return IRPDiagram(result)
 
@@ -2780,7 +2778,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getTheCodeGeneratorInterface
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_code_generator import IRPCodeGenerator
 
         return cast(IRPCodeGenerator, self.wrap(self.call_com(lambda: self._com.getTheCodeGeneratorInterface())))
 
@@ -2796,7 +2793,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getTheExternalCodeGeneratorInvoker
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_external_code_generator_invoker import IRPExternalCodeGeneratorInvoker
 
         return cast(IRPExternalCodeGeneratorInvoker, self.wrap(self.call_com(lambda: self._com.getTheExternalCodeGeneratorInvoker())))
 
@@ -2812,7 +2808,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getTheIntegratorInterface
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_integrator import IRPIntegrator
 
         return cast(IRPIntegrator, self.wrap(self.call_com(lambda: self._com.getTheIntegratorInterface())))
 
@@ -2828,7 +2823,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getTheJavaPluginsInterface
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_java_plugins import IRPJavaPlugins
 
         return cast(IRPJavaPlugins, self.wrap(self.call_com(lambda: self._com.getTheJavaPluginsInterface())))
 
@@ -2844,7 +2838,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getTheRoundtripInterface
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_round_trip import IRPRoundTrip
 
         return cast(IRPRoundTrip, self.wrap(self.call_com(lambda: self._com.getTheRoundtripInterface())))
 

@@ -5,18 +5,18 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_action import IRPAction
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_connector import IRPConnector
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state_vertex import IRPStateVertex
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_swimlane import IRPSwimlane
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
 
 if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_action import IRPAction
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_connector import IRPConnector
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_send_action import IRPSendAction
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_swimlane import IRPSwimlane
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
 
 
 class IRPState(IRPStateVertex):
@@ -50,7 +50,6 @@ class IRPState(IRPStateVertex):
         Reference:
             com.telelogic.rhapsody.core.IRPState::addConnector(java.lang.String type)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_connector import IRPConnector
 
         return cast(IRPConnector, self.wrap(self.call_com(lambda: self._com.addConnector(type_))))
 
@@ -67,7 +66,6 @@ class IRPState(IRPStateVertex):
             com.telelogic.rhapsody.core.IRPState::addInternalTransition(
             com.telelogic.rhapsody.core.IRPInterfaceItem trigger)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
 
         return cast(IRPTransition, self.wrap(self.call_com(lambda: self._com.addInternalTransition(trigger._com))))
 
@@ -102,7 +100,6 @@ class IRPState(IRPStateVertex):
             com.telelogic.rhapsody.core.IRPState::addStaticReaction(
             com.telelogic.rhapsody.core.IRPInterfaceItem trigger)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
 
         return cast(IRPTransition, self.wrap(self.call_com(lambda: self._com.addStaticReaction(trigger._com))))
 
@@ -134,7 +131,6 @@ class IRPState(IRPStateVertex):
             com.telelogic.rhapsody.core.IRPState::createDefaultTransition(
             com.telelogic.rhapsody.core.IRPState from)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
 
         return cast(IRPTransition, self.wrap(self.call_com(lambda: self._com.createDefaultTransition(from_._com))))
 
@@ -222,7 +218,6 @@ class IRPState(IRPStateVertex):
         Reference:
             com.telelogic.rhapsody.core.IRPState::getDefaultTransition()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
 
         return cast(IRPTransition, self.wrap(self.get_com_property(self._com, "defaultTransition")))
 
@@ -352,7 +347,6 @@ class IRPState(IRPStateVertex):
         Reference:
             com.telelogic.rhapsody.core.IRPState::getItsStatechart()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
 
         return cast(IRPStatechart, self.wrap(self.get_com_property(self._com, "itsStatechart")))
 
@@ -366,7 +360,6 @@ class IRPState(IRPStateVertex):
         Reference:
             com.telelogic.rhapsody.core.IRPState::getItsSwimlane()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_swimlane import IRPSwimlane
 
         return cast(IRPSwimlane, self.wrap(self.get_com_property(self._com, "itsSwimlane")))
 
@@ -405,7 +398,6 @@ class IRPState(IRPStateVertex):
         Reference:
             com.telelogic.rhapsody.core.IRPState::getNestedStatechart()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
 
         return cast(IRPStatechart, self.wrap(self.get_com_property(self._com, "nestedStatechart")))
 
@@ -532,7 +524,6 @@ class IRPState(IRPStateVertex):
         Reference:
             com.telelogic.rhapsody.core.IRPState::getTheEntryAction()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_action import IRPAction
 
         return cast(IRPAction, self.wrap(self.call_com(lambda: self._com.getTheEntryAction())))
 
@@ -545,7 +536,6 @@ class IRPState(IRPStateVertex):
         Reference:
             com.telelogic.rhapsody.core.IRPState::getTheExitAction()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_action import IRPAction
 
         return cast(IRPAction, self.wrap(self.call_com(lambda: self._com.getTheExitAction())))
 

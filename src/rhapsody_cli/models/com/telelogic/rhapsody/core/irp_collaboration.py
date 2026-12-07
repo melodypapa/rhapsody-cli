@@ -6,6 +6,9 @@ from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_action_block import IRPActionBlock
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interaction_occurrence import IRPInteractionOccurrence
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interaction_operator import IRPInteractionOperator
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_unit import IRPUnit
 
@@ -13,10 +16,7 @@ if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interaction_occurrence import IRPInteractionOccurrence
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interaction_operator import IRPInteractionOperator
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sysml_port import IRPSysMLPort
@@ -102,7 +102,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::addCancelledTimeout(
                 com.telelogic.rhapsody.core.IRPClassifierRole receiver)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addCancelledTimeout(receiver._com)))
 
@@ -171,7 +170,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::addConditionMark(
                 com.telelogic.rhapsody.core.IRPClassifierRole classifier)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         # Live objects report meta class "ConditionMark"; resolve through the
         # registry so the concrete IRPConditionMark wrapper (an IRPMessage) is
@@ -197,7 +195,6 @@ class IRPCollaboration(IRPUnit):
                 com.telelogic.rhapsody.core.IRPClassifierRole sender,
                 com.telelogic.rhapsody.core.IRPClassifierRole receiver)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addCtor(inter_item._com, actual_param_list, sender._com, receiver._com)))
 
@@ -219,7 +216,6 @@ class IRPCollaboration(IRPUnit):
                 com.telelogic.rhapsody.core.IRPClassifierRole sender,
                 com.telelogic.rhapsody.core.IRPClassifierRole receiver)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addDataFlow(flow_port._com, value, sender._com, receiver._com)))
 
@@ -236,7 +232,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::addDestructionEvent(
                 com.telelogic.rhapsody.core.IRPClassifierRole classifier)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         # Live objects report meta class "DestructionEvent"; resolve through the
         # registry so the concrete IRPDestructionEvent wrapper (an IRPMessage) is
@@ -262,7 +257,6 @@ class IRPCollaboration(IRPUnit):
                 com.telelogic.rhapsody.core.IRPClassifierRole sender,
                 com.telelogic.rhapsody.core.IRPClassifierRole receiver)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addDtor(inter_item._com, actual_param_list, sender._com, receiver._com)))
 
@@ -282,7 +276,6 @@ class IRPCollaboration(IRPUnit):
                 java.lang.String durationConstraint, com.telelogic.rhapsody.core.IRPMessage startState,
                 com.telelogic.rhapsody.core.IRPMessage endState)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addDurationConstraint(duration_constraint, start_state._com, end_state._com)))
 
@@ -302,7 +295,6 @@ class IRPCollaboration(IRPUnit):
                 java.lang.String durationObservation, com.telelogic.rhapsody.core.IRPMessage startState,
                 com.telelogic.rhapsody.core.IRPMessage endState)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addDurationObservation(duration_observation, start_state._com, end_state._com)))
 
@@ -319,7 +311,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::addFoundMessage(
                 com.telelogic.rhapsody.core.IRPClassifierRole receiver)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addFoundMessage(receiver._com)))
 
@@ -332,7 +323,6 @@ class IRPCollaboration(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPCollaboration::addInteractionOccurrence()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interaction_occurrence import IRPInteractionOccurrence
 
         return IRPInteractionOccurrence(self.call_com(lambda: self._com.addInteractionOccurrence()))
 
@@ -345,7 +335,6 @@ class IRPCollaboration(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPCollaboration::addInteractionOperator()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interaction_operator import IRPInteractionOperator
 
         return IRPInteractionOperator(self.call_com(lambda: self._com.addInteractionOperator()))
 
@@ -362,7 +351,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::addLostMessage(
                 com.telelogic.rhapsody.core.IRPClassifierRole sender)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addLostMessage(sender._com)))
 
@@ -385,7 +373,6 @@ class IRPCollaboration(IRPUnit):
                 com.telelogic.rhapsody.core.IRPClassifierRole sender,
                 com.telelogic.rhapsody.core.IRPClassifierRole receiver)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addMessage(inter_item._com, actual_param_list, sender._com, receiver._com)))
 
@@ -408,7 +395,6 @@ class IRPCollaboration(IRPUnit):
                 com.telelogic.rhapsody.core.IRPClassifierRole sender,
                 com.telelogic.rhapsody.core.IRPClassifierRole receiver)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addReplyMessage(inter_item._com, actual_param_list, sender._com, receiver._com)))
 
@@ -426,7 +412,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::addStateInvariant(
                 java.lang.String invariant, com.telelogic.rhapsody.core.IRPClassifierRole classifier)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addStateInvariant(invariant, classifier._com)))
 
@@ -457,7 +442,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::addTimeConstraint(
                 java.lang.String timeConstraint, com.telelogic.rhapsody.core.IRPMessage state)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addTimeConstraint(time_constraint, state._com)))
 
@@ -474,7 +458,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::addTimeInterval(
                 com.telelogic.rhapsody.core.IRPClassifierRole receiver)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addTimeInterval(receiver._com)))
 
@@ -492,7 +475,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::addTimeObservation(
                 java.lang.String timeObservation, com.telelogic.rhapsody.core.IRPMessage state)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addTimeObservation(time_observation, state._com)))
 
@@ -515,7 +497,6 @@ class IRPCollaboration(IRPUnit):
                 com.telelogic.rhapsody.core.IRPClassifierRole sender,
                 com.telelogic.rhapsody.core.IRPClassifierRole receiver)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return IRPMessage(self.call_com(lambda: self._com.addTimeout(inter_item._com, actual_param_list, sender._com, receiver._com)))
 
@@ -567,7 +548,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::getActivator(
                 com.telelogic.rhapsody.core.IRPMessage msg)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         result = self.call_com(lambda: self._com.getActivator(msg._com))
         if result is None:
@@ -674,7 +654,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::getPredecessor(
                 com.telelogic.rhapsody.core.IRPMessage msg)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         result = self.call_com(lambda: self._com.getPredecessor(msg._com))
         if result is None:
@@ -694,7 +673,6 @@ class IRPCollaboration(IRPUnit):
             com.telelogic.rhapsody.core.IRPCollaboration::getSuccessor(
                 com.telelogic.rhapsody.core.IRPMessage msg)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         result = self.call_com(lambda: self._com.getSuccessor(msg._com))
         if result is None:

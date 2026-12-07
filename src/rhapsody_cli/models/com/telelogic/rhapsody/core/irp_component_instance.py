@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_node import IRPNode
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_node import IRPNode
 
 
 class IRPComponentInstance(IRPInstance):
@@ -31,7 +29,6 @@ class IRPComponentInstance(IRPInstance):
         Reference:
             com.telelogic.rhapsody.core.IRPComponentInstance::getComponentType()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
 
         return cast(IRPComponent, self.wrap(self.get_com_property(self._com, "componentType")))
 
@@ -51,7 +48,6 @@ class IRPComponentInstance(IRPInstance):
         Reference:
             com.telelogic.rhapsody.core.IRPComponentInstance::getNode()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_node import IRPNode
 
         return cast(IRPNode, self.wrap(self.get_com_property(self._com, "node")))
 

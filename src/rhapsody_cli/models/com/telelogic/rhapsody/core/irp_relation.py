@@ -5,13 +5,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPUnit
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_association_class import IRPAssociationClass
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 
 
 class IRPRelation(IRPUnit):
@@ -163,7 +163,6 @@ class IRPRelation(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPRelation::getObjectAsObjectType()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 
         return cast(IRPClass, self.wrap(self.get_com_property(self._com, "ObjectAsObjectType")))
 

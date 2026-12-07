@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 
 
 class IRPAcceptEventAction(IRPState):
@@ -24,7 +22,6 @@ class IRPAcceptEventAction(IRPState):
         Reference:
             com.telelogic.rhapsody.core.IRPAcceptEventAction::getEvent()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 
         return cast(IRPEvent, self.wrap(self.get_com_property(self._com, "event")))
 

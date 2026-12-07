@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPUnit
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_configuration import IRPConfiguration
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_file import IRPFile
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_configuration import IRPConfiguration
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_file import IRPFile
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 
 
@@ -202,7 +202,6 @@ class IRPComponent(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPComponent::addConfiguration
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_configuration import IRPConfiguration
 
         return cast(IRPConfiguration, self.wrap(self.call_com(lambda: self._com.addConfiguration(name))))
 
@@ -218,7 +217,6 @@ class IRPComponent(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPComponent::addFile(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_file import IRPFile
 
         return IRPFile(self.call_com(lambda: self._com.addFile(name)))
 
@@ -234,7 +232,6 @@ class IRPComponent(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPComponent::addFolder(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_file import IRPFile
 
         return IRPFile(self.call_com(lambda: self._com.addFolder(name)))
 
@@ -316,7 +313,6 @@ class IRPComponent(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPComponent::findConfiguration
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_configuration import IRPConfiguration
 
         return cast(IRPConfiguration, self.wrap(self.call_com(lambda: self._com.findConfiguration(name))))
 
@@ -332,7 +328,6 @@ class IRPComponent(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPComponent::getConfigByDependency(com.telelogic.rhapsody.core.IRPDependency o)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_configuration import IRPConfiguration
 
         return cast(IRPConfiguration, self.wrap(self.call_com(lambda: self._com.getConfigByDependency(dependency._com))))
 
@@ -349,7 +344,6 @@ class IRPComponent(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPComponent::getFile(com.telelogic.rhapsody.core.IRPClassifier c, int spec)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_file import IRPFile
 
         return IRPFile(self.call_com(lambda: self._com.getFile(classifier._com, spec)))
 
@@ -398,7 +392,6 @@ class IRPComponent(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPComponent::getPackageFile(com.telelogic.rhapsody.core.IRPPackage c, int spec)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_file import IRPFile
 
         return IRPFile(self.call_com(lambda: self._com.getPackageFile(package._com, spec)))
 

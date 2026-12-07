@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
 
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
 
 
 class IRPStateVertex(IRPModelElement):
@@ -34,7 +34,6 @@ class IRPStateVertex(IRPModelElement):
             com.telelogic.rhapsody.core.IRPStateVertex::addFlow(
             java.lang.String type, com.telelogic.rhapsody.core.IRPStateVertex to)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
 
         return cast(IRPTransition, self.wrap(self.call_com(lambda: self._com.addFlow(type_, to._com))))
 
@@ -51,7 +50,6 @@ class IRPStateVertex(IRPModelElement):
             com.telelogic.rhapsody.core.IRPStateVertex::addTransition(
             com.telelogic.rhapsody.core.IRPStateVertex to)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
 
         return cast(IRPTransition, self.wrap(self.call_com(lambda: self._com.addTransition(to._com))))
 

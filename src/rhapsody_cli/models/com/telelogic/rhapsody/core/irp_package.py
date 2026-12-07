@@ -9,8 +9,24 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPUnit
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_actor import IRPActor
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flow import IRPFlow
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flow_item import IRPFlowItem
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flowchart import IRPFlowchart
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_module import IRPModule
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_node import IRPNode
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_panel_diagram import IRPPanelDiagram
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_use_case import IRPUseCase
 
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core import (
@@ -25,23 +41,7 @@ if TYPE_CHECKING:
         IRPTimingDiagram,
         IRPUseCaseDiagram,
     )
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_actor import IRPActor
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flow import IRPFlow
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flow_item import IRPFlowItem
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flowchart import IRPFlowchart
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_module import IRPModule
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_node import IRPNode
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_panel_diagram import IRPPanelDiagram
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sysml_port import IRPSysMLPort
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_use_case import IRPUseCase
 
 
 class IRPPackage(IRPUnit):
@@ -197,7 +197,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addActor(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_actor import IRPActor
 
         return cast(IRPActor, self.wrap(self.call_com(lambda: self._com.addActor(name))))
 
@@ -213,7 +212,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addGlobalFunction(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 
         return cast(IRPOperation, self.wrap(self.call_com(lambda: self._com.addGlobalFunction(name))))
 
@@ -229,7 +227,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addFlowItems(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flow_item import IRPFlowItem
 
         return cast(IRPFlowItem, self.wrap(self.call_com(lambda: self._com.addFlowItems(name))))
 
@@ -245,7 +242,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addFlows(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flow import IRPFlow
 
         return cast(IRPFlow, self.wrap(self.call_com(lambda: self._com.addFlows(name))))
 
@@ -306,7 +302,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addUseCase(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_use_case import IRPUseCase
 
         return cast(IRPUseCase, self.wrap(self.call_com(lambda: self._com.addUseCase(name))))
 
@@ -320,7 +315,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addActivityDiagram()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flowchart import IRPFlowchart
 
         return IRPFlowchart(self.call_com(lambda: self._com.addActivityDiagram()))
 
@@ -429,7 +423,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addStatechart()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
 
         return cast(IRPStatechart, self.wrap(self.call_com(lambda: self._com.addStatechart())))
 
@@ -461,7 +454,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addPanelDiagram(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_panel_diagram import IRPPanelDiagram
 
         return cast(IRPPanelDiagram, self.wrap(self.call_com(lambda: self._com.addPanelDiagram(name))))
 
@@ -744,7 +736,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::findActor(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_actor import IRPActor
 
         return cast(IRPActor, self.wrap(self.call_com(lambda: self._com.findActor(name))))
 
@@ -760,7 +751,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::findUseCase(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_use_case import IRPUseCase
 
         return cast(IRPUseCase, self.wrap(self.call_com(lambda: self._com.findUseCase(name))))
 
@@ -777,7 +767,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addEvent(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 
         return cast(IRPEvent, self.wrap(self.call_com(lambda: self._com.addEvent(name))))
 
@@ -829,7 +818,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::findEvent(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 
         return cast(IRPEvent, self.wrap(self.call_com(lambda: self._com.findEvent(name))))
 
@@ -857,7 +845,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addNode(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_node import IRPNode
 
         return cast(IRPNode, self.wrap(self.call_com(lambda: self._com.addNode(name))))
 
@@ -885,7 +872,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::findNode(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_node import IRPNode
 
         return cast(IRPNode, self.wrap(self.call_com(lambda: self._com.findNode(name))))
 
@@ -913,7 +899,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addModule(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_module import IRPModule
 
         return cast(IRPModule, self.wrap(self.call_com(lambda: self._com.addModule(name))))
 
@@ -942,7 +927,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addType(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
         return cast(IRPType, self.wrap(self.call_com(lambda: self._com.addType(name))))
 
@@ -970,7 +954,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::findType(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
         return cast(IRPType, self.wrap(self.call_com(lambda: self._com.findType(name))))
 
@@ -998,7 +981,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::findGlobalFunction(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 
         return cast(IRPOperation, self.wrap(self.call_com(lambda: self._com.findGlobalFunction(name))))
 
@@ -1040,7 +1022,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addGlobalObject(java.lang.String name, java.lang.String otherClassName, java.lang.String otherClassPackageName)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
         return cast(IRPRelation, self.wrap(self.call_com(lambda: self._com.addGlobalObject(name, other_class_name, other_class_package_name))))
 
@@ -1068,7 +1049,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::findGlobalObject(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
         return cast(IRPRelation, self.wrap(self.call_com(lambda: self._com.findGlobalObject(name))))
 
@@ -1096,7 +1076,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addGlobalVariable(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 
         return cast(IRPAttribute, self.wrap(self.call_com(lambda: self._com.addGlobalVariable(name))))
 
@@ -1124,7 +1103,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::findGlobalVariable(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 
         return cast(IRPAttribute, self.wrap(self.call_com(lambda: self._com.findGlobalVariable(name))))
 
@@ -1225,7 +1203,6 @@ class IRPPackage(IRPUnit):
                 com.telelogic.rhapsody.core.IRPPort fromPort,
                 com.telelogic.rhapsody.core.IRPPort toPort)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
 
         assoc_com = assoc._com if assoc is not None else None
         from_port_com = from_port._com if from_port is not None else None
@@ -1392,7 +1369,6 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addImplicitObject(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 
         return cast(IRPInstance, self.wrap(self.call_com(lambda: self._com.addImplicitObject(name))))
 
@@ -1417,7 +1393,6 @@ class IRPPackage(IRPUnit):
                 com.telelogic.rhapsody.core.IRPSysMLPort fromPort,
                 com.telelogic.rhapsody.core.IRPSysMLPort toPort)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
 
         assoc_com = assoc._com if assoc is not None else None
         from_port_com = from_port._com if from_port is not None else None

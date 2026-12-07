@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Tuple, cast
+from typing import Tuple, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_ax_view_ctrl import IRPAXViewCtrl
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_edge import IRPGraphEdge
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_element import IRPGraphElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_node import IRPGraphNode
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_unit import IRPUnit
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_edge import IRPGraphEdge
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_element import IRPGraphElement
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_node import IRPGraphNode
 
 
 class IRPDiagram(IRPUnit):
@@ -80,7 +78,6 @@ class IRPDiagram(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPDiagram::addTextBox(java.lang.String text, int xPosition, int yPosition, int nWidth, int nHeight)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_element import IRPGraphElement
 
         return IRPGraphElement(self.call_com(lambda: self._com.AddTextBox(text, x_position, y_position, width, height)))
 
@@ -130,7 +127,6 @@ class IRPDiagram(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPDiagram::addFreeShapeByType(java.lang.String metaType, com.telelogic.rhapsody.core.IRPCollection xPoints, com.telelogic.rhapsody.core.IRPCollection yPoints)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_element import IRPGraphElement
 
         return IRPGraphElement(self.call_com(lambda: self._com.AddFreeShapeByType(type_, x_points._com, y_points._com)))
 
@@ -150,7 +146,6 @@ class IRPDiagram(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPDiagram::AddImage(java.lang.String imagePath, int x, int y, int width, int height)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_element import IRPGraphElement
 
         return IRPGraphElement(self.call_com(lambda: self._com.AddImage(image_path, x, y, width, height)))
 
@@ -175,7 +170,6 @@ class IRPDiagram(IRPUnit):
                 int xSrcPosition, int ySrcPosition, com.telelogic.rhapsody.core.IRPGraphElement trg,
                 int xTrgPosition, int yTrgPosition)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_edge import IRPGraphEdge
 
         return IRPGraphEdge(self.call_com(lambda: self._com.AddNewEdgeByType(type_, source._com, source_x, source_y, target._com, target_x, target_y)))
 
@@ -200,7 +194,6 @@ class IRPDiagram(IRPUnit):
                 com.telelogic.rhapsody.core.IRPGraphNode src, int xSrcPosition, int ySrcPosition,
                 com.telelogic.rhapsody.core.IRPGraphNode trg, int xTrgPosition, int yTrgPosition)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_edge import IRPGraphEdge
 
         return IRPGraphEdge(self.call_com(lambda: self._com.AddNewEdgeForElement(element._com, source._com, source_x, source_y, target._com, target_x, target_y)))
 
@@ -220,7 +213,6 @@ class IRPDiagram(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPDiagram::addNewNodeByType(java.lang.String type, int x, int y, int width, int height)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_node import IRPGraphNode
 
         return IRPGraphNode(self.call_com(lambda: self._com.AddNewNodeByType(type_, x, y, width, height)))
 
@@ -240,7 +232,6 @@ class IRPDiagram(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPDiagram::addNewNodeForElement(com.telelogic.rhapsody.core.IRPModelElement element, int x, int y, int width, int height)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_node import IRPGraphNode
 
         return IRPGraphNode(self.call_com(lambda: self._com.AddNewNodeForElement(element._com, x, y, width, height)))
 
