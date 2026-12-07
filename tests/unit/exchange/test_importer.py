@@ -189,13 +189,27 @@ class TestApplyTableViewUseOwnerScope:
 
     def test_scope_wiring_survives_use_owner_scope_key(self) -> None:
         """A scope list still wires set_scope even with the stub unavailable."""
-        importer = _make_importer()
+        target = MagicMock()
+        target.name = "A"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [target]
+        importer = _make_importer(project=project)
         view = MagicMock()
         view.name = "SwPV09"
 
         importer._apply_table_view_extras(cast("IRPTableView", view), {"scope": ["A"]})
 
         view.set_scope.assert_called_once()
+
+    def test_unresolved_scope_does_not_call_set_scope_on_empty_collection(self) -> None:
+        importer = _make_importer()
+        view = MagicMock()
+        view.name = "SwPV09"
+
+        importer._apply_table_view_extras(cast("IRPTableView", view), {"scope": ["Missing"]})
+
+        view.set_scope.assert_not_called()
+        cast(MagicMock, importer.app.create_new_collection).assert_not_called()
 
 
 class TestApplyTagReadOnlyMembers:
@@ -301,6 +315,52 @@ class TestObjectClassifierPrefersClass:
         importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
 
         assert obj.of_class is cls
+
+
+class TestResolveClassifierByPath:
+    """Full-path references resolve by direct descent, without a recursive search."""
+
+    def test_path_resolves_without_recursive_lookup(self) -> None:
+        leaf = MagicMock()
+        leaf.name = "Iface"
+        leaf.meta_class = "Class"
+        leaf.get_nested_elements.return_value = []
+        package = MagicMock()
+        package.name = "Pkg"
+        package.meta_class = "Package"
+        package.get_nested_elements.return_value = [leaf]
+        root = MagicMock()
+        root.get_nested_elements.return_value = [package]
+        importer = _make_importer(project=root)
+
+        with patch.object(importer, "_find_element_by_name") as recursive:
+            resolved = importer.resolve_classifier("Pkg::Iface", "Class")
+
+        assert resolved is leaf
+        recursive.assert_not_called()
+
+    def test_path_outside_import_root_resolves_from_project(self) -> None:
+        leaf = MagicMock()
+        leaf.name = "SomeEvent"
+        leaf.meta_class = "Event"
+        leaf.get_nested_elements.return_value = []
+        folder = MagicMock()
+        folder.name = "Types"
+        folder.meta_class = "Package"
+        folder.get_nested_elements.return_value = [leaf]
+        profile = MagicMock()
+        profile.name = "ProfilePkg"
+        profile.meta_class = "Profile"
+        profile.get_nested_elements.return_value = [folder]
+        project = MagicMock()
+        project.get_nested_elements.return_value = [profile]
+        importer = _make_importer(project=MagicMock())
+        importer.app = MagicMock()
+        importer.app.active_project.return_value = project
+
+        resolved = importer.resolve_by_path("ProfilePkg::Types::SomeEvent", "Event")
+
+        assert resolved is leaf
 
 
 class TestApplyStereotypesGuarded:
@@ -909,6 +969,8 @@ class TestApplyPortExtras:
         importer = _make_importer(project=project)
         port = MagicMock()
         port.name = "p1"
+        port.provided_interfaces.count = 0
+        port.required_interfaces.count = 0
 
         importer._apply_port_extras(
             cast("IRPPort", port),
@@ -917,6 +979,23 @@ class TestApplyPortExtras:
 
         port.add_provided_interface.assert_called_once_with(iface1)
         port.add_required_interface.assert_called_once_with(iface2)
+
+    def test_existing_interface_is_not_added_again(self) -> None:
+        iface = MagicMock()
+        iface.name = "IFoo"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [iface]
+        importer = _make_importer(project=project)
+        port = MagicMock()
+        port.name = "p1"
+        provided = MagicMock()
+        provided.count = 1
+        provided.get_item.return_value = iface
+        port.provided_interfaces = provided
+
+        importer._apply_port_extras(cast("IRPPort", port), {"provided_interfaces": ["IFoo"]})
+
+        port.add_provided_interface.assert_not_called()
 
 
 class TestApplyEventExtras:

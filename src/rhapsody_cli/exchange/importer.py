@@ -18,6 +18,7 @@ from rhapsody_cli.exchange.validation import count_elements, validate_document
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
@@ -193,6 +194,16 @@ class RhapsodyImporter(RhapsodyModelHelper):
             call()
         except (AttributeError, RhapsodyRuntimeException) as exc:
             self._warn("Cannot %s (%s); skipped", description, exc)
+
+    def _has_element_named(self, collection: IRPCollection, name: str) -> bool:
+        """Check a 1-based COM collection for an element with the given name."""
+        try:
+            for index in range(1, collection.count + 1):
+                if collection.get_item(index).name == name:
+                    return True
+        except (AttributeError, RhapsodyRuntimeException):
+            return False
+        return False
 
     def resolve_classifier(self, name: str, meta_class: Optional[str] = None) -> Optional[IRPModelElement]:
         """Resolve a classifier by name, recording misses in the stats payload.
@@ -602,24 +613,28 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 )
         for iface_name in cast(List[str], spec.get("provided_interfaces", [])):
             iface = self.resolve_classifier(iface_name, "Class")
-            if iface is not None:
-                self._try_call(f"add provided interface '{iface_name}'", partial(port.add_provided_interface, cast(IRPClass, iface)))
-            else:
+            if iface is None:
                 self._warn(
                     "Cannot resolve provided_interface '%s' for port '%s'",
                     iface_name,
                     port.name,
                 )
+                continue
+            if self._has_element_named(port.provided_interfaces, iface.name):
+                continue
+            self._try_call(f"add provided interface '{iface_name}'", partial(port.add_provided_interface, cast(IRPClass, iface)))
         for iface_name in cast(List[str], spec.get("required_interfaces", [])):
             iface = self.resolve_classifier(iface_name, "Class")
-            if iface is not None:
-                self._try_call(f"add required interface '{iface_name}'", partial(port.add_required_interface, cast(IRPClass, iface)))
-            else:
+            if iface is None:
                 self._warn(
                     "Cannot resolve required_interface '%s' for port '%s'",
                     iface_name,
                     port.name,
                 )
+                continue
+            if self._has_element_named(port.required_interfaces, iface.name):
+                continue
+            self._try_call(f"add required interface '{iface_name}'", partial(port.add_required_interface, cast(IRPClass, iface)))
 
     def _apply_event_extras(self, event: IRPEvent, spec: Dict[str, object]) -> None:
         """Apply Event-specific fields: base_event, super_event."""
@@ -729,17 +744,16 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 view.name,
             )
         scope_names = cast(List[str], spec.get("scope", []))
-        if not scope_names:
+        targets = [target for name in scope_names if (target := self.resolve_classifier(name)) is not None]
+        if not targets:
             return
         try:
             collection = self.app.create_new_collection()
         except Exception:
             self._warn("Cannot create scope collection for table view '%s'; skipped", view.name)
             return
-        for name in scope_names:
-            target = self.resolve_classifier(name)
-            if target is not None:
-                self._try_call(f"add table scope '{name}'", partial(collection.add_item, target))
+        for target in targets:
+            self._try_call(f"add table scope '{target.name}'", partial(collection.add_item, target))
         self._try_call(f"set table scope on '{view.name}'", partial(view.set_scope, collection))
 
     def _apply_diagram_extras(self, diagram: IRPModelElement, spec: Dict[str, object]) -> None:

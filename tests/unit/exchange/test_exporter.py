@@ -262,6 +262,25 @@ class TestExportOperation:
         assert arguments[0]["direction"] == "in"
 
 
+class TestExportReferencePaths:
+    """Reference fields export full paths relative to the export root."""
+
+    def test_reference_strips_export_root_prefix(self) -> None:
+        exporter = _make_exporter()
+        exporter._root_path = "Root"
+        target = MagicMock()
+        target.name = "Iface"
+        target.get_full_path_name.return_value = "Root::Pkg::Iface"
+
+        assert exporter._reference(target) == "Pkg::Iface"
+
+    def test_returns_name_when_full_path_is_unavailable(self) -> None:
+        exporter = _make_exporter()
+        target = SimpleNamespace(name="int")
+
+        assert exporter._reference(target) == "int"
+
+
 class TestExportArgument:
     """UTS_XCH_00070: _export_argument."""
 

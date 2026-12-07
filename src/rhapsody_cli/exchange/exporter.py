@@ -62,6 +62,9 @@ class RhapsodyExporter(RhapsodyModelHelper):
     #: Initialized by export(); None outside a full export (skips are not recorded).
     exchange_stats: Optional[ExchangeStats] = None
 
+    #: Full path of the export root; reference paths are written relative to it.
+    _root_path: str = ""
+
     def export(self, container: IRPModelElement) -> Dict[str, object]:
         """Export the container's children to a YAML dict.
 
@@ -74,6 +77,8 @@ class RhapsodyExporter(RhapsodyModelHelper):
         """
         wrapped = self._wrap_if_needed(container)
         self.exchange_stats = {"elements": 0, "skipped": []}
+        root_path = self._safe_read(lambda: wrapped.get_full_path_name())
+        self._root_path = root_path if isinstance(root_path, str) else ""
         project_name = self._get_project_name(wrapped)
         children = self._collect_children(wrapped)
         model_list: List[Dict[str, object]] = []
@@ -156,7 +161,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         operation = cast(IRPOperation, element)  # registry guarantees IRPOperation
         spec: Dict[str, object] = {"name": operation.name, "type": "Operation"}
         return_classifier = self._safe_read(lambda: operation.returns)
-        return_name = self.get_classifier_name(return_classifier) if return_classifier is not None else None
+        return_name = self._reference(return_classifier)
         if return_name:
             spec["return_type"] = return_name
         is_static = self._safe_read(lambda: operation.is_static)
@@ -170,7 +175,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
     def _export_argument(self, arg: IRPModelElement) -> Dict[str, object]:
         spec: Dict[str, object] = {"name": arg.name, "type": "Argument"}
         type_classifier = cast(Optional[IRPModelElement], self._safe_prop(arg, "type"))
-        type_name = self.get_classifier_name(type_classifier) if type_classifier is not None else None
+        type_name = self._reference(type_classifier)
         if type_name:
             spec["data_type"] = type_name
         direction = self._safe_get(arg, "argument_direction")
@@ -182,7 +187,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         attribute = cast(IRPAttribute, element)  # registry guarantees IRPAttribute
         spec: Dict[str, object] = {"name": attribute.name, "type": "Attribute"}
         type_classifier = self._safe_read(lambda: attribute.type)
-        type_name = self.get_classifier_name(type_classifier) if type_classifier is not None else None
+        type_name = self._reference(type_classifier)
         if type_name:
             spec["data_type"] = type_name
         visibility = self._safe_read(lambda: attribute.visibility)
@@ -200,7 +205,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         obj = cast(IRPInstance, element)  # registry maps Object/Instance to IRPInstance
         spec: Dict[str, object] = {"name": obj.name, "type": "Object"}
         classifier = self._safe_read(lambda: obj.of_class)
-        classifier_name = self.get_classifier_name(classifier) if classifier is not None else None
+        classifier_name = self._reference(classifier)
         if classifier_name:
             spec["classifier"] = classifier_name
         return spec
@@ -212,7 +217,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         dependency = cast(IRPDependency, element)  # registry guarantees IRPDependency
         spec: Dict[str, object] = {"name": dependency.name, "type": "Dependency"}
         target = self._safe_read(lambda: dependency.depends_on)
-        target_name = self._classifier_name(target)
+        target_name = self._reference(target)
         if target_name:
             spec["depends_on"] = target_name
         return spec
@@ -220,7 +225,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
     def _export_generalization(self, gen: IRPModelElement) -> Dict[str, object]:
         spec: Dict[str, object] = {"name": gen.name, "type": "Generalization"}
         base = self._safe_prop(gen, "base_class")
-        base_name = self._classifier_name(base)
+        base_name = self._reference(base)
         if base_name:
             spec["base_class"] = base_name
         visibility = self._safe_prop(gen, "visibility")
@@ -238,11 +243,11 @@ class RhapsodyExporter(RhapsodyModelHelper):
         if relation_type:
             spec["relation_type"] = relation_type
         source = self._safe_read(lambda: rel.of_class)
-        source_name = self._classifier_name(source)
+        source_name = self._reference(source)
         if source_name:
             spec["from"] = source_name
         target = self._safe_read(lambda: rel.other_class)
-        target_name = self._classifier_name(target)
+        target_name = self._reference(target)
         if target_name:
             spec["to"] = target_name
         multiplicity = self._safe_read(lambda: rel.multiplicity)
@@ -270,7 +275,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         if is_reversed is not None:
             spec["is_reversed"] = bool(is_reversed)
         contract = self._safe_read(lambda: port.port_contract)
-        contract_name = self._classifier_name(contract)
+        contract_name = self._reference(contract)
         if contract_name:
             spec["contract"] = contract_name
         provided = self._interface_names(self._safe_read(lambda: port.provided_interfaces))
@@ -285,11 +290,11 @@ class RhapsodyExporter(RhapsodyModelHelper):
         event = cast(IRPEvent, element)  # registry guarantees IRPEvent
         spec: Dict[str, object] = {"name": event.name, "type": "Event"}
         base = self._safe_read(lambda: event.base_event)
-        base_name = self._classifier_name(base)
+        base_name = self._reference(base)
         if base_name:
             spec["base_event"] = base_name
         sup = self._safe_read(lambda: event.super_event)
-        sup_name = self._classifier_name(sup)
+        sup_name = self._reference(sup)
         if sup_name:
             spec["super_event"] = sup_name
         return spec
@@ -298,7 +303,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         reception = cast(IRPEventReception, element)  # registry guarantees IRPEventReception
         spec: Dict[str, object] = {"name": reception.name, "type": "EventReception"}
         event = self._safe_read(reception.get_event)  # bound method: no lambda needed
-        event_name = self._classifier_name(event)
+        event_name = self._reference(event)
         if event_name:
             spec["event"] = event_name
         return spec
@@ -432,6 +437,40 @@ class RhapsodyExporter(RhapsodyModelHelper):
             pass
         return names
 
+    def _collection_references(self, collection: Optional[IRPCollection]) -> List[str]:
+        """Read full-path references from a 1-based IRPCollection."""
+        references: List[str] = []
+        if collection is None:
+            return references
+        try:
+            count = int(collection.count)
+            for index in range(1, count + 1):
+                reference = self._reference(collection.get_item(index))
+                if reference:
+                    references.append(reference)
+        except Exception:
+            pass
+        return references
+
+    def _reference(self, element: object) -> Optional[str]:
+        """Serialize one reference as a full path relative to the export root.
+
+        Import can then descend the path directly instead of searching the
+        whole project recursively. Elements outside the export root keep their
+        full path; elements without a readable path fall back to their name.
+        """
+        if element is None:
+            return None
+        wrapped = self._wrap_if_needed(element)
+        path = self._safe_read(lambda: wrapped.get_full_path_name())
+        if isinstance(path, str) and path:
+            prefix = self._root_path + "::"
+            if self._root_path and path.startswith(prefix):
+                return path[len(prefix) :]
+            return path
+        name = self._safe_read(lambda: wrapped.name)
+        return str(name) if name is not None else None
+
     def _safe_read(self, read: Callable[[], _T]) -> Optional[_T]:
         """Read one typed wrapper member, returning None when it cannot be read.
 
@@ -475,7 +514,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         if url:
             spec["url"] = url
         target = self._safe_read(lambda: link.target)
-        target_name = self._scalar(self._safe_read(lambda: target.name)) if target is not None else None
+        target_name = self._reference(target)
         if target_name:
             spec["target"] = target_name
         return spec
@@ -491,9 +530,9 @@ class RhapsodyExporter(RhapsodyModelHelper):
         # unavailable) that raise NotImplementedError — there is no live
         # value to read.
         scope = self._safe_read(view.get_scope)
-        names = self._collection_names(scope)
-        if names:
-            spec["scope"] = names
+        references = self._collection_references(scope)
+        if references:
+            spec["scope"] = references
         content = self._safe_read(lambda: view.get_content("ASCII"))
         if isinstance(content, str) and content:
             spec["content"] = content
@@ -516,12 +555,9 @@ class RhapsodyExporter(RhapsodyModelHelper):
                 except Exception:
                     model = None
                 if model is not None:
-                    try:
-                        name = model.name
-                    except Exception:
-                        name = None
-                    if name:
-                        entry["model_element"] = name
+                    reference = self._reference(model)
+                    if reference:
+                        entry["model_element"] = reference
                 entries.append(entry)
         except Exception:
             pass
@@ -540,7 +576,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         if description:
             spec["description"] = description
         elements = self._safe_read(diagram.get_elements_in_diagram)  # bound method
-        spec["elements"] = self._collection_names(elements)
+        spec["elements"] = self._collection_references(elements)
         spec["graphics"] = self._export_graphics(diagram)
         return spec
 
@@ -589,19 +625,10 @@ class RhapsodyExporter(RhapsodyModelHelper):
         except Exception:
             return []
         for item in items:
-            name = self._classifier_name(item)
+            name = self._reference(item)
             if name:
                 result.append(name)
         return result
-
-    def _classifier_name(self, classifier: object) -> Optional[str]:
-        if classifier is None:
-            return None
-        try:
-            wrapped = self._wrap_if_needed(classifier)
-            return wrapped.name
-        except Exception:
-            return None
 
 
 #: Curated exporters by exchange type — exactly ``exchange.schema.CURATED_TYPES``.

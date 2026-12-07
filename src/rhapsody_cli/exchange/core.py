@@ -330,11 +330,55 @@ class RhapsodyModelHelper:
     # Resolution
     # ------------------------------------------------------------------
 
+    def resolve_by_path(self, path: str, meta_class: Optional[str] = None) -> Optional[IRPModelElement]:
+        """Resolve a ``::``-separated reference by descending direct children.
+
+        Full-path references written by the exporter avoid the recursive
+        project walk that dominates import time. A leading segment equal to
+        the import root's name is ignored; bare names return ``None`` so the
+        caller keeps the legacy recursive lookup.
+        """
+        if self.project is None or "::" not in path:
+            return None
+        parts = path.split("::")
+        if parts and parts[0] == self.project.name:
+            parts = parts[1:]
+        wanted = normalize_exchange_type(meta_class) if meta_class is not None else None
+        for root in (self.project, self.app.active_project()):
+            if root is None:
+                continue
+            found = self._descend_path(root, parts, wanted)
+            if found is not None:
+                return found
+        return None
+
+    def _descend_path(self, container: IRPModelElement, parts: List[str], wanted: Optional[str]) -> Optional[IRPModelElement]:
+        """Walk path segments through direct children only."""
+        current = container
+        for index, part in enumerate(parts):
+            try:
+                children = current.get_nested_elements()
+            except Exception:
+                return None
+            match: Optional[IRPModelElement] = None
+            for child in children:
+                if child.name != part:
+                    continue
+                if wanted is not None and index == len(parts) - 1 and normalize_exchange_type(child.meta_class) != wanted:
+                    continue
+                match = child
+                break
+            if match is None:
+                return None
+            current = match
+        return current
+
     def resolve_classifier(self, name: str, meta_class: Optional[str] = None) -> Optional[IRPModelElement]:
         """Find a classifier by name in the import root, preferring a metaclass.
 
-        Document references are bare names, and models legally contain a
-        Package and a Class sharing one name (live case: Object.classifier
+        Full-path references descend directly; bare names (older documents)
+        still use the recursive search. Models legally contain a Package and
+        a Class sharing one name (live case: Object.classifier
         ``SwSubSysName`` under a same-named root package — binding the Package
         made the COM ofClass setter answer 'Type mismatch'). When ``meta_class``
         is given (the exchange type the reference site expects), a typed match
@@ -347,6 +391,9 @@ class RhapsodyModelHelper:
         """
         if self.project is None:
             return None
+        by_path = self.resolve_by_path(name, meta_class)
+        if by_path is not None:
+            return by_path
         if meta_class is not None:
             typed = self._find_element_by_name_and_type(self.project, name, normalize_exchange_type(meta_class))
             if typed is not None:
