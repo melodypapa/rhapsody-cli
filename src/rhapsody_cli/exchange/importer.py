@@ -138,15 +138,18 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Apply tags one by one, so one rejected key cannot abort the import.
 
         Stereotype tags go through the documented tag API: ``getTag`` finds the
-        tag instance defined by the element's applied stereotypes and
-        ``setTagValue`` writes the value (``setPropertyValue`` alone answers
-        ``OLE_E_ENUM_NOMORE (0x80040002)`` for tags that are not registered as
-        properties). ``setPropertyValue`` remains the fallback for undefined
-        tags; every rejection warns and keeps the import going.
+        tag instance defined by the element's applied stereotypes. When the
+        element has no local instance, the project-level ``Tag`` definition is
+        resolved and passed to ``setTagValue`` (``setPropertyValue`` answers
+        ``OLE_E_ENUM_NOMORE (0x80040002)`` for a bare tag name). Plain
+        properties remain the last fallback; every rejection warns and keeps
+        the import going.
         """
         for name, value in tags.items():
             try:
                 tag = element.get_tag(name)
+                if tag is None:
+                    tag = self.resolve_tag(name)
                 if tag is not None:
                     element.set_tag_value(tag, str(value))
                 else:
@@ -670,8 +673,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Apply Tag-specific fields.
 
         ``value``/``multiplicity``/``tag_meta_class`` are writable. ``base`` and
-        ``from_profile`` are read-only in the pywin32 interface, so those keys
-        warn instead of assigning (the export side still reads them).
+        ``from_profile`` are derived from the tag's profile definition — they
+        have no setter in JavaDoc or pywin32 — so those document keys are
+        informational and ignored on import (the export side still reads them).
         """
         if "value" in spec:
             try:
@@ -688,9 +692,6 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 tag.tag_meta_class = cast(str, spec["tag_meta_class"])
             except (AttributeError, RhapsodyRuntimeException) as exc:
                 self._warn("Cannot set tag_meta_class on '%s' (%s); skipped", tag.name, exc)
-        for key in ("base", "from_profile"):
-            if key in spec:
-                self._warn("pywin32 exposes IRPTag.%s read-only; skipped %s for tag '%s'", key, key, tag.name)
 
     def _apply_hyperlink_extras(self, link: IRPHyperLink, spec: Dict[str, object]) -> None:
         """Apply HyperLink-specific fields: url, target."""

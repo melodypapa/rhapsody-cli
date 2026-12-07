@@ -84,6 +84,7 @@ def _make_importer(project: Optional[IRPModelElement] = None) -> RhapsodyImporte
     importer = RhapsodyImporter.__new__(RhapsodyImporter)
     importer.app = MagicMock()
     importer.project = cast(Optional["IRPProject"], project)
+    importer._tag_index = None
     return importer
 
 
@@ -198,9 +199,9 @@ class TestApplyTableViewUseOwnerScope:
 
 
 class TestApplyTagReadOnlyMembers:
-    """base/from_profile are read-only in pywin32 — import warns instead of assigning."""
+    """base/from_profile are derived from the profile and have no setter — import ignores them silently."""
 
-    def test_base_and_from_profile_warn(self) -> None:
+    def test_base_and_from_profile_are_ignored_without_warning(self) -> None:
         importer = _make_importer()
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
         tag = MagicMock()
@@ -210,8 +211,7 @@ class TestApplyTagReadOnlyMembers:
 
         stats = importer.exchange_stats
         assert stats is not None
-        assert any("base" in warning for warning in stats["warnings"])
-        assert any("from_profile" in warning for warning in stats["warnings"])
+        assert stats["warnings"] == []
 
 
 class TestApplyTagsUsesTagValue:
@@ -228,6 +228,24 @@ class TestApplyTagsUsesTagValue:
 
         element.get_tag.assert_called_once_with("IntendedUse")
         element.set_tag_value.assert_called_once_with(tag, "SwSystem")
+        element.set_property_value.assert_not_called()
+
+    def test_project_tag_definition_is_used_when_element_has_no_local_tag(self) -> None:
+        tag_definition = MagicMock()
+        tag_definition.name = "IntendedUse"
+        tag_definition.meta_class = "Tag"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [tag_definition]
+        importer = _make_importer()
+        importer.app = MagicMock()
+        importer.app.active_project.return_value = project
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        element.get_tag.return_value = None
+
+        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+
+        element.set_tag_value.assert_called_once_with(tag_definition, "SwSystem")
         element.set_property_value.assert_not_called()
 
     def test_undefined_tag_falls_back_to_set_property_value(self) -> None:
