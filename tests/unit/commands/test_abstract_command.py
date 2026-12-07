@@ -68,6 +68,9 @@ class TestAbstractCommand:
         action = FakeAction()
         group = ConcreteCommand(action)
         root = argparse.ArgumentParser(prog="rhapsody-cli")
+        # The real root parser always supplies --format (build_root_parser);
+        # the fixture mirrors that so run()'s direct namespace.format read works.
+        root.add_argument("--format", choices=["table", "json", "csv"], default="table")
         subparsers = root.add_subparsers(dest="command", required=True)
         group.register(subparsers)
         namespace = root.parse_args(["concrete", "run", "--name", "hello"])

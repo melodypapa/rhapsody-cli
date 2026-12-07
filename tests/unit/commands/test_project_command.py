@@ -68,7 +68,7 @@ class TestProjectListAction:
         """Regression test: the list action must read the ``filename`` property (not the
         non-existent get_path()) on each project to render its table row."""
         action = ProjectListAction()
-        args = argparse.Namespace(verbose=False, dry_run=False, yes=True)
+        args = argparse.Namespace(format="table", verbose=False, dry_run=False, yes=True)
 
         fake_project = MagicMock(name="FakeProject")
         fake_project.name = "MyProject"

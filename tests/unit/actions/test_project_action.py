@@ -53,7 +53,7 @@ class TestProjectListFormat:
         fake_app.projects = [project]
 
         with patch.object(action, "_connect_app", return_value=fake_app):
-            action.execute(argparse.Namespace())
+            action.execute(argparse.Namespace(format="table"))
 
         out = capsys.readouterr().out
         assert "PkgA" in out and "a.rpy" in out
