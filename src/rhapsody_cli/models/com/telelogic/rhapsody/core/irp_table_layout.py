@@ -27,56 +27,56 @@ class IRPTableLayout(IRPUnit):
     _PYWIN_INTERFACE = "IRPTableLayout"
 
     # IRPTableLayout method parity checklist:
-    # [x] add_column                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_column_ex                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] column_count                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_collapse_first_column     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_context            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_default_width      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_implementation_allow_new [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_implementation_allow_select [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_implementation_cell_type [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_implementation_display_property [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_implementation_getter_code [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_implementation_imports [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_implementation_picker_code [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_implementation_setter_code [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_name               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_property           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_column_type               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_columns                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_element_types             [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_from_element_types        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_from_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_relation_table            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_result_list               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_to_element_types          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_to_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_to_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] remove_column                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_collapse_first_column     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_context            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_default_width      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_implementation_allow_new [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_implementation_allow_select [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_implementation_cell_type [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_implementation_display_property [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_implementation_getter_code [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_implementation_imports [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_implementation_picker_code [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_implementation_setter_code [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_name               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_property           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_column_type               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_element_types             [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_from_element_types        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_from_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_relation_table            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_to_element_types          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_to_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_to_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_column                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_column_ex                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] column_count                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_collapse_first_column     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_context            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_default_width      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_implementation_allow_new [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_implementation_allow_select [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_implementation_cell_type [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_implementation_display_property [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_implementation_getter_code [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_implementation_imports [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_implementation_picker_code [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_implementation_setter_code [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_name               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_property           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_type               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_columns                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_element_types             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_from_element_types        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_from_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_relation_table            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_result_list               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_to_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_to_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_to_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] remove_column                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_collapse_first_column     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_context            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_default_width      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_implementation_allow_new [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_implementation_allow_select [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_implementation_cell_type [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_implementation_display_property [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_implementation_getter_code [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_implementation_imports [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_implementation_picker_code [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_implementation_setter_code [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_name               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_property           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_column_type               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_element_types             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_from_element_types        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_from_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_relation_table            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_to_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_to_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_to_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_unit methods (covered by irp_unit checklist)
     # No deprecated IRPTableLayout methods.

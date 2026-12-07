@@ -21,10 +21,10 @@ class IRPMessagePoint(IRPModelElement):
 
     # IRPMessagePoint method parity checklist:
     # [x] classifier_role               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] interaction_occurrence        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] interaction_operator          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] message                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] type                          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] interaction_occurrence        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] interaction_operator          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] message                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] type                          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPMessagePoint methods.
 

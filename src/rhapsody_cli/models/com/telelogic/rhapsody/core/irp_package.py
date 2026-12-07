@@ -52,66 +52,66 @@ class IRPPackage(IRPUnit):
     _PYWIN_INTERFACE = "IRPPackage"
 
     # IRPPackage method parity checklist:
-    # [x] add_activity_diagram  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_actor  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_class  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] add_collaboration_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_component_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_deployment_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_event  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] add_flow_items  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_flows  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_global_function  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] add_global_object  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_global_variable  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] add_implicit_object  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] add_instance_specification  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_link  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] add_link_between_sysml_ports  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] add_module  [x] impl  [x] docstring  [ ] unit test  [x] integration test
+    # [x] add_activity_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_actor  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_class  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_collaboration_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_component_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_deployment_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_event  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_flow_items  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_flows  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_global_function  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_global_object  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_global_variable  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_implicit_object  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_instance_specification  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_link  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_link_between_sysml_ports  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_module  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_nested_package  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] add_node  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_object_model_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_panel_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] add_sequence_diagram  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] add_statechart  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_timing_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_type  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] add_node  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_object_model_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_panel_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_sequence_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_statechart  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_timing_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_type  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_use_case  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] add_use_case_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_actor  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] delete_class  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] delete_collaboration_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_component_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_deployment_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_event  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] delete_flow_items  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] delete_flows  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] delete_global_function  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_global_object  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_global_variable  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_node  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_object_model_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] delete_package  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] delete_panel_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_sequence_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_timing_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_type  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_use_case  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_use_case_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_actor  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_all_by_name  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] find_class  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] find_event  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_global_function  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_global_object  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_global_variable  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_node  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_type  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_usage  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_use_case  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] add_use_case_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_actor  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_class  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_collaboration_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_component_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_deployment_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_event  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_flow_items  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_flows  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_global_function  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_global_object  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_global_variable  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_node  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_object_model_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_package  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_panel_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_sequence_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_timing_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_type  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_use_case  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_use_case_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_actor  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_all_by_name  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_class  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_event  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_global_function  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_global_object  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_global_variable  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_node  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_type  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_usage  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_use_case  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_actors  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_all_nested_elements  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_all_nested_elements  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] get_behavioral_diagrams  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [x] get_classes  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] get_collaboration_diagrams  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
@@ -127,7 +127,7 @@ class IRPPackage(IRPUnit):
     # [ ] get_instance_specifications  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_links  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_modules  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] get_namespace  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_namespace  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] get_nested_classifiers  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_nested_components  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [x] get_nodes  [x] impl  [x] docstring  [x] unit test  [ ] integration test
@@ -135,7 +135,7 @@ class IRPPackage(IRPUnit):
     # [x] get_packages  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] get_panel_diagrams  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [x] get_remote_requirements_populate_mode  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_root_instance_specifications  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_root_instance_specifications  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_saved_in_seperate_directory  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_sequence_diagrams  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [ ] get_source_artifacts  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
@@ -144,14 +144,14 @@ class IRPPackage(IRPUnit):
     # [ ] get_use_case_diagrams  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [x] get_use_cases  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_user_defined_stereotypes  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] login_to_remote_artifact_server  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] populate_remote_requirements  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] re_calculate_events_base_id  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_remote_requirements_populate_mode  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] login_to_remote_artifact_server  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] populate_remote_requirements  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] re_calculate_events_base_id  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_remote_requirements_populate_mode  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_saved_in_seperate_directory  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] update_contained_diagrams_on_server  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] update_contained_matrices_on_server  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] update_contained_tables_on_server  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] update_contained_diagrams_on_server  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] update_contained_matrices_on_server  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] update_contained_tables_on_server  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_unit / irp_model_element methods (covered by rp_unit / rp_model_element checklists)
     # No deprecated IRPPackage methods.
 

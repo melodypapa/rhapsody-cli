@@ -15,8 +15,8 @@ class IRPInteractionOperator(IRPModelElement):
     """
 
     # IRPInteractionOperator method parity checklist:
-    # [x] interaction_operands          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] interaction_type              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] interaction_operands          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] interaction_type              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPInteractionOperator methods.
 

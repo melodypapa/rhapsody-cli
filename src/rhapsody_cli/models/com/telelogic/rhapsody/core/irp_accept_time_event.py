@@ -14,7 +14,7 @@ class IRPAcceptTimeEvent(IRPState):
     """
 
     # IRPAcceptTimeEvent method parity checklist:
-    # [x] duration_time                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] duration_time                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_state methods (covered by irp_state checklist)
     # [inherited] irp_state_vertex methods (covered by irp_state_vertex checklist)

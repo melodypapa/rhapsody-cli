@@ -26,20 +26,20 @@ class IRPMatrixLayout(IRPUnit):
     _PYWIN_INTERFACE = "IRPMatrixLayout"
 
     # IRPMatrixLayout method parity checklist:
-    # [x] get_cell_element_types          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_from_element_types          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_from_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_to_element_types            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_to_element_types_query_to_use  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_to_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_cell_element_types          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_from_element_types          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_from_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_to_element_types            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_to_element_types_query_to_use  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_to_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_cell_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_from_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_from_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_to_element_types            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_to_element_types_query_to_use  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_to_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_cell_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_from_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_from_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_to_element_types            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_to_element_types_query_to_use  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_to_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_unit methods (covered by irp_unit checklist)
     # No deprecated IRPMatrixLayout methods.

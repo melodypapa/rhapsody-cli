@@ -27,26 +27,26 @@ class IRPTransition(IRPModelElement):
     """
 
     # IRPTransition method parity checklist:
-    # [x] get_inherits_from             [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_its_action                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_its_guard                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_its_trigger               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_of_state                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_default_transition         [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_overridden                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_static_reaction            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] its_compound_source           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] its_label                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] its_source                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] its_statechart                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] its_target                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] override_inheritance          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] reset_label_inheritance       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_its_action                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_its_guard                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_its_label                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_its_trigger               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] unoverride_inheritance        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_inherits_from             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_its_action                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_its_guard                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_its_trigger               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_of_state                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_default_transition         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_overridden                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_static_reaction            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] its_compound_source           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] its_label                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] its_source                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] its_statechart                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] its_target                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] override_inheritance          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] reset_label_inheritance       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_its_action                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_its_guard                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_its_label                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_its_trigger               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] unoverride_inheritance        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPTransition methods.
 

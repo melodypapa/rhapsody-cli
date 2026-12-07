@@ -10,7 +10,7 @@ class IRPTemplateInstantiation(IRPModelElement):
     """Wraps ``IRPTemplateInstantiation``: an instantiation of a template class."""
 
     # IRPTemplateInstantiation member parity checklist:
-    # [x] template_instantiation_parameters  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] template_instantiation_parameters  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element members (covered by irp_model_element checklist)
     # No deprecated IRPTemplateInstantiation members.
 

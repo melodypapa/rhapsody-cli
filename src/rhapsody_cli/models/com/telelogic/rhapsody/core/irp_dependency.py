@@ -11,11 +11,11 @@ class IRPDependency(IRPModelElement):
     _PYWIN_INTERFACE = "IRPDependency"
 
     # IRPDependency parity checklist (typelib authority 2026-11-26):
-    # [x] dependent                          property (read/write)                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] depends_on                         property (read/write)                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_need_to_migrate                 JavaDoc-only, documented unavailable  [x] stub  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_link_type                      JavaDoc-only, documented unavailable  [x] stub  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_owner_without_changing_dependent  method                             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] dependent                          property (read/write)                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] depends_on                         property (read/write)                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_need_to_migrate                 JavaDoc-only, documented unavailable  [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_link_type                      JavaDoc-only, documented unavailable  [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_owner_without_changing_dependent  method                             [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by IRPModelElement checklists)
     # No deprecated IRPDependency methods.
 

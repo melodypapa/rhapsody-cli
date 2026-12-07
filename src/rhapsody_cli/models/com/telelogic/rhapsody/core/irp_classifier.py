@@ -53,10 +53,10 @@ class IRPClassifier(IRPUnit):
     # [x] find_nested_classifier            [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] find_nested_classifier_recursive   [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] find_relation                    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] find_trigger                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] find_trigger                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] activity_diagram              [x] impl  [x] docstring  [x] unit test  [x] integration test   (doc recommends behavioral_diagrams)
     # [x] attributes                   [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
-    # [x] get_attributes_including_bases     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_attributes_including_bases     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] base_classifiers              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] behavioral_diagrams           [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] derived_classifiers           [x] impl  [x] docstring  [x] unit test  [x] integration test

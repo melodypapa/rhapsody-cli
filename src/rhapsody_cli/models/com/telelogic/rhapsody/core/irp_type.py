@@ -32,34 +32,34 @@ class IRPType(IRPClassifier):
         super().__init__(_cast_type_dispatch(com_obj))
 
     # IRPType method parity checklist:
-    # [x] add_enumeration_literal        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] declaration                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] delete_enumeration_literal     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] enumeration_literals           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_array                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_enum                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_equal_to                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_implicit                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_kind_enumeration            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_kind_language               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_kind_struct                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_kind_typedef                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_kind_union                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_pointer                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_pointer_to_pointer           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_predefined                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_reference                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_reference_to_pointer         [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_struct                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_template                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_typedef                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_typedef_constant           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_typedef_ordered            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_typedef_reference          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_union                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] kind                          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] typedef_base_type             [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] typedef_multiplicity          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_enumeration_literal        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] declaration                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_enumeration_literal     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] enumeration_literals           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_array                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_enum                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_equal_to                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_implicit                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_kind_enumeration            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_kind_language               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_kind_struct                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_kind_typedef                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_kind_union                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_pointer                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_pointer_to_pointer           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_predefined                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_reference                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_reference_to_pointer         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_struct                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_template                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_typedef                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_typedef_constant           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_typedef_ordered            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_typedef_reference          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_union                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] kind                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] typedef_base_type             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] typedef_multiplicity          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_classifier methods (covered by rp_classifier checklist)
     # [inherited] irp_model_element methods (covered by rp_model_element checklist)
     # [inherited] irp_unit methods (covered by rp_unit checklist)

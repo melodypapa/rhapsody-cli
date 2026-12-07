@@ -45,7 +45,7 @@ class IRPDiagram(IRPUnit):
     # [x] get_picture_ex  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_pictures_with_image_map  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_open  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] is_show_diagram_frame  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_show_diagram_frame  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] open_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] populate_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] remove_graph_elements  [x] impl  [x] docstring  [x] unit test  [x] integration test

@@ -24,22 +24,22 @@ class IRPConnector(IRPStateVertex):
     """
 
     # IRPConnector method parity checklist:
-    # [x] connector_type                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] create_default_transition     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_derived_in_edges          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_derived_out_edge          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_its_swimlane              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_of_state                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_condition_connector        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_diagram_connector          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_fork_connector             [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_history_connector          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_join_connector             [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_junction_connector         [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_stub_connector             [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_termination_connector      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_its_swimlane              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_of_state                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] connector_type                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] create_default_transition     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_derived_in_edges          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_derived_out_edge          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_its_swimlane              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_of_state                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_condition_connector        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_diagram_connector          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_fork_connector             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_history_connector          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_join_connector             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_junction_connector         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_stub_connector             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_termination_connector      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_its_swimlane              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_of_state                  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_state_vertex methods (covered by irp_state_vertex checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPConnector methods.

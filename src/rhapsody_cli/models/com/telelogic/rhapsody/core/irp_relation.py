@@ -25,25 +25,25 @@ class IRPRelation(IRPUnit):
     _PYWIN_INTERFACE = "IRPRelation"
 
     # IRPRelation parity checklist (typelib authority 2026-11-26):
-    # [x] add_qualifier                 method                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_association_class         method                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] inverse                       property (read)              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_inverse                   method (roleName, linkType)  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_navigable                  property (read/write)        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_symmetric                  property (read)              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] multiplicity                  property (read/write)        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_qualifier                 method                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_association_class         method                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] inverse                       property (read)              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_inverse                   method (roleName, linkType)  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_navigable                  property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_symmetric                  property (read)              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] multiplicity                  property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] object_as_object_type         property (read)              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] of_class                      property (read/write)        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] other_class                   property (read/write)        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] qualifier                     property (read/write)        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_qualifiers                method                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_qualifier_type / set_qualifier_type  methods           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] relation_label                property (read/write)        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] relation_link_name            property (read/write)        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] relation_role_name            property (read/write)        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] relation_type                 property (read/write)        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] visibility                    property (read)              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_typeless_object / make_unidirect / add_qualifier / remove_qualifier  methods  [x] impl  [x] unit test  [ ] integration test
+    # [x] of_class                      property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] other_class                   property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] qualifier                     property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_qualifiers                method                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_qualifier_type / set_qualifier_type  methods           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] relation_label                property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] relation_link_name            property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] relation_role_name            property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] relation_type                 property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] visibility                    property (read)              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_typeless_object / make_unidirect / add_qualifier / remove_qualifier  methods  [x] impl  [x] unit test  [x] integration test
     # No deprecated methods in IRPRelation.
 
     def add_qualifier(self, p_val: IRPModelElement) -> None:

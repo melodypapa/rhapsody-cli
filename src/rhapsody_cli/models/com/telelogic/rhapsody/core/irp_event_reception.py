@@ -21,8 +21,8 @@ class IRPEventReception(IRPInterfaceItem):
     _PYWIN_INTERFACE = "IRPEventReception"
 
     # IRPEventReception method parity checklist:
-    # [x] get_event                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_event                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_event                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_event                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_classifier methods (covered by irp_classifier checklist)
     # [inherited] irp_interface_item methods (covered by irp_interface_item checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)

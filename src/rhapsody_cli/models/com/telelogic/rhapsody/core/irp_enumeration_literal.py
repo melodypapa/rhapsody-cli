@@ -13,7 +13,7 @@ class IRPEnumerationLiteral(IRPModelElement):
     """
 
     # IRPEnumerationLiteral method parity checklist:
-    # [x] value                         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] value                         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
 
     @property

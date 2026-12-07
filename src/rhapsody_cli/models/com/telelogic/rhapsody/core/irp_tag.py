@@ -20,12 +20,12 @@ class IRPTag(IRPVariable):
     _PYWIN_INTERFACE = "IRPTag"
 
     # IRPTag member parity checklist:
-    # [x] base                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] from_profile          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] multiplicity          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_tag_context_value [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] tag_meta_class        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] value                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] base                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] from_profile          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] multiplicity          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_tag_context_value [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] tag_meta_class        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] value                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_variable / irp_unit / irp_model_element members (covered by their own checklists)
     # No deprecated IRPTag members.
 

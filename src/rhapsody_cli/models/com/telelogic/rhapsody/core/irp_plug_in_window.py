@@ -10,12 +10,12 @@ class IRPPlugInWindow(IRPModelElement):
 
     # IRPPlugInWindow method parity checklist:
     # [x] destroy_window                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_docking                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_pos_string                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_window_handle              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_docking                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_pos_string                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_title                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_docking                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_pos_string                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_window_handle              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_docking                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_pos_string                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_title                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] show_window                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_interface_name             [x] impl (inherited from rp_model_element)  [x] docstring  [x] unit test  [ ] integration test
     # No deprecated IRPPlugInWindow methods.

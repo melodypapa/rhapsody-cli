@@ -13,13 +13,13 @@ class IRPImageMap(IRPModelElement):
     """
 
     # IRPImageMap method parity checklist:
-    # [x] interface_name                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_guid                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] name                          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] picture_file_name             [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] points                        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] shape                         [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] target                        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] interface_name                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_guid                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] name                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] picture_file_name             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] points                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] shape                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] target                        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPImageMap methods.
 

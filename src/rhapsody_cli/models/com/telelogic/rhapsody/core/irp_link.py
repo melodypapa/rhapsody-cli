@@ -25,21 +25,21 @@ class IRPLink(IRPUnit):
     """
 
     # IRPLink method parity checklist:
-    # [x] end1_multiplicity              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] end1_name                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] end2_multiplicity              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] end2_name                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] from_                          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] from_element                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] from_port                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] from_sys_ml_port               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] instantiates                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] other                          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] to                             [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] to_element                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] to_port                        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] to_sys_ml_port                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_instantiates               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] end1_multiplicity              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] end1_name                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] end2_multiplicity              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] end2_name                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] from_                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] from_element                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] from_port                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] from_sys_ml_port               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] instantiates                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] other                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] to                             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] to_element                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] to_port                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] to_sys_ml_port                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_instantiates               [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_unit methods (covered by irp_unit checklist)
     # No deprecated IRPLink methods.

@@ -19,10 +19,10 @@ class IRPTrigger(IRPModelElement):
     """
 
     # IRPTrigger method parity checklist:
-    # [x] body                          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_its_operation             [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_operation                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_timeout                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] body                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_its_operation             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_operation                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_timeout                    [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPTrigger methods.
 

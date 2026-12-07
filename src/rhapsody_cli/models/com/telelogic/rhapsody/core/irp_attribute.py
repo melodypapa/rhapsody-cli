@@ -18,12 +18,12 @@ class IRPAttribute(IRPVariable):
     _PYWIN_INTERFACE = "IRPAttribute"
 
     # IRPAttribute method parity checklist:
-    # [x] is_constant  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_ordered  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_reference  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_static  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] multiplicity  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] visibility  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_constant  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_ordered  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_reference  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_static  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] multiplicity  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] visibility  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_variable / irp_unit / irp_model_element methods (covered by rp_variable / rp_unit / rp_model_element checklists)
     # No deprecated IRPAttribute methods.
 

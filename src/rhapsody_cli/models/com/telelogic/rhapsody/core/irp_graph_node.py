@@ -16,12 +16,12 @@ class IRPGraphNode(IRPGraphElement):
     """
 
     # IRPGraphNode method parity checklist:
-    # [x] bring_to_front                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_panel_widget               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] panel_widget_instance_path    [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] hide_all_ports                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] send_to_back                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] show_all_ports                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] bring_to_front                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_panel_widget               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] panel_widget_instance_path    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] hide_all_ports                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] send_to_back                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] show_all_ports                [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_graph_element methods (covered by irp_graph_element checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPGraphNode methods.
