@@ -394,26 +394,23 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 source = parent
         else:
             source = parent
-        relation.of_class = source  # type: ignore[attr-defined]
+        self._set_field(relation, "of_class", source, "from")
         if "to" in spec:
             to_name = cast(str, spec["to"])
             target = self.resolve_classifier(to_name)
             if target is not None:
-                relation.other_class = target  # type: ignore[attr-defined]
+                self._set_field(relation, "other_class", target, "to")
             else:
                 self._warn(
                     "Cannot resolve to '%s' for relation '%s'",
                     to_name,
                     relation.name,
                 )
-        if "relation_type" in spec:
-            relation.relation_type = cast(str, spec["relation_type"])  # type: ignore[attr-defined]
-        if "multiplicity" in spec:
-            relation.multiplicity = cast(str, spec["multiplicity"])  # type: ignore[attr-defined]
-        if "is_navigable" in spec:
-            relation.is_navigable = cast(bool, spec["is_navigable"])  # type: ignore[attr-defined]
+        for key in ("relation_type", "multiplicity", "is_navigable"):
+            if key in spec:
+                self._set_field(relation, key, spec[key], key)
         if "role" in spec:
-            relation.relation_role_name = cast(str, spec["role"])  # type: ignore[attr-defined]
+            self._set_field(relation, "relation_role_name", spec["role"], "role")
         if "visibility" in spec:
             self._warn(
                 "pywin32 exposes IRPRelation.visibility read-only; skipped visibility for relation '%s'",

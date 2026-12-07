@@ -10,6 +10,10 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 class IRPHyperLink(IRPDependency):
     """Wraps ``IRPHyperLink``: a hyperlink that extends ``IRPDependency``."""
 
+    # addNewAggr returns a generic IRPModelElement dispatch; IRPDependency's
+    # cast cannot be inherited, so declare the real interface to expose URL.
+    _PYWIN_INTERFACE = "IRPHyperLink"
+
     # IRPHyperLink member parity checklist:
     # [deprecated] get_text_to_display, get_text_to_display_type, get_display_option - skipped (deprecated in Rhapsody Java API)
     # [x] url               [x] impl (property)  [x] docstring  [x] unit test  [x] integration test

@@ -20,6 +20,10 @@ class IRPRelation(IRPUnit):
     them).
     """
 
+    # addNewAggr returns a generic IRPModelElement dispatch; ofClass exists
+    # only on the specific interface and is needed when importing relations.
+    _PYWIN_INTERFACE = "IRPRelation"
+
     # IRPRelation parity checklist (typelib authority 2026-11-26):
     # [x] add_qualifier                 method                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_association_class         method                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
