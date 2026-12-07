@@ -2,13 +2,13 @@
 
 import pytest
 
-from rhapsody_cli.actions.demo.reports import run
+from rhapsody_cli.actions.demo.reports import ReportsDemo
 from rhapsody_cli.application import RhapsodyApplication
 
 
 @pytest.mark.integration
 def test_reports_example(demo_app: RhapsodyApplication) -> None:
-    summary = run(demo_app, keep=False)
+    summary = ReportsDemo(demo_app, keep=False).run()
     assert summary["results"]["rtf_written"] == "True"
     assert summary["results"]["emf_written"] == "True"
     assert summary["results"]["jpg_written"] == "True"

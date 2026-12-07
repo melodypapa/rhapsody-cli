@@ -2,13 +2,13 @@
 
 import pytest
 
-from rhapsody_cli.actions.demo.properties import run
+from rhapsody_cli.actions.demo.properties import PropertiesDemo
 from rhapsody_cli.application import RhapsodyApplication
 
 
 @pytest.mark.integration
 def test_properties_example(demo_app: RhapsodyApplication) -> None:
-    summary = run(demo_app, keep=False)
+    summary = PropertiesDemo(demo_app, keep=False).run()
     if "property_key" not in summary["results"]:
         pytest.skip("; ".join(summary["skipped"]))
     assert summary["results"]["initial_value"] == "True"

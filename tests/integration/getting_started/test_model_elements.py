@@ -2,13 +2,13 @@
 
 import pytest
 
-from rhapsody_cli.actions.demo.model_elements import run
+from rhapsody_cli.actions.demo.model_elements import ModelElementsDemo
 from rhapsody_cli.application import RhapsodyApplication
 
 
 @pytest.mark.integration
 def test_model_elements_example(demo_app: RhapsodyApplication) -> None:
-    summary = run(demo_app, keep=False)
+    summary = ModelElementsDemo(demo_app, keep=False).run()
     assert summary["skipped"] == []
     assert summary["results"]["package_name"] == "GreeterPackage"
     assert summary["results"]["found_meta_class"] == "Package"

@@ -29,29 +29,38 @@ def _usable_key(writer: IRPClass) -> Optional[str]:
     return None
 
 
-def run(app: RhapsodyApplication, keep: bool = False) -> DemoSummary:
-    """Run the PDF section 9 example and return the summary."""
-    runner = DemoRunner("properties")
-    runner.expect_steps(5)
-    project = open_demo_project(app, runner, "properties")
-    try:
-        greeter = cast(IRPPackage, runner.step("Add package GreeterPackage (PDF: prj.addPackage)", lambda: project.add_package("GreeterPackage")))
-        writer = cast(IRPClass, runner.step("Add class TextWriter (PDF: packageToUse.addClass)", lambda: greeter.add_class("TextWriter")))
+class PropertiesDemo:
+    """PDF section 9 example: get/set model properties."""
 
-        key = _usable_key(writer)
-        if key is None:
-            runner.skip("Property exercise", "no CPP_CG/Java_CG property available in this model")
+    def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
+        """Hold the connected application and the run's keep flag."""
+        self._app = app
+        self._keep = keep
+        self._runner = DemoRunner("properties")
+
+    def run(self) -> DemoSummary:
+        """Run the PDF section 9 example and return the summary."""
+        runner = self._runner
+        runner.expect_steps(5)
+        project = open_demo_project(self._app, runner, "properties")
+        try:
+            greeter = cast(IRPPackage, runner.step("Add package GreeterPackage (PDF: prj.addPackage)", lambda: project.add_package("GreeterPackage")))
+            writer = cast(IRPClass, runner.step("Add class TextWriter (PDF: packageToUse.addClass)", lambda: greeter.add_class("TextWriter")))
+
+            key = _usable_key(writer)
+            if key is None:
+                runner.skip("Property exercise", "no CPP_CG/Java_CG property available in this model")
+                return runner.summary()
+
+            initial = runner.step(f"Read default value of {key}", lambda: writer.get_property_value(key))
+            runner.record("property_key", key)
+            runner.record("initial_value", initial)
+            runner.step("Set value to False (PDF: writerClass.setPropertyValue)", lambda: writer.set_property_value(key, "False"))
+            runner.record("after_set", writer.get_property_value(key))
+            runner.record("explicit_after_override", writer.get_property_value_explicit(key))
             return runner.summary()
-
-        initial = runner.step(f"Read default value of {key}", lambda: writer.get_property_value(key))
-        runner.record("property_key", key)
-        runner.record("initial_value", initial)
-        runner.step("Set value to False (PDF: writerClass.setPropertyValue)", lambda: writer.set_property_value(key, "False"))
-        runner.record("after_set", writer.get_property_value(key))
-        runner.record("explicit_after_override", writer.get_property_value_explicit(key))
-        return runner.summary()
-    finally:
-        cleanup_demo_project(app, project, runner, keep)
+        finally:
+            cleanup_demo_project(self._app, project, runner, self._keep)
 
 
 class PropertiesDemoAction(SessionAwareAction):
@@ -70,4 +79,4 @@ class PropertiesDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(run(app, keep=args.keep), self.output_format)
+        print_summary(PropertiesDemo(app, keep=args.keep).run(), self.output_format)

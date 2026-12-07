@@ -2,13 +2,13 @@
 
 import pytest
 
-from rhapsody_cli.actions.demo.statechart import run
+from rhapsody_cli.actions.demo.statechart import StatechartDemo
 from rhapsody_cli.application import RhapsodyApplication
 
 
 @pytest.mark.integration
 def test_statechart_example(demo_app: RhapsodyApplication) -> None:
-    summary = run(demo_app, keep=False)
+    summary = StatechartDemo(demo_app, keep=False).run()
     assert summary["skipped"] == []
     assert summary["results"]["td_trigger_body"] == "touchdown"
     assert summary["results"]["td_source"] == "Thinking"

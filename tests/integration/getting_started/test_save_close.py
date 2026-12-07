@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from rhapsody_cli.actions.demo.save_close import run
+from rhapsody_cli.actions.demo.save_close import SaveCloseDemo
 from rhapsody_cli.application import RhapsodyApplication
 
 
 @pytest.mark.integration
 def test_save_close_example(demo_app: RhapsodyApplication) -> None:
-    summary = run(demo_app, keep=True)
+    summary = SaveCloseDemo(demo_app, keep=True).run()
     project_file = Path(summary["results"]["project_file"])
     try:
         assert summary["results"]["saved"] == "True"

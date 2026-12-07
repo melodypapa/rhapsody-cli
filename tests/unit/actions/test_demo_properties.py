@@ -4,7 +4,7 @@ import argparse
 from typing import Dict, cast
 
 from rhapsody_cli.actions.demo import DEMO_ACTIONS
-from rhapsody_cli.actions.demo.properties import PropertiesDemoAction, run
+from rhapsody_cli.actions.demo.properties import PropertiesDemo, PropertiesDemoAction
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from tests.unit.models.fakes import make_fake_element
@@ -52,7 +52,7 @@ def test_action_listed_in_demo_command() -> None:
 
 
 def test_summary_reports_property_override_with_fake_app() -> None:
-    summary = run(cast(RhapsodyApplication, _FakeApp()), keep=False)
+    summary = PropertiesDemo(cast(RhapsodyApplication, _FakeApp()), keep=False).run()
 
     assert summary["results"]["property_key"] == "CPP_CG.Class.GenerateDestructor"
     assert summary["results"]["initial_value"] == "True"

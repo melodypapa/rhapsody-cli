@@ -41,62 +41,92 @@ def _restore_open_projects(app: RhapsodyApplication, project_files: List[str], a
         active_project.become_active_project()
 
 
-def run(app: RhapsodyApplication, keep: bool = False) -> DemoSummary:
-    """Run the PDF build/run example and return the summary."""
-    previous_language = app.language
-    previous_projects = cast(List[IRPProject], list(app.projects))
-    previous_active_project = app.active_project()
-    project_files: List[str] = []
-    active_project_file = _project_file(previous_active_project) if previous_active_project is not None else None
-    project: Optional[IRPProject] = None
-    runner = DemoRunner("build-run")
-    runner.expect_steps(16)
-    try:
-        app.save_all()
-        for previous_project in previous_projects:
-            project_file = _project_file(previous_project)
-            if project_file not in project_files:
-                project_files.append(project_file)
-        if active_project_file is not None and active_project_file not in project_files:
-            project_files.append(active_project_file)
-            if previous_active_project is not None:
-                previous_projects.append(previous_active_project)
-        for previous_project in previous_projects:
-            previous_project.close()
+def _add_display_text_operation(writer: IRPClass) -> IRPOperation:
+    """Add the displayText operation with the tutorial's print body."""
+    operation = writer.add_operation("displayText")
+    operation.body = 'System.out.println("Hello World from Rational Rhapsody");'
+    return operation
 
-        project = open_demo_project(app, runner, "build-run", language="Java")
-        if find_java_toolchain() is None:
-            runner.skip("Build and run", "no JDK found (set RHAPSODY_DEMO_JDK)")
-            return runner.summary()
 
-        hello = cast(IRPPackage, runner.step("Add package HelloWorld", lambda: project.add_package("HelloWorld")))
-        writer = cast(IRPClass, runner.step("Add class Writer", lambda: hello.add_class("Writer")))
+def _set_initialization_code(configuration: IRPConfiguration) -> None:
+    """Set the configuration's initialization code (initializationCode property)."""
+    configuration.initialization_code = "p_Writer.displayText();"
 
-        def _add_operation() -> IRPOperation:
-            operation = writer.add_operation("displayText")
-            operation.body = 'System.out.println("Hello World from Rational Rhapsody");'
-            return operation
 
-        runner.step("Add displayText operation with a print body", _add_operation)
-        configuration = cast(IRPConfiguration, runner.step("Get active configuration", lambda: project.active_configuration))
-        runner.step("addInitialInstance(Writer) (PDF: activeCfg.addInitialInstance)", lambda: configuration.add_initial_instance(writer))
-        runner.step("setInitializationCode p_Writer.displayText()", lambda: setattr(configuration, "initialization_code", "p_Writer.displayText();"))
-        component = cast(IRPComponent, runner.step("Get active component", lambda: project.active_component))
-        runner.step("setBuildType executable (PDF: IRPComponent.setBuildType)", lambda: setattr(component, "build_type", "executable"))
-        runner.step("setBuildSet debug (PDF: IRPConfiguration.setBuildSet)", lambda: setattr(configuration, "build_set", "debug"))
-        runner.step("Save project and subunits before generation", lambda: project.save())
-        runner.step("generate()", lambda: app.generate())
-        runner.step("build()", lambda: app.build())
-        runner.step("runApplication()", lambda: app.run_application())
-        runner.step("terminateApplication()", lambda: app.terminate_application())
-        runner.record("ran", True)
-        return runner.summary()
-    finally:
+def _set_build_type(component: IRPComponent) -> None:
+    """Set the component build type to executable (buildType property)."""
+    component.build_type = "executable"
+
+
+def _set_build_set(configuration: IRPConfiguration) -> None:
+    """Set the configuration build set to debug (buildSet property)."""
+    configuration.build_set = "debug"
+
+
+class BuildRunDemo:
+    """PDF sections 14-19 example: generate, build, run the application."""
+
+    def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
+        """Hold the connected application and the run's keep flag."""
+        self._app = app
+        self._keep = keep
+        self._runner = DemoRunner("build-run")
+
+    def run(self) -> DemoSummary:
+        """Run the PDF build/run example and return the summary."""
+        app = self._app
+        runner = self._runner
+        previous_language = app.language
+        previous_projects = cast(List[IRPProject], list(app.projects))
+        previous_active_project = app.active_project()
+        project_files: List[str] = []
+        active_project_file = _project_file(previous_active_project) if previous_active_project is not None else None
+        project: Optional[IRPProject] = None
+        runner.expect_steps(16)
         try:
-            if project is not None:
-                cleanup_demo_project(app, project, runner, keep)
+            app.save_all()
+            for previous_project in previous_projects:
+                project_file = _project_file(previous_project)
+                if project_file not in project_files:
+                    project_files.append(project_file)
+            if active_project_file is not None and active_project_file not in project_files:
+                project_files.append(active_project_file)
+                if previous_active_project is not None:
+                    previous_projects.append(previous_active_project)
+            for previous_project in previous_projects:
+                previous_project.close()
+
+            project = open_demo_project(app, runner, "build-run", language="Java")
+            if find_java_toolchain() is None:
+                runner.skip("Build and run", "no JDK found (set RHAPSODY_DEMO_JDK)")
+                return runner.summary()
+
+            hello = cast(IRPPackage, runner.step("Add package HelloWorld", lambda: project.add_package("HelloWorld")))
+            writer = cast(IRPClass, runner.step("Add class Writer", lambda: hello.add_class("Writer")))
+
+            runner.step("Add displayText operation with a print body", lambda: _add_display_text_operation(writer))
+            configuration = cast(IRPConfiguration, runner.step("Get active configuration", lambda: project.active_configuration))
+            runner.step("addInitialInstance(Writer) (PDF: activeCfg.addInitialInstance)", lambda: configuration.add_initial_instance(writer))
+
+            runner.step("setInitializationCode p_Writer.displayText()", lambda: _set_initialization_code(configuration))
+            component = cast(IRPComponent, runner.step("Get active component", lambda: project.active_component))
+
+            runner.step("setBuildType executable (PDF: IRPComponent.setBuildType)", lambda: _set_build_type(component))
+
+            runner.step("setBuildSet debug (PDF: IRPConfiguration.setBuildSet)", lambda: _set_build_set(configuration))
+            runner.step("Save project and subunits before generation", lambda: project.save())
+            runner.step("generate()", lambda: app.generate())
+            runner.step("build()", lambda: app.build())
+            runner.step("runApplication()", lambda: app.run_application())
+            runner.step("terminateApplication()", lambda: app.terminate_application())
+            runner.record("ran", True)
+            return runner.summary()
         finally:
-            _restore_open_projects(app, project_files, active_project_file, previous_language)
+            try:
+                if project is not None:
+                    cleanup_demo_project(app, project, runner, self._keep)
+            finally:
+                _restore_open_projects(app, project_files, active_project_file, previous_language)
 
 
 class BuildRunDemoAction(SessionAwareAction):
@@ -115,4 +145,4 @@ class BuildRunDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(run(app, keep=args.keep), self.output_format)
+        print_summary(BuildRunDemo(app, keep=args.keep).run(), self.output_format)

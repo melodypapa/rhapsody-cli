@@ -97,6 +97,11 @@ class DemoRunner:
         return {"name": self._name, "steps": list(self._steps), "results": dict(self._results), "skipped": list(self._skipped)}
 
 
+def _set_application_language(app: RhapsodyApplication, language: str) -> None:
+    """Set the application language through the IRPApplication.language setter."""
+    app.language = language
+
+
 def open_demo_project(app: RhapsodyApplication, runner: DemoRunner, example_name: str, language: Optional[str] = None) -> IRPProject:
     """Create and open an isolated throwaway project for one demo.
 
@@ -108,7 +113,7 @@ def open_demo_project(app: RhapsodyApplication, runner: DemoRunner, example_name
     """
     app.save_all()
     if language is not None:
-        runner.step(f"Set application language to {language}", lambda: setattr(app, "language", language))
+        runner.step(f"Set application language to {language}", lambda: _set_application_language(app, language))
     example_root = DEMO_ROOT / example_name
     example_root.mkdir(parents=True, exist_ok=True)
     work_dir = example_root / uuid4().hex

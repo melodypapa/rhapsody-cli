@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from rhapsody_cli.actions.demo import DEMO_ACTIONS
-from rhapsody_cli.actions.demo.reports import ReportsDemoAction, run
+from rhapsody_cli.actions.demo.reports import ReportsDemo, ReportsDemoAction
 from rhapsody_cli.application import RhapsodyApplication
 
 
@@ -39,7 +39,7 @@ def test_reports_skip_reporterplus_when_template_directory_is_empty(tmp_path: Pa
     project.add_package.return_value = package
     app.create_new_collection.return_value = MagicMock()
 
-    summary = run(cast(RhapsodyApplication, app))
+    summary = ReportsDemo(cast(RhapsodyApplication, app)).run()
 
     assert summary["skipped"] == ["SKIP [8/8] ReporterPLUS generateReport: no ReporterPLUS templates found (set RHAPSODY_REPORTERPLUS_TEMPLATES)"]
     assert summary["results"]["rtf_written"] == "False"
