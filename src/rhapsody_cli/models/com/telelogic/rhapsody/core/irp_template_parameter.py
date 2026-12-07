@@ -16,6 +16,7 @@ class IRPTemplateParameter(IRPVariable):
     _PYWIN_INTERFACE = "IRPTemplateParameter"
 
     # IRPTemplateParameter member parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPTemplateParameter"
     # [x] parameter_kind     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] representative     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_class_type     [x] impl  [x] docstring  [x] unit test  [x] integration test

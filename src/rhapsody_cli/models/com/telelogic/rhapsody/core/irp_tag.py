@@ -20,6 +20,7 @@ class IRPTag(IRPVariable):
     _PYWIN_INTERFACE = "IRPTag"
 
     # IRPTag member parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPTag"
     # [x] base                  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] from_profile          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] multiplicity          [x] impl  [x] docstring  [x] unit test  [x] integration test

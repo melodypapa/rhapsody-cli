@@ -29,6 +29,7 @@ class IRPMatrixView(IRPUnit):
     _PYWIN_INTERFACE = "IRPMatrixView"
 
     # IRPMatrixView method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPMatrixView"
     # [x] get_cell_elements              JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
     # [x] get_cell_string                JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
     # [x] get_column_count               JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test

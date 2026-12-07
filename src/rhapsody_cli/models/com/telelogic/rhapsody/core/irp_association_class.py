@@ -20,6 +20,7 @@ class IRPAssociationClass(IRPClass):
     _PYWIN_INTERFACE = "IRPAssociationClass"
 
     # IRPAssociationClass method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPAssociationClass"
     # [x] end1  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] end2  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_class  [x] impl  [x] docstring  [x] unit test  [x] integration test

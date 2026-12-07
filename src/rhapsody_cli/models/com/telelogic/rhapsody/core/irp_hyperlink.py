@@ -16,6 +16,7 @@ class IRPHyperLink(IRPDependency):
 
     # IRPHyperLink member parity checklist:
     # [deprecated] get_text_to_display, get_text_to_display_type, get_display_option - skipped (deprecated in Rhapsody Java API)
+    # [cast] _PYWIN_INTERFACE = "IRPHyperLink"
     # [x] url               [x] impl (property)  [x] docstring  [x] unit test  [x] integration test
     # [x] target            [x] impl (property)  [x] docstring  [x] unit test  [x] integration test
     # [x] get_display_option [x] impl (method)   [x] docstring  [x] unit test  [x] integration test

@@ -16,6 +16,7 @@ class IRPGeneralization(IRPModelElement):
     _PYWIN_INTERFACE = "IRPGeneralization"
 
     # IRPGeneralization member parity checklist (COM property-shaped):
+    # [cast] _PYWIN_INTERFACE = "IRPGeneralization"
     # [x] base_class        [x] impl (property)  [x] docstring  [x] unit test  [x] integration test
     # [x] derived_class     [x] impl (property)  [x] docstring  [x] unit test  [x] integration test
     # [x] extension_point   [x] impl (property)  [x] docstring  [x] unit test  [x] integration test

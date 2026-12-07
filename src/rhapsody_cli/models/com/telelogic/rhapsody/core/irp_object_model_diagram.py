@@ -10,6 +10,7 @@ class IRPObjectModelDiagram(IRPDiagram):
     """Wraps ``IRPObjectModelDiagram``: represents object model diagrams in Rhapsody models."""
 
     # IRPObjectModelDiagram method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPObjectModelDiagram"
     # [inherited] IRPDiagram methods (covered by i_r_p_diagram checklist)
 
     _PYWIN_INTERFACE = "IRPObjectModelDiagram"

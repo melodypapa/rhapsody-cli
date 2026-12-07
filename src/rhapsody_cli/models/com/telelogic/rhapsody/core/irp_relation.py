@@ -25,6 +25,7 @@ class IRPRelation(IRPUnit):
     _PYWIN_INTERFACE = "IRPRelation"
 
     # IRPRelation parity checklist (typelib authority 2026-11-26):
+    # [cast] _PYWIN_INTERFACE = "IRPRelation"
     # [x] add_qualifier                 method                       [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_association_class         method                       [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] inverse                       property (read)              [x] impl  [x] docstring  [x] unit test  [x] integration test

@@ -15,6 +15,7 @@ class IRPAnnotation(IRPUnit):
     """
 
     # IRPAnnotation method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPAnnotation"
     # [x] add_anchor                         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] anchored_by_me                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] body                               [x] impl  [x] docstring  [x] unit test  [x] integration test

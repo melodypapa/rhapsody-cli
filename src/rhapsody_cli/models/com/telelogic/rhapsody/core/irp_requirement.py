@@ -15,6 +15,7 @@ class IRPRequirement(IRPAnnotation):
     _PYWIN_INTERFACE = "IRPRequirement"
 
     # IRPRequirement property parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPRequirement"
     # [x] requirement_id  [x] getter  [x] setter  [x] unit test  [x] integration test
     # [x] requirement_id                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_annotation / irp_unit / irp_model_element methods

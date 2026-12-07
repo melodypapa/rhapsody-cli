@@ -18,6 +18,7 @@ class IRPAttribute(IRPVariable):
     _PYWIN_INTERFACE = "IRPAttribute"
 
     # IRPAttribute method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPAttribute"
     # [x] is_constant  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_ordered  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_reference  [x] impl  [x] docstring  [x] unit test  [x] integration test

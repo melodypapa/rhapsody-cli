@@ -27,6 +27,7 @@ class IRPTableLayout(IRPUnit):
     _PYWIN_INTERFACE = "IRPTableLayout"
 
     # IRPTableLayout method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPTableLayout"
     # [x] add_column                    [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_column_ex                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] column_count                  [x] impl  [x] docstring  [x] unit test  [x] integration test

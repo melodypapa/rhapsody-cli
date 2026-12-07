@@ -27,6 +27,7 @@ class IRPProject(IRPPackage):
     """Wraps ``IRPProject``: represents the top-level project container."""
 
     # IRPProject method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPProject"
     # [x] add_package                        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] close                              [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] become_active_project              [x] impl  [x] docstring  [x] unit test  [ ] integration test

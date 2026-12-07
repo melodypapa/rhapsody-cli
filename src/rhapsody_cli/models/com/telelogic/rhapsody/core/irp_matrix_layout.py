@@ -26,6 +26,7 @@ class IRPMatrixLayout(IRPUnit):
     _PYWIN_INTERFACE = "IRPMatrixLayout"
 
     # IRPMatrixLayout method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPMatrixLayout"
     # [x] get_cell_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_from_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test

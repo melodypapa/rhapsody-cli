@@ -52,6 +52,7 @@ class IRPPackage(IRPUnit):
     _PYWIN_INTERFACE = "IRPPackage"
 
     # IRPPackage method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPPackage"
     # [x] add_activity_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_actor  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_class  [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -65,7 +66,7 @@ class IRPPackage(IRPUnit):
     # [ ] add_global_object  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] add_global_variable  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_implicit_object  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] add_instance_specification  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_instance_specification  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast runtime→IRPInstanceSpecification]
     # [ ] add_link  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_link_between_sysml_ports  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] add_module  [x] impl  [x] docstring  [x] unit test  [x] integration test

@@ -24,6 +24,7 @@ class IRPClass(IRPClassifier):
     _PYWIN_INTERFACE = "IRPClass"
 
     # IRPClass method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPClass"
     # [x] add_class                 [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
     # [x] add_constructor           [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
     # [x] add_destructor            [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)

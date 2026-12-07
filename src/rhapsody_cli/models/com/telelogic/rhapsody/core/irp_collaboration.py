@@ -31,6 +31,7 @@ class IRPCollaboration(IRPUnit):
     _PYWIN_INTERFACE = "IRPCollaboration"
 
     # IRPCollaboration method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPCollaboration"
     # [x] add_action_block  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_cancelled_timeout  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_classifier_role  [x] impl  [x] docstring  [x] unit test  [x] integration test

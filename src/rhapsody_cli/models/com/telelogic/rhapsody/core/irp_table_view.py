@@ -28,6 +28,7 @@ class IRPTableView(IRPUnit):
     _PYWIN_INTERFACE = "IRPTableView"
 
     # IRPTableView method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPTableView"
     # [x] get_cell_elements              JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
     # [x] get_cell_string                JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
     # [x] get_column_count               JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test

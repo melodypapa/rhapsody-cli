@@ -16,6 +16,7 @@ class IRPTemplateInstantiationParameter(IRPModelElement):
     _PYWIN_INTERFACE = "IRPTemplateInstantiationParameter"
 
     # IRPTemplateInstantiationParameter member parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPTemplateInstantiationParameter"
     # [x] arg_value  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] type       [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element members (covered by irp_model_element checklist)

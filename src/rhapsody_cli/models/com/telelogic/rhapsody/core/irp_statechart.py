@@ -29,6 +29,7 @@ class IRPStatechart(IRPClass):
     """
 
     # IRPStatechart method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPStatechart"
     # [x] add_free_shape_by_type             [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_image                          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_new_accept_event_action        [x] stub  [x] docstring  [x] unit test  [x] integration test
