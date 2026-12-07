@@ -137,13 +137,20 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def apply_tags(self, element: IRPModelElement, tags: Dict[str, str]) -> None:
         """Apply tags one by one, so one rejected key cannot abort the import.
 
-        Rhapsody rejects tags whose key is not registered for the element type
-        with ``OLE_E_ENUM_NOMORE (0x80040002)``. The rest of the document is
-        still valid, so warn and keep going.
+        Stereotype tags go through the documented tag API: ``getTag`` finds the
+        tag instance defined by the element's applied stereotypes and
+        ``setTagValue`` writes the value (``setPropertyValue`` alone answers
+        ``OLE_E_ENUM_NOMORE (0x80040002)`` for tags that are not registered as
+        properties). ``setPropertyValue`` remains the fallback for undefined
+        tags; every rejection warns and keeps the import going.
         """
         for name, value in tags.items():
             try:
-                element.set_property_value(name, str(value))
+                tag = element.get_tag(name)
+                if tag is not None:
+                    element.set_tag_value(tag, str(value))
+                else:
+                    element.set_property_value(name, str(value))
             except (AttributeError, RhapsodyRuntimeException) as exc:
                 self._warn("Cannot set tag '%s' on '%s' (%s); skipped", name, element.name, exc)
 
@@ -184,13 +191,14 @@ class RhapsodyImporter(RhapsodyModelHelper):
         except (AttributeError, RhapsodyRuntimeException) as exc:
             self._warn("Cannot %s (%s); skipped", description, exc)
 
-    def resolve_classifier(self, name: str) -> Optional[IRPModelElement]:
+    def resolve_classifier(self, name: str, meta_class: Optional[str] = None) -> Optional[IRPModelElement]:
         """Resolve a classifier by name, recording misses in the stats payload.
 
         Overrides the helper so every reference site (return_type, data_type,
         relations, ports, …) reports unresolved names instead of only logging.
+        The metaclass preference (Package/Class name collisions) is inherited.
         """
-        element = super().resolve_classifier(name)
+        element = super().resolve_classifier(name, meta_class)
         if element is None:
             if self.exchange_stats is not None:
                 self.exchange_stats["unresolved"].append({"name": name})
@@ -360,7 +368,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Apply Operation-specific fields: return_type, is_static, arguments."""
         if "return_type" in spec:
             return_type = cast(str, spec["return_type"])
-            classifier = self.resolve_classifier(return_type)
+            classifier = self.resolve_classifier(return_type, "Type")
             if classifier is not None:
                 try:
                     operation.returns = cast(IRPClassifier, classifier)
@@ -404,7 +412,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Apply Attribute-specific fields: data_type, visibility, multiplicity, is_static."""
         if "data_type" in spec:
             data_type = cast(str, spec["data_type"])
-            classifier = self.resolve_classifier(data_type)
+            classifier = self.resolve_classifier(data_type, "Type")
             if classifier is not None:
                 try:
                     attribute.type = cast(IRPClassifier, classifier)
@@ -444,7 +452,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Apply Object-specific fields: classifier."""
         if "classifier" in spec:
             classifier_name = cast(str, spec["classifier"])
-            classifier = self.resolve_classifier(classifier_name)
+            classifier = self.resolve_classifier(classifier_name, "Class")
             if classifier is not None:
                 try:
                     obj.of_class = cast(IRPClassifier, classifier)
@@ -569,7 +577,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 self._warn("Cannot set is_reversed on '%s' (%s); skipped", port.name, exc)
         if "contract" in spec:
             contract_name = cast(str, spec["contract"])
-            classifier = self.resolve_classifier(contract_name)
+            classifier = self.resolve_classifier(contract_name, "Class")
             if classifier is not None:
                 try:
                     port.port_contract = cast(IRPClass, classifier)
@@ -582,7 +590,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     port.name,
                 )
         for iface_name in cast(List[str], spec.get("provided_interfaces", [])):
-            iface = self.resolve_classifier(iface_name)
+            iface = self.resolve_classifier(iface_name, "Class")
             if iface is not None:
                 self._try_call(f"add provided interface '{iface_name}'", partial(port.add_provided_interface, cast(IRPClass, iface)))
             else:
@@ -592,7 +600,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     port.name,
                 )
         for iface_name in cast(List[str], spec.get("required_interfaces", [])):
-            iface = self.resolve_classifier(iface_name)
+            iface = self.resolve_classifier(iface_name, "Class")
             if iface is not None:
                 self._try_call(f"add required interface '{iface_name}'", partial(port.add_required_interface, cast(IRPClass, iface)))
             else:
@@ -606,7 +614,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Apply Event-specific fields: base_event, super_event."""
         if "base_event" in spec:
             base_event_name = cast(str, spec["base_event"])
-            target = self.resolve_classifier(base_event_name)
+            target = self.resolve_classifier(base_event_name, "Event")
             if target is not None:
                 try:
                     event.base_event = cast(IRPEvent, target)
@@ -620,7 +628,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 )
         if "super_event" in spec:
             super_event_name = cast(str, spec["super_event"])
-            target = self.resolve_classifier(super_event_name)
+            target = self.resolve_classifier(super_event_name, "Event")
             if target is not None:
                 try:
                     event.super_event = cast(IRPEvent, target)
@@ -637,7 +645,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Apply EventReception-specific fields: event reference."""
         if "event" in spec:
             event_name = cast(str, spec["event"])
-            target = self.resolve_classifier(event_name)
+            target = self.resolve_classifier(event_name, "Event")
             if target is not None:
                 try:
                     reception.set_event(cast(IRPEvent, target))
@@ -697,8 +705,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_table_view_extras(self, view: IRPTableView, spec: Dict[str, object]) -> None:
         """Apply TableView-specific fields.
 
-        ``use_owner_scope`` has no property on the pywin32 surface; it is read
-        and written through the ``get/set_use_owner_scope`` methods.
+        ``use_owner_scope`` is not exposed by pywin32 at all — the wrapper's
+        ``get/set_use_owner_scope`` are JavaDoc-only stubs (documented
+        unavailable), so the key is warned and skipped, never invoked.
         """
         if "include_descendants" in spec:
             try:
@@ -706,17 +715,13 @@ class RhapsodyImporter(RhapsodyModelHelper):
             except (AttributeError, RhapsodyRuntimeException) as exc:
                 self._warn("Cannot set include_descendants on '%s' (%s); skipped", view.name, exc)
         if "use_owner_scope" in spec:
-            try:
-                view.set_use_owner_scope(int(cast(int, spec["use_owner_scope"])))
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set use_owner_scope on '%s' (%s); skipped", view.name, exc)
+            self._warn(
+                "pywin32 does not expose IRPTableView.useOwnerScope (JavaDoc-only stub);" " skipped use_owner_scope for table view '%s'",
+                view.name,
+            )
         scope_names = cast(List[str], spec.get("scope", []))
         if not scope_names:
             return
-        try:
-            view.set_use_owner_scope(0)
-        except (AttributeError, RhapsodyRuntimeException) as exc:
-            self._warn("Cannot reset use_owner_scope on '%s' (%s); skipped", view.name, exc)
         try:
             collection = self.app.create_new_collection()
         except Exception:

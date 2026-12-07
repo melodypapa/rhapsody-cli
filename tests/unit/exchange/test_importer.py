@@ -36,7 +36,7 @@ UTS_XCH_00100: the element description round-trips as a common field
 UTS_XCH_00102: a malformed document is rejected before anything is created
 """
 
-from typing import Dict, List, Optional, cast
+from typing import Dict, List, Optional, Tuple, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -170,16 +170,31 @@ class TestApplyRequirementExtrasGuarded:
 
 
 class TestApplyTableViewUseOwnerScope:
-    """use_owner_scope goes through the real set_use_owner_scope method."""
+    """use_owner_scope is a JavaDoc-only stub (documented_unavailable) — warn, never call it."""
 
-    def test_use_owner_scope_is_applied_via_method(self) -> None:
+    def test_use_owner_scope_warns_and_never_calls_the_stub(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        view = MagicMock()
+        view.name = "SwPV09"
+        view.set_use_owner_scope.side_effect = NotImplementedError("setUseOwnerScope is not exposed")
+
+        importer._apply_table_view_extras(cast("IRPTableView", view), {"include_descendants": 1, "use_owner_scope": 1})
+
+        view.set_use_owner_scope.assert_not_called()
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("use_owner_scope" in warning for warning in stats["warnings"])
+
+    def test_scope_wiring_survives_use_owner_scope_key(self) -> None:
+        """A scope list still wires set_scope even with the stub unavailable."""
         importer = _make_importer()
         view = MagicMock()
         view.name = "SwPV09"
 
-        importer._apply_table_view_extras(cast("IRPTableView", view), {"include_descendants": 1, "use_owner_scope": 1})
+        importer._apply_table_view_extras(cast("IRPTableView", view), {"scope": ["A"]})
 
-        view.set_use_owner_scope.assert_called_once_with(1)
+        view.set_scope.assert_called_once()
 
 
 class TestApplyTagReadOnlyMembers:
@@ -197,6 +212,77 @@ class TestApplyTagReadOnlyMembers:
         assert stats is not None
         assert any("base" in warning for warning in stats["warnings"])
         assert any("from_profile" in warning for warning in stats["warnings"])
+
+
+class TestApplyTagsUsesTagValue:
+    """Stereotype tags go through getTag/setTagValue; plain properties keep setPropertyValue."""
+
+    def test_defined_tag_is_set_via_set_tag_value(self) -> None:
+        importer = _make_importer()
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        tag = MagicMock()
+        element.get_tag.return_value = tag
+
+        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+
+        element.get_tag.assert_called_once_with("IntendedUse")
+        element.set_tag_value.assert_called_once_with(tag, "SwSystem")
+        element.set_property_value.assert_not_called()
+
+    def test_undefined_tag_falls_back_to_set_property_value(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        element.get_tag.return_value = None
+
+        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+
+        element.set_property_value.assert_called_once_with("IntendedUse", "SwSystem")
+
+    def test_tag_rejection_is_warned_and_skipped(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        element.get_tag.return_value = None
+        element.set_property_value.side_effect = RhapsodyRuntimeException("0x80040002")
+
+        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("IntendedUse" in warning for warning in stats["warnings"])
+
+
+class TestObjectClassifierPrefersClass:
+    """Package/Class name collisions resolve to the metaclass the site expects."""
+
+    def _project_with_collision(self) -> "Tuple[MagicMock, MagicMock, MagicMock]":
+        package = MagicMock()
+        package.name = "SwSubSysName"
+        package.meta_class = "Package"
+        package.get_nested_elements.return_value = []
+        cls = MagicMock()
+        cls.name = "SwSubSysName"
+        cls.meta_class = "Class"
+        cls.get_nested_elements.return_value = []
+        root = MagicMock()
+        root.get_nested_elements.return_value = [package, cls]
+        return root, package, cls
+
+    def test_object_classifier_binds_to_the_class(self) -> None:
+        """Live case: Object itsSwComponentName.classifier=SwSubSysName must hit the Class,
+        not the same-named Package (the old preorder-first pick caused a COM Type mismatch)."""
+        root, package, cls = self._project_with_collision()
+        importer = _make_importer(project=root)
+        obj = MagicMock()
+        obj.name = "itsSwComponentName"
+
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
+
+        assert obj.of_class is cls
 
 
 class TestApplyStereotypesGuarded:
@@ -398,6 +484,7 @@ class TestProcessElementDispatch:
         new_pkg = MagicMock()
         new_pkg.meta_class = "Package"
         new_pkg.stereotypes = []
+        new_pkg.get_tag.return_value = None  # undefined tag → setPropertyValue fallback
         parent.add_new_aggr.return_value = new_pkg
 
         spec: Dict[str, object] = {
@@ -963,6 +1050,7 @@ class TestTwoPhaseImport:
         def add_new_aggr(meta_class: str, name: str) -> MagicMock:
             element = MagicMock()
             element.get_nested_elements.return_value = []
+            element.get_tag.return_value = None  # undefined tag → setPropertyValue fallback
             element.add_new_aggr = add_new_aggr
             element.add_global_function = add_new_aggr
             add_order.append(name)
@@ -975,7 +1063,7 @@ class TestTwoPhaseImport:
             return registry.get(name)
 
         with patch.object(importer, "find_child_by_name", side_effect=fake_find_by_name):
-            with patch.object(importer, "resolve_classifier", side_effect=lambda name: registry.get(name)):
+            with patch.object(importer, "resolve_classifier", side_effect=lambda name, meta_class=None: registry.get(name)):
                 data = {
                     "version": 1,
                     "rhapsody-model": [
@@ -1130,6 +1218,7 @@ class TestGenericImport:
         created = _container()
         created.meta_class = "Comment"
         created.stereotypes = []
+        created.get_tag.return_value = None  # undefined tag → setPropertyValue fallback
         root.add_new_aggr.return_value = created
 
         importer.import_template(
@@ -1351,6 +1440,7 @@ class TestRejectedTagDoesNotAbortImport:
         importer = _make_importer()
         element = MagicMock()
         element.name = "SwSys"
+        element.get_tag.return_value = None  # tag undefined: falls back to setPropertyValue
         element.set_property_value.side_effect = [RhapsodyRuntimeException("0x80040002"), None]
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
 

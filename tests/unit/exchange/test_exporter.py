@@ -999,14 +999,16 @@ class TestExportRelationTyped:
 
 
 class TestExportTableViewTyped:
-    """The TableView exporter reads the method-shaped use_owner_scope member."""
+    """The TableView exporter never touches ``use_owner_scope``: the pywin32
+    wrapper's ``get/set_use_owner_scope`` are JavaDoc-only stubs (documented
+    unavailable) that raise NotImplementedError — there is no live value."""
 
-    def test_emits_use_owner_scope_via_method(self) -> None:
+    def test_use_owner_scope_is_not_exported(self) -> None:
         view = MagicMock()
         view.meta_class = "TableView"
         view.name = "SwPV09"
         view.include_descendants = 1
-        view.get_use_owner_scope.return_value = 0
+        view.get_use_owner_scope.side_effect = NotImplementedError("setUseOwnerScope is not exposed")
         view.get_scope.return_value = None
         view.get_content.return_value = ""
         view.stereotypes = []
@@ -1017,7 +1019,7 @@ class TestExportTableViewTyped:
 
         assert result is not None
         assert result["include_descendants"] == 1
-        assert result["use_owner_scope"] == 0
+        assert "use_owner_scope" not in result
         assert "content" not in result
         assert "scope" not in result
 

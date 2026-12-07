@@ -328,8 +328,15 @@ class RhapsodyModelHelper:
     # Resolution
     # ------------------------------------------------------------------
 
-    def resolve_classifier(self, name: str) -> Optional[IRPModelElement]:
-        """Find a classifier by name anywhere in the import root.
+    def resolve_classifier(self, name: str, meta_class: Optional[str] = None) -> Optional[IRPModelElement]:
+        """Find a classifier by name in the import root, preferring a metaclass.
+
+        Document references are bare names, and models legally contain a
+        Package and a Class sharing one name (live case: Object.classifier
+        ``SwSubSysName`` under a same-named root package — binding the Package
+        made the COM ofClass setter answer 'Type mismatch'). When ``meta_class``
+        is given (the exchange type the reference site expects), a typed match
+        wins; without one the preorder-first name match is returned.
 
         Built-in primitive types (``void``, ``int``, ``bool``) are not nested
         under any package, so fall back to the root's ``findType`` — declared
@@ -338,6 +345,10 @@ class RhapsodyModelHelper:
         """
         if self.project is None:
             return None
+        if meta_class is not None:
+            typed = self._find_element_by_name_and_type(self.project, name, normalize_exchange_type(meta_class))
+            if typed is not None:
+                return typed
         found = self._find_element_by_name(self.project, name)
         if found is not None:
             return found
@@ -460,6 +471,23 @@ class RhapsodyModelHelper:
             except Exception:
                 continue
             result = self._find_element_by_name(child, name)
+            if result is not None:
+                return result
+        return None
+
+    def _find_element_by_name_and_type(self, container: IRPModelElement, name: str, wanted: str) -> Optional[IRPModelElement]:
+        """Preorder search for an element matching both name and exchange type."""
+        try:
+            children = container.get_nested_elements()
+        except Exception:
+            return None
+        for child in children:
+            try:
+                if child.name == name and normalize_exchange_type(child.meta_class) == wanted:
+                    return child  # type: ignore[no-any-return]
+            except Exception:
+                continue
+            result = self._find_element_by_name_and_type(child, name, wanted)
             if result is not None:
                 return result
         return None

@@ -486,10 +486,10 @@ class RhapsodyExporter(RhapsodyModelHelper):
         include_descendants = self._safe_read(lambda: view.include_descendants)
         if include_descendants is not None:
             spec["include_descendants"] = int(include_descendants)
-        # ``use_owner_scope`` exists only as methods on the pywin32 surface.
-        use_owner_scope = self._safe_read(lambda: int(view.get_use_owner_scope()))
-        if use_owner_scope is not None:
-            spec["use_owner_scope"] = use_owner_scope
+        # ``use_owner_scope`` is not exported: the pywin32 wrapper's
+        # get/set_use_owner_scope are JavaDoc-only stubs (documented
+        # unavailable) that raise NotImplementedError — there is no live
+        # value to read.
         scope = self._safe_read(view.get_scope)
         names = self._collection_names(scope)
         if names:

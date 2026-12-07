@@ -499,6 +499,29 @@ class TestResolveClassifier:
 
         assert helper.resolve_classifier("void") is None
 
+    def test_meta_class_prefers_typed_match_over_first_name_match(self) -> None:
+        """Package/Class name collision: the requested metaclass wins.
+
+        Live case from 'import --path TestPkg': Package SwSubSysName (root) and
+        Class SwSubSysName (inside it) share a name; Object.classifier must
+        bind to the Class or the COM ofClass setter answers 'Type mismatch'.
+        """
+        package = MagicMock()
+        package.name = "SwSubSysName"
+        package.meta_class = "Package"
+        package.get_nested_elements.return_value = []
+        cls = MagicMock()
+        cls.name = "SwSubSysName"
+        cls.meta_class = "Class"
+        cls.get_nested_elements.return_value = []
+        root = MagicMock()
+        root.get_nested_elements.return_value = [package, cls]
+        helper = _make_helper(project=cast(Optional["IRPProject"], root))
+
+        assert helper.resolve_classifier("SwSubSysName", meta_class="Class") is cls
+        assert helper.resolve_classifier("SwSubSysName") is package  # unfiltered keeps preorder-first
+        assert helper.resolve_classifier("SwSubSysName", meta_class="Actor") is package  # no typed match → any match
+
 
 class TestGetClassifierName:
     """UTS_XCH_00025: get_classifier_name."""
