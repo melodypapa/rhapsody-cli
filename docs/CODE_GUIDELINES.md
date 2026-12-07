@@ -514,6 +514,22 @@ Module-level functions are limited to the framework entry points listed above. B
 - **Needs class state or constructs instances** → `@classmethod` on the owning class.
 - **Private helper used by one file** → `_method` on the class in that file (not a module-level `_function`).
 
+### No Dynamic Attribute Access
+
+**Rule: do not use `getattr()`, `setattr()` or `hasattr()` in `src/**`.** A dynamic attribute name hides which field or COM member is touched, breaks greppability and IDE navigation, and bypasses type checking.
+
+- Read and write attributes explicitly: `element.name`, `args.format`, `wrapper.set_property_value(...)`, `set_com_property(...)`.
+- Replace `hasattr(obj, "x")` with an explicit `obj.x is not None` check or a narrow `try/except AttributeError`.
+- Give argparse arguments defaults so callers read `args.format` directly instead of `getattr(args, "format", ...)`.
+- Tests may use them only to deliberately inspect a private field.
+
+**Two sanctioned waivers only**, each marked with a `Waiver` comment in-source:
+
+1. The string-name COM mechanism in `ComHelper.get_com_property` / `set_com_property` (COM member names are string arguments by design).
+2. The module-level `__getattr__` lazy import in the generated wrapper registry (`models/com/telelogic/rhapsody/core/__init__.py`).
+
+Do not add a third without updating `AGENTS.md` and this section.
+
 ### Anti-Pattern: Static Methods Everywhere
 
 ❌ **Avoid:**
@@ -983,6 +999,7 @@ All code reviews must verify:
 - [ ] Docstrings present for all public methods?
 - [ ] Error handling with `raise ... from e`?
 - [ ] Private methods prefixed with `_`?
+- [ ] No `getattr()` / `setattr()` / `hasattr()` in `src/**` (only the two documented waivers)?
 - [ ] Constants in UPPER_CASE?
 - [ ] No unused imports or variables?
 
