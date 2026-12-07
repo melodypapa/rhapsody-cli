@@ -5,14 +5,40 @@ SWR_XCH_014: Generic Element Exchange
 """
 
 import logging
-from collections.abc import Iterable
-from typing import Callable, Dict, List, Optional, TypedDict, cast
+from typing import Callable, Dict, List, Optional, Protocol, TypedDict, TypeVar, cast
 
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
 from rhapsody_cli.exchange.schema import DESCRIPTION_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, TYPE_KEY, VERSION_KEY, normalize_exchange_type
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_element import IRPGraphElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_hyperlink import IRPHyperLink
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_view import IRPTableView
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 _LOGGER = logging.getLogger(__name__)
+
+_T = TypeVar("_T")
+
+
+class _WrappedElement(Protocol):
+    """Duck type of an already-wrapped or Java-bridge element (probed, not enforced)."""
+
+    def get_meta_class(self) -> str:
+        """Return the element's metaclass string."""
+        ...
 
 
 class SkippedElement(TypedDict):
@@ -109,13 +135,14 @@ class RhapsodyExporter(RhapsodyModelHelper):
     def _export_class(self, cls: IRPModelElement) -> Dict[str, object]:
         return self._export_container(cls, "Class")
 
-    def _export_type(self, type_element: IRPModelElement) -> Dict[str, object]:
+    def _export_type(self, element: IRPModelElement) -> Dict[str, object]:
+        type_element = cast(IRPType, element)  # registry guarantees IRPType for metaclass "Type"
         spec: Dict[str, object] = {"name": type_element.name, "type": "Type"}
-        kind = self._safe_get(type_element, "kind")
+        kind = self._safe_read(lambda: type_element.kind)
         if kind:
             spec["kind"] = kind
         if kind == "Enumeration":
-            literals = self._export_collection(type_element, "enumeration_literals")
+            literals = self._export_collection(self._safe_read(lambda: type_element.enumeration_literals))
             if literals:
                 spec["literals"] = literals
         elif kind == "Structure":
@@ -125,16 +152,17 @@ class RhapsodyExporter(RhapsodyModelHelper):
                 spec["children"] = child_specs
         return spec
 
-    def _export_operation(self, op: IRPModelElement) -> Dict[str, object]:
-        spec: Dict[str, object] = {"name": op.name, "type": "Operation"}
-        return_classifier = cast(Optional[IRPModelElement], self._safe_get(op, "returns"))
+    def _export_operation(self, element: IRPModelElement) -> Dict[str, object]:
+        operation = cast(IRPOperation, element)  # registry guarantees IRPOperation
+        spec: Dict[str, object] = {"name": operation.name, "type": "Operation"}
+        return_classifier = self._safe_read(lambda: operation.returns)
         return_name = self.get_classifier_name(return_classifier) if return_classifier is not None else None
         if return_name:
             spec["return_type"] = return_name
-        is_static = self._safe_get(op, "is_static")
+        is_static = self._safe_read(lambda: operation.is_static)
         if is_static is not None:
             spec["is_static"] = bool(is_static)
-        arguments = self._export_collection(op, "arguments")
+        arguments = self._export_collection(self._safe_read(lambda: operation.arguments))
         if arguments:
             spec["arguments"] = arguments
         return spec
@@ -150,26 +178,28 @@ class RhapsodyExporter(RhapsodyModelHelper):
             spec["direction"] = direction
         return spec
 
-    def _export_attribute(self, attr: IRPModelElement) -> Dict[str, object]:
-        spec: Dict[str, object] = {"name": attr.name, "type": "Attribute"}
-        type_classifier = cast(Optional[IRPModelElement], self._safe_prop(attr, "type"))
+    def _export_attribute(self, element: IRPModelElement) -> Dict[str, object]:
+        attribute = cast(IRPAttribute, element)  # registry guarantees IRPAttribute
+        spec: Dict[str, object] = {"name": attribute.name, "type": "Attribute"}
+        type_classifier = self._safe_read(lambda: attribute.type)
         type_name = self.get_classifier_name(type_classifier) if type_classifier is not None else None
         if type_name:
             spec["data_type"] = type_name
-        visibility = self._safe_get(attr, "visibility")
+        visibility = self._safe_read(lambda: attribute.visibility)
         if visibility:
             spec["visibility"] = visibility
-        multiplicity = self._safe_get(attr, "multiplicity")
+        multiplicity = self._safe_read(lambda: attribute.multiplicity)
         if multiplicity:
             spec["multiplicity"] = multiplicity
-        is_static = self._safe_get(attr, "is_static")
+        is_static = self._safe_read(lambda: attribute.is_static)
         if is_static is not None:
             spec["is_static"] = bool(is_static)
         return spec
 
-    def _export_object(self, obj: IRPModelElement) -> Dict[str, object]:
+    def _export_object(self, element: IRPModelElement) -> Dict[str, object]:
+        obj = cast(IRPInstance, element)  # registry maps Object/Instance to IRPInstance
         spec: Dict[str, object] = {"name": obj.name, "type": "Object"}
-        classifier = cast(Optional[IRPModelElement], self._safe_prop(obj, "of_class"))
+        classifier = self._safe_read(lambda: obj.of_class)
         classifier_name = self.get_classifier_name(classifier) if classifier is not None else None
         if classifier_name:
             spec["classifier"] = classifier_name
@@ -178,9 +208,10 @@ class RhapsodyExporter(RhapsodyModelHelper):
     def _export_enumeration_literal(self, literal: IRPModelElement) -> Dict[str, object]:
         return {"name": literal.name, "type": "EnumerationLiteral"}
 
-    def _export_dependency(self, dep: IRPModelElement) -> Dict[str, object]:
-        spec: Dict[str, object] = {"name": dep.name, "type": "Dependency"}
-        target = self._safe_prop(dep, "depends_on")
+    def _export_dependency(self, element: IRPModelElement) -> Dict[str, object]:
+        dependency = cast(IRPDependency, element)  # registry guarantees IRPDependency
+        spec: Dict[str, object] = {"name": dependency.name, "type": "Dependency"}
+        target = self._safe_read(lambda: dependency.depends_on)
         target_name = self._classifier_name(target)
         if target_name:
             spec["depends_on"] = target_name
@@ -200,68 +231,73 @@ class RhapsodyExporter(RhapsodyModelHelper):
             spec["is_virtual"] = bool(is_virtual)
         return spec
 
-    def _export_relation(self, rel: IRPModelElement) -> Dict[str, object]:
+    def _export_relation(self, element: IRPModelElement) -> Dict[str, object]:
+        rel = cast(IRPRelation, element)  # registry maps Relation/Association(End) here
         spec: Dict[str, object] = {"name": rel.name, "type": "Relation"}
-        relation_type = self._safe_prop(rel, "relation_type")
+        relation_type = self._safe_read(lambda: rel.relation_type)
         if relation_type:
             spec["relation_type"] = relation_type
-        source = self._safe_prop(rel, "of_class")
+        source = self._safe_read(lambda: rel.of_class)
         source_name = self._classifier_name(source)
         if source_name:
             spec["from"] = source_name
-        target = self._safe_prop(rel, "other_class")
+        target = self._safe_read(lambda: rel.other_class)
         target_name = self._classifier_name(target)
         if target_name:
             spec["to"] = target_name
-        multiplicity = self._safe_prop(rel, "multiplicity")
+        multiplicity = self._safe_read(lambda: rel.multiplicity)
         if multiplicity:
             spec["multiplicity"] = multiplicity
-        is_navigable = self._safe_prop(rel, "is_navigable")
+        is_navigable = self._safe_read(lambda: rel.is_navigable)
         if is_navigable is not None:
             spec["is_navigable"] = bool(is_navigable)
-        role = self._safe_prop(rel, "relation_role_name")
+        role = self._safe_read(lambda: rel.relation_role_name)
         if role:
             spec["role"] = role
-        visibility = self._safe_prop(rel, "visibility")
+        # IRPRelation.visibility is read-only in pywin32 but still exported.
+        visibility = self._safe_read(lambda: rel.visibility)
         if visibility:
             spec["visibility"] = visibility
         return spec
 
-    def _export_port(self, port: IRPModelElement) -> Dict[str, object]:
+    def _export_port(self, element: IRPModelElement) -> Dict[str, object]:
+        port = cast(IRPPort, element)  # registry guarantees IRPPort
         spec: Dict[str, object] = {"name": port.name, "type": "Port"}
-        is_behavioral = self._safe_get(port, "is_behavioral")
+        is_behavioral = self._safe_read(lambda: port.is_behavioral)
         if is_behavioral is not None:
             spec["is_behavioral"] = bool(is_behavioral)
-        is_reversed = self._safe_get(port, "is_reversed")
+        is_reversed = self._safe_read(lambda: port.is_reversed)
         if is_reversed is not None:
             spec["is_reversed"] = bool(is_reversed)
-        contract = cast(Optional[IRPModelElement], getattr(port, "port_contract", None))
+        contract = self._safe_read(lambda: port.port_contract)
         contract_name = self._classifier_name(contract)
         if contract_name:
             spec["contract"] = contract_name
-        provided = self._export_name_list(port, "provided_interfaces")
+        provided = self._interface_names(self._safe_read(lambda: port.provided_interfaces))
         if provided:
             spec["provided_interfaces"] = provided
-        required = self._export_name_list(port, "required_interfaces")
+        required = self._interface_names(self._safe_read(lambda: port.required_interfaces))
         if required:
             spec["required_interfaces"] = required
         return spec
 
-    def _export_event(self, event: IRPModelElement) -> Dict[str, object]:
+    def _export_event(self, element: IRPModelElement) -> Dict[str, object]:
+        event = cast(IRPEvent, element)  # registry guarantees IRPEvent
         spec: Dict[str, object] = {"name": event.name, "type": "Event"}
-        base = self._safe_prop(event, "base_event")
+        base = self._safe_read(lambda: event.base_event)
         base_name = self._classifier_name(base)
         if base_name:
             spec["base_event"] = base_name
-        sup = self._safe_prop(event, "super_event")
+        sup = self._safe_read(lambda: event.super_event)
         sup_name = self._classifier_name(sup)
         if sup_name:
             spec["super_event"] = sup_name
         return spec
 
-    def _export_event_reception(self, reception: IRPModelElement) -> Dict[str, object]:
+    def _export_event_reception(self, element: IRPModelElement) -> Dict[str, object]:
+        reception = cast(IRPEventReception, element)  # registry guarantees IRPEventReception
         spec: Dict[str, object] = {"name": reception.name, "type": "EventReception"}
-        event = self._safe_get(reception, "get_event")
+        event = self._safe_read(reception.get_event)  # bound method: no lambda needed
         event_name = self._classifier_name(event)
         if event_name:
             spec["event"] = event_name
@@ -275,23 +311,27 @@ class RhapsodyExporter(RhapsodyModelHelper):
         """Use cases are classifier containers; children (operations) round-trip."""
         return self._export_container(use_case, "UseCase")
 
-    def _export_statechart(self, statechart: IRPModelElement) -> Dict[str, object]:
-        """Export a statechart shell (name/type); state contents remain out of scope."""
-        spec: Dict[str, object] = {"name": statechart.name, "type": "Statechart"}
-        is_main = self._safe_prop(statechart, "is_main_behavior")
+    def _export_statechart(self, element: IRPModelElement) -> Dict[str, object]:
+        """Export a statechart shell (name/type/main-behavior flag)."""
+        chart = cast(IRPStatechart, element)  # registry guarantees IRPStatechart
+        spec: Dict[str, object] = {"name": chart.name, "type": "Statechart"}
+        is_main = self._safe_read(lambda: chart.is_main_behavior)
         if is_main is not None:
             spec["is_main_behavior"] = bool(is_main)
         return spec
 
-    def _export_requirement(self, requirement: IRPModelElement) -> Dict[str, object]:
-        """Export a requirement's ID and free-text body."""
+    def _export_requirement(self, element: IRPModelElement) -> Dict[str, object]:
+        """Export a requirement's ID.
+
+        The pywin32 interface exposes no ``body`` member on ``IRPRequirement``,
+        so the document carries ``requirement_id`` only; requirement text lives
+        in ``description`` (exported as a common field).
+        """
+        requirement = cast(IRPRequirement, element)  # registry guarantees IRPRequirement
         spec: Dict[str, object] = {"name": requirement.name, "type": "Requirement"}
-        requirement_id = self._safe_prop(requirement, "requirement_id")
+        requirement_id = self._safe_read(lambda: requirement.requirement_id)
         if requirement_id:
             spec["requirement_id"] = requirement_id
-        body = self._safe_prop(requirement, "body")
-        if body:
-            spec["body"] = body
         return spec
 
     def _export_constraint(self, constraint: IRPModelElement) -> Dict[str, object]:
@@ -334,9 +374,11 @@ class RhapsodyExporter(RhapsodyModelHelper):
     def _wrap_if_needed(self, element: object) -> IRPModelElement:
         if isinstance(element, IRPModelElement):
             return element
-        if callable(getattr(element, "get_meta_class", None)):
+        try:
+            cast(_WrappedElement, element).get_meta_class  # noqa: B018 - probe, not a value use
             return cast(IRPModelElement, element)
-        return cast(IRPModelElement, IRPModelElement.wrap(element))
+        except AttributeError:
+            return cast(IRPModelElement, IRPModelElement.wrap(element))
 
     def _export_container(self, container: IRPModelElement, type_name: str) -> Dict[str, object]:
         spec: Dict[str, object] = {"name": container.name, "type": type_name}
@@ -354,16 +396,16 @@ class RhapsodyExporter(RhapsodyModelHelper):
                 result.append(spec)
         return result
 
-    def _export_collection(self, element: IRPModelElement, member_name: str) -> List[Dict[str, object]]:
-        try:
-            value = getattr(element, member_name)
-        except Exception:
-            return []
-        collection: Iterable[object] = value() if callable(value) else value
+    def _export_collection(self, collection: Optional[IRPCollection]) -> List[Dict[str, object]]:
+        """Export every element of a typed collection (None or unreadable → [])."""
         if collection is None:
             return []
         result: List[Dict[str, object]] = []
-        for item in collection:
+        try:
+            items = list(collection)
+        except Exception:
+            return []
+        for item in items:
             spec = self._export_element(item)
             if spec is not None:
                 result.append(spec)
@@ -374,13 +416,15 @@ class RhapsodyExporter(RhapsodyModelHelper):
         """Return only JSON-safe scalar values (mocks and wrappers are ignored)."""
         return value if isinstance(value, (str, int, bool)) else None
 
-    def _collection_names(self, collection: object) -> List[str]:
-        """Read element names from a 1-based IRPCollection-like object."""
+    def _collection_names(self, collection: Optional[IRPCollection]) -> List[str]:
+        """Read element names from a 1-based IRPCollection."""
         names: List[str] = []
+        if collection is None:
+            return names
         try:
-            count = int(collection.count)  # type: ignore[attr-defined]
+            count = int(collection.count)
             for index in range(1, count + 1):
-                element = collection.get_item(index)  # type: ignore[attr-defined]
+                element = collection.get_item(index)
                 name = self._scalar(self._safe_get(element, "name"))
                 if name:
                     names.append(str(name))
@@ -388,60 +432,94 @@ class RhapsodyExporter(RhapsodyModelHelper):
             pass
         return names
 
-    def _export_tag(self, tag: IRPModelElement) -> Dict[str, object]:
+    def _safe_read(self, read: Callable[[], _T]) -> Optional[_T]:
+        """Read one typed wrapper member, returning None when it cannot be read.
+
+        A COM-backed property whose getter raises ``RhapsodyRuntimeException``
+        (for example ``relationType`` on a bare ``Association``) must not skip
+        the whole element, so every curated read is guarded here. Pass a
+        *property* read as a lambda (``self._safe_read(lambda: op.returns)``)
+        so it executes inside the guard; pass a bound *method* bare
+        (``self._safe_read(view.get_scope)``).
+        """
+        try:
+            return read()
+        except Exception:
+            return None
+
+    def _export_tag(self, element: IRPModelElement) -> Dict[str, object]:
+        tag = cast(IRPTag, element)  # registry guarantees IRPTag
         spec: Dict[str, object] = {"name": tag.name, "type": "Tag"}
-        for key in ("value", "multiplicity", "tag_meta_class"):
-            value = self._scalar(self._safe_get(tag, key))
+        for key, read in (
+            ("value", lambda: tag.value),
+            ("multiplicity", lambda: tag.multiplicity),
+            ("tag_meta_class", lambda: tag.tag_meta_class),
+        ):
+            value = self._scalar(self._safe_read(read))
             if value not in (None, ""):
                 spec[key] = value
-        for key in ("base", "from_profile"):
-            related = self._safe_get(tag, key)
-            name = self._scalar(self._safe_get(related, "name")) if related is not None else None
-            if name:
-                spec[key] = name
+        base = self._safe_read(lambda: tag.base)
+        base_name = self._scalar(self._safe_read(lambda: base.name)) if base is not None else None
+        if base_name:
+            spec["base"] = base_name
+        from_profile = self._safe_read(lambda: tag.from_profile)
+        profile_name = self._scalar(self._safe_read(lambda: from_profile.name)) if from_profile is not None else None
+        if profile_name:
+            spec["from_profile"] = profile_name
         return spec
 
-    def _export_hyperlink(self, link: IRPModelElement) -> Dict[str, object]:
+    def _export_hyperlink(self, element: IRPModelElement) -> Dict[str, object]:
+        link = cast(IRPHyperLink, element)  # registry guarantees IRPHyperLink
         spec: Dict[str, object] = {"name": link.name, "type": "HyperLink"}
-        url = self._scalar(self._safe_get(link, "url"))
+        url = self._scalar(self._safe_read(lambda: link.url))
         if url:
             spec["url"] = url
-        target = self._safe_get(link, "target")
-        target_name = self._scalar(self._safe_get(target, "name")) if target is not None else None
+        target = self._safe_read(lambda: link.target)
+        target_name = self._scalar(self._safe_read(lambda: target.name)) if target is not None else None
         if target_name:
             spec["target"] = target_name
         return spec
 
-    def _export_table_view(self, view: IRPModelElement) -> Dict[str, object]:
+    def _export_table_view(self, element: IRPModelElement) -> Dict[str, object]:
+        view = cast(IRPTableView, element)  # registry guarantees IRPTableView
         spec: Dict[str, object] = {"name": view.name, "type": "TableView"}
-        for key in ("include_descendants", "use_owner_scope"):
-            value = self._scalar(self._safe_get(view, key))
-            if value is not None:
-                spec[key] = value
-        scope = self._safe_get(view, "get_scope")
-        if scope is not None:
-            spec["scope"] = self._collection_names(scope)
-        try:
-            content = view.get_content("ASCII")  # type: ignore[attr-defined]
-            if isinstance(content, str) and content:
-                spec["content"] = content
-        except Exception:
-            pass
+        include_descendants = self._safe_read(lambda: view.include_descendants)
+        if include_descendants is not None:
+            spec["include_descendants"] = int(include_descendants)
+        # ``use_owner_scope`` exists only as methods on the pywin32 surface.
+        use_owner_scope = self._safe_read(lambda: int(view.get_use_owner_scope()))
+        if use_owner_scope is not None:
+            spec["use_owner_scope"] = use_owner_scope
+        scope = self._safe_read(view.get_scope)
+        names = self._collection_names(scope)
+        if names:
+            spec["scope"] = names
+        content = self._safe_read(lambda: view.get_content("ASCII"))
+        if isinstance(content, str) and content:
+            spec["content"] = content
         return spec
 
-    def _export_graphics(self, diagram: IRPModelElement) -> List[Dict[str, object]]:
+    def _export_graphics(self, element: IRPModelElement) -> List[Dict[str, object]]:
+        """Export one graphics entry per graphical element of a diagram."""
+        diagram = cast(IRPDiagram, element)
         entries: List[Dict[str, object]] = []
-        graphics = self._safe_prop(diagram, "graphical_elements")
+        graphics = self._safe_read(lambda: diagram.graphical_elements)
         if graphics is None:
             return entries
         try:
-            count = int(graphics.count)  # type: ignore[attr-defined]
+            count = int(graphics.count)
             for index in range(1, count + 1):
-                item = graphics.get_item(index)  # type: ignore[attr-defined]
+                item = cast(IRPGraphElement, graphics.get_item(index))
                 entry: Dict[str, object] = {"type": type(item).__name__}
-                model = self._safe_get(item, "model_object")
+                try:
+                    model = item.model_object
+                except Exception:
+                    model = None
                 if model is not None:
-                    name = self._scalar(self._safe_get(model, "name"))
+                    try:
+                        name = model.name
+                    except Exception:
+                        name = None
                     if name:
                         entry["model_element"] = name
                 entries.append(entry)
@@ -449,23 +527,29 @@ class RhapsodyExporter(RhapsodyModelHelper):
             pass
         return entries
 
-    def _export_object_model_diagram(self, diagram: IRPModelElement) -> Dict[str, object]:
-        return self._export_diagram(diagram, "ObjectModelDiagram")
+    def _export_object_model_diagram(self, element: IRPModelElement) -> Dict[str, object]:
+        return self._export_diagram(element, "ObjectModelDiagram")
 
-    def _export_sequence_diagram(self, diagram: IRPModelElement) -> Dict[str, object]:
-        return self._export_diagram(diagram, "SequenceDiagram")
+    def _export_sequence_diagram(self, element: IRPModelElement) -> Dict[str, object]:
+        return self._export_diagram(element, "SequenceDiagram")
 
-    def _export_diagram(self, diagram: IRPModelElement, type_name: str) -> Dict[str, object]:
+    def _export_diagram(self, element: IRPModelElement, type_name: str) -> Dict[str, object]:
+        diagram = cast(IRPDiagram, element)  # both diagram wrappers extend IRPDiagram
         spec: Dict[str, object] = {"name": diagram.name, "type": type_name}
-        description = self._scalar(self._safe_get(diagram, "description"))
+        description = self._scalar(self._safe_read(lambda: diagram.description))
         if description:
             spec["description"] = description
-        elements = self._safe_get(diagram, "get_elements_in_diagram")
-        spec["elements"] = self._collection_names(elements) if elements is not None else []
+        elements = self._safe_read(diagram.get_elements_in_diagram)  # bound method
+        spec["elements"] = self._collection_names(elements)
         spec["graphics"] = self._export_graphics(diagram)
         return spec
 
     def _safe_get(self, element: object, member_name: str) -> Optional[object]:
+        """Legacy string-name read for handlers outside the typed restructure scope.
+
+        In-scope curated exporters read members through ``_safe_read`` with a
+        statically named lambda; only Argument/Generalization still use this.
+        """
         try:
             value = getattr(element, member_name)
             return value() if callable(value) else value  # type: ignore[no-any-return]
@@ -495,20 +579,20 @@ class RhapsodyExporter(RhapsodyModelHelper):
         if description:
             spec[DESCRIPTION_KEY] = str(description)
 
-    def _export_name_list(self, element: IRPModelElement, member_name: str) -> List[str]:
+    def _interface_names(self, collection: Optional[IRPCollection]) -> List[str]:
+        """Read classifier names from a port interface collection."""
+        if collection is None:
+            return []
+        result: List[str] = []
         try:
-            value = getattr(element, member_name)
-            collection: Iterable[object] = value() if callable(value) else value
-            if collection is None:
-                return []
-            result: List[str] = []
-            for item in collection:
-                name = self._classifier_name(item)
-                if name:
-                    result.append(name)
-            return result
+            items = list(collection)
         except Exception:
             return []
+        for item in items:
+            name = self._classifier_name(item)
+            if name:
+                result.append(name)
+        return result
 
     def _classifier_name(self, classifier: object) -> Optional[str]:
         if classifier is None:
@@ -521,7 +605,10 @@ class RhapsodyExporter(RhapsodyModelHelper):
 
 
 #: Curated exporters by exchange type — exactly ``exchange.schema.CURATED_TYPES``.
-#: Every other metaclass takes the generic container walk in ``_export_element``.
+#: Handler bodies cast the registry-wrapped element to its concrete wrapper
+#: class (see the registry/dispatch invariant in the exchange plan and the
+#: comment on each handler). Every other metaclass takes the generic container
+#: walk in ``_export_element``.
 _EXPORTERS: Dict[str, Callable[[RhapsodyExporter, IRPModelElement], Dict[str, object]]] = {
     "Package": RhapsodyExporter._export_package,
     "Class": RhapsodyExporter._export_class,
