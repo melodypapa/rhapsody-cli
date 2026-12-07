@@ -48,14 +48,11 @@ class RhapsodyModelHelper:
     # ------------------------------------------------------------------
 
     def _record(self, created: bool) -> None:
-        """Record created-vs-found for exchange stats (used by the importer).
+        """Count found-vs-created for exchange stats.
 
-        No-op unless the caller (RhapsodyImporter.import_template) initialized
-        ``self.exchange_stats``.
+        No-op on the base helper; ``RhapsodyImporter`` overrides it to bump
+        its own ``exchange_stats`` payload.
         """
-        stats = getattr(self, "exchange_stats", None)
-        if stats is not None:
-            stats["created" if created else "found"] += 1
 
     def _create_child(self, parent: IRPModelElement, meta_class: str, name: str) -> IRPModelElement:
         """Create a child through ``addNewAggr`` and count it once Rhapsody returns it.
@@ -174,13 +171,21 @@ class RhapsodyModelHelper:
             return existing
         return self._create_child(parent, "Generalization", name)
 
-    def find_or_create_relation(self, parent: IRPModelElement, name: str) -> IRPModelElement:
-        """Find or create a Relation (Association/Aggregation/Composition) under parent."""
+    def find_or_create_relation(self, parent: IRPModelElement, name: str, meta_class: Optional[str] = None) -> IRPModelElement:
+        """Find or create a Relation (Association/Aggregation/Composition) under parent.
+
+        ``meta_class`` is the document's real metaclass. When it is a concrete
+        Rhapsody relation type it is used verbatim so an ``AssociationEnd``
+        round-trips as an AssociationEnd (which owns the relation fields) rather
+        than a bare ``Association`` (which does not). Unknown or missing types
+        fall back to ``CREATION_META_CLASS['Relation']``.
+        """
         existing = self.find_child_by_name(parent, "Relation", name)
         if existing is not None:
             self._record(False)
             return existing
-        return self._create_child(parent, CREATION_META_CLASS["Relation"], name)
+        creation_meta_class = meta_class if meta_class in ("AssociationEnd", "Association") else CREATION_META_CLASS["Relation"]
+        return self._create_child(parent, creation_meta_class, name)
 
     def find_or_create_port(self, parent: IRPModelElement, name: str) -> IRPModelElement:
         """Find or create a Port under parent. Contract/interface wiring handled by importer."""
@@ -389,9 +394,10 @@ class RhapsodyModelHelper:
                 except Exception:
                     return ""
             try:
-                key = id(current._com) if hasattr(current, "_com") else id(current)
-            except Exception:
-                break
+                com_obj = current._com
+            except AttributeError:
+                com_obj = current
+            key = id(com_obj)
             if key in visited:
                 break  # cycle guard
             visited.add(key)

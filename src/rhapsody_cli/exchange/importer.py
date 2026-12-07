@@ -9,7 +9,7 @@ SWR_XCH_014: Generic Element Exchange
 
 import logging
 from functools import partial
-from typing import Callable, Dict, List, Optional, Tuple, cast
+from typing import Callable, Dict, List, Optional, Tuple, TypedDict, Union, cast
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
@@ -23,6 +23,16 @@ logger = logging.getLogger(__name__)
 _Triple = Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement]]
 
 
+class _ImportStats(TypedDict):
+    """Import fidelity summary (command output only)."""
+
+    created: int
+    found: int
+    skipped: int
+    warnings: List[str]
+    unresolved: List[Dict[str, str]]
+
+
 class RhapsodyImporter(RhapsodyModelHelper):
     """Imports a YAML dict into a Rhapsody model container.
 
@@ -31,7 +41,10 @@ class RhapsodyImporter(RhapsodyModelHelper):
     then applies type-specific extras and recurses into children.
     """
 
-    def import_template(self, data: Dict[str, object], root_element: IRPModelElement) -> Dict[str, object]:
+    #: Initialized by import_template; None outside a full import (log-only warnings).
+    exchange_stats: Optional[_ImportStats] = None
+
+    def import_template(self, data: Dict[str, object], root_element: IRPModelElement) -> _ImportStats:
         """Import elements from data['rhapsody-model'] as children of root_element.
 
         The document is validated before anything is created, so a malformed
@@ -48,7 +61,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
             root_element: Container to import into (project root or package).
 
         Returns:
-            A stats dict: ``created``, ``found``, ``skipped`` counts,
+            An _ImportStats dict: ``created``, ``found``, ``skipped`` counts,
             the collected ``warnings`` list, and ``unresolved`` references.
 
         Raises:
@@ -56,7 +69,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 or an element document is malformed.
         """
         validate_document(data)
-        self.exchange_stats: Dict[str, object] = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
         self.project = root_element  # type: ignore[assignment]
         triples: List[_Triple] = []
         for spec in cast(List[Dict[str, object]], data.get(RHAPSODY_MODEL_KEY, [])):
@@ -71,24 +84,87 @@ class RhapsodyImporter(RhapsodyModelHelper):
         Degrades to log-only when called outside a full import (no stats).
         """
         logger.warning(message, *args)
-        stats = getattr(self, "exchange_stats", None)
-        if stats is not None:
-            try:
-                stats["warnings"].append(str(message) % args if args else str(message))
-            except TypeError:
-                stats["warnings"].append(str(message))
+        if self.exchange_stats is not None:
+            self.exchange_stats["warnings"].append(str(message) % args if args else str(message))
 
-    def _set_field(self, element: IRPModelElement, field: str, value: object, description: str) -> None:
-        """Assign an optional COM field, skipping it when this build lacks it."""
+    def _record(self, created: bool) -> None:
+        """Count created-vs-found for the exchange stats (importer hook)."""
+        if self.exchange_stats is not None:
+            self.exchange_stats["created" if created else "found"] += 1
+
+    def _set_field(self, element: IRPModelElement, field: str, value: Union[str, bool, int, IRPModelElement], description: str) -> None:
+        """Assign an optional COM field with explicit named access; skip rejections.
+
+        The dispatch names each wrapper property directly instead of building a
+        dynamic attribute name, so the touched COM member stays visible and
+        verifiable. No module-level helper functions or lookup tables.
+        """
         try:
-            setattr(element, field, value)
+            if field == "description":
+                element.description = cast(str, value)
+            elif field == "type":
+                element.type = value  # type: ignore[attr-defined]
+            elif field == "visibility":
+                element.visibility = cast(str, value)  # type: ignore[attr-defined]
+            elif field == "multiplicity":
+                element.multiplicity = cast(str, value)  # type: ignore[attr-defined]
+            elif field == "is_static":
+                element.is_static = cast(bool, value)  # type: ignore[attr-defined]
+            elif field == "of_class":
+                element.of_class = cast(IRPModelElement, value)  # type: ignore[attr-defined]
+            elif field == "other_class":
+                element.other_class = cast(IRPModelElement, value)  # type: ignore[attr-defined]
+            elif field == "derived_class":
+                element.derived_class = cast(IRPModelElement, value)  # type: ignore[attr-defined]
+            elif field == "base_class":
+                element.base_class = cast(IRPModelElement, value)  # type: ignore[attr-defined]
+            elif field == "is_virtual":
+                element.is_virtual = cast(bool, value)  # type: ignore[attr-defined]
+            elif field == "relation_type":
+                element.relation_type = cast(str, value)  # type: ignore[attr-defined]
+            elif field == "is_navigable":
+                element.is_navigable = cast(bool, value)  # type: ignore[attr-defined]
+            elif field == "relation_role_name":
+                element.relation_role_name = cast(str, value)  # type: ignore[attr-defined]
+            elif field == "is_behavioral":
+                element.is_behavioral = cast(bool, value)  # type: ignore[attr-defined]
+            elif field == "is_reversed":
+                element.is_reversed = cast(bool, value)  # type: ignore[attr-defined]
+            elif field == "port_contract":
+                element.port_contract = cast(IRPModelElement, value)  # type: ignore[attr-defined]
+            elif field == "value":
+                element.value = value  # type: ignore[attr-defined]
+            elif field == "tag_meta_class":
+                element.tag_meta_class = cast(str, value)  # type: ignore[attr-defined]
+            elif field == "base":
+                element.base = cast(IRPModelElement, value)  # type: ignore[attr-defined]
+            elif field == "from_profile":
+                element.from_profile = cast(IRPModelElement, value)  # type: ignore[attr-defined]
+            elif field == "url":
+                element.url = cast(str, value)  # type: ignore[attr-defined]
+            elif field == "target":
+                element.target = cast(IRPModelElement, value)  # type: ignore[attr-defined]
+            elif field == "include_descendants":
+                element.include_descendants = value  # type: ignore[attr-defined]
+            elif field == "use_owner_scope":
+                element.use_owner_scope = value  # type: ignore[attr-defined]
+            else:
+                self._warn("Cannot set %s on '%s' (field '%s' has no named setter); skipped", description, element.name, field)
         except (AttributeError, RhapsodyRuntimeException) as exc:
-            self._warn(
-                "Cannot set %s on '%s' (%s); skipped",
-                description,
-                getattr(element, "name", "?"),
-                exc,
-            )
+            self._warn("Cannot set %s on '%s' (%s); skipped", description, element.name, exc)
+
+    def apply_tags(self, element: IRPModelElement, tags: Dict[str, str]) -> None:
+        """Apply tags one by one, so one rejected key cannot abort the import.
+
+        Rhapsody rejects tags whose key is not registered for the element type
+        with ``OLE_E_ENUM_NOMORE (0x80040002)``. The rest of the document is
+        still valid, so warn and keep going.
+        """
+        for name, value in tags.items():
+            try:
+                element.set_property_value(name, str(value))
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set tag '%s' on '%s' (%s); skipped", name, element.name, exc)
 
     def _try_call(self, description: str, call: Callable[[], object]) -> None:
         """Run an optional COM call, warning and skipping when the server rejects it."""
@@ -105,9 +181,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """
         element = super().resolve_classifier(name)
         if element is None:
-            stats = getattr(self, "exchange_stats", None)
-            if stats is not None:
-                stats["unresolved"].append({"name": name})
+            if self.exchange_stats is not None:
+                self.exchange_stats["unresolved"].append({"name": name})
         return element
 
     def _create_tree(self, parent: IRPModelElement, spec: Dict[str, object], triples: "List[_Triple]") -> None:
@@ -126,18 +201,17 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
     def _skip(self, parent: IRPModelElement, spec: Dict[str, object], error: Exception) -> None:
         """Record an element that was not created, together with its nested specs."""
-        dropped = count_elements(spec)
+        stats_dropped = count_elements(spec)
         self._warn(
             "Cannot create %s '%s' under '%s' (%s); skipped with %d nested element(s)",
             spec.get(TYPE_KEY),
             spec.get(NAME_KEY),
             getattr(parent, "name", "?"),
             error,
-            dropped - 1,
+            stats_dropped - 1,
         )
-        stats = getattr(self, "exchange_stats", None)
-        if stats is not None:
-            stats["skipped"] += dropped
+        if self.exchange_stats is not None:
+            self.exchange_stats["skipped"] += stats_dropped
 
     def _create_generic(self, parent: IRPModelElement, meta_class: str, name: str) -> IRPModelElement:
         """Find or create any element type that has no curated creator.
@@ -188,7 +262,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         if exchange_type == "Generalization":
             return self.find_or_create_generalization(parent, name)
         if exchange_type == "Relation":
-            return self.find_or_create_relation(parent, name)
+            return self.find_or_create_relation(parent, name, element_type)
         if exchange_type == "Port":
             return self.find_or_create_port(parent, name)
         if exchange_type == "Event":
@@ -408,9 +482,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 )
         for key in ("relation_type", "multiplicity", "is_navigable"):
             if key in spec:
-                self._set_field(relation, key, spec[key], key)
+                self._set_field(relation, key, cast(Union[str, bool, int, IRPModelElement], spec[key]), key)
         if "role" in spec:
-            self._set_field(relation, "relation_role_name", spec["role"], "role")
+            self._set_field(relation, "relation_role_name", cast(str, spec["role"]), "role")
         if "visibility" in spec:
             self._warn(
                 "pywin32 exposes IRPRelation.visibility read-only; skipped visibility for relation '%s'",
@@ -500,7 +574,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_tag_extras(self, tag: IRPModelElement, spec: Dict[str, object]) -> None:
         for key in ("value", "multiplicity", "tag_meta_class"):
             if key in spec:
-                self._set_field(tag, key, spec[key], key)
+                self._set_field(tag, key, cast(Union[str, bool, int, IRPModelElement], spec[key]), key)
         for key in ("base", "from_profile"):
             if key in spec:
                 target = self.resolve_classifier(str(spec[key]))
@@ -509,7 +583,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
     def _apply_hyperlink_extras(self, link: IRPModelElement, spec: Dict[str, object]) -> None:
         if "url" in spec:
-            self._set_field(link, "url", spec["url"], "url")
+            self._set_field(link, "url", cast(str, spec["url"]), "url")
         if "target" in spec:
             target = self.resolve_classifier(str(spec["target"]))
             if target is not None:
@@ -518,7 +592,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_table_view_extras(self, view: IRPModelElement, spec: Dict[str, object]) -> None:
         for key in ("include_descendants", "use_owner_scope"):
             if key in spec:
-                self._set_field(view, key, spec[key], key)
+                self._set_field(view, key, cast(Union[str, bool, int, IRPModelElement], spec[key]), key)
         scope_names = cast(List[str], spec.get("scope", []))
         if not scope_names:
             return

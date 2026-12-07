@@ -81,6 +81,18 @@ def _make_importer(project: Optional[IRPModelElement] = None) -> RhapsodyImporte
     return importer
 
 
+class TestWarnWithoutImportRun:
+    """_warn degrades to log-only when no import run initialized the stats."""
+
+    def test_warn_before_import_is_log_only(self) -> None:
+        importer = _make_importer()
+
+        # Must not raise even though exchange_stats is None.
+        importer._warn("Cannot set %s", "field")
+
+        assert importer.exchange_stats is None
+
+
 class TestImportTemplateVersionCheck:
     """UTS_XCH_00037: import_template version validation."""
 
@@ -1041,7 +1053,7 @@ class TestRealMetaclassAliases:
 
         importer._process_element(parent, {"name": "targets", "type": "AssociationEnd"})
 
-        parent.add_new_aggr.assert_called_once_with("Association", "targets")
+        parent.add_new_aggr.assert_called_once_with("AssociationEnd", "targets")
         assert created.of_class is parent  # relation wiring ran, not just creation
 
     def test_instance_document_creates_the_instance_metaclass(self) -> None:
@@ -1152,3 +1164,33 @@ def test_relation_extras_skip_fields_rejected_by_com() -> None:
 
     relation = _RejectingRelation()
     importer._apply_relation_extras(relation, {"from": "RelA", "relation_type": "Association"}, MagicMock())  # type: ignore[arg-type]
+
+
+class TestRejectedTagDoesNotAbortImport:
+    """A tag the live server rejects must warn and let the import continue."""
+
+    def test_rejected_tag_is_warned_and_skipped(self) -> None:
+        importer = _make_importer()
+        element = MagicMock()
+        element.name = "SwSys"
+        element.set_property_value.side_effect = [RhapsodyRuntimeException("0x80040002"), None]
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+
+        importer.apply_tags(element, {"IntendedUse": "SwSystem", "Other": "x"})
+
+        assert element.set_property_value.call_count == 2
+        warnings = cast(List[str], importer.exchange_stats["warnings"])
+        assert any("IntendedUse" in warning for warning in warnings)
+
+
+class TestAssociationEndCreationMetaclass:
+    """The document's real metaclass decides what addNewAggr creates."""
+
+    def test_association_document_still_creates_association(self) -> None:
+        importer = _make_importer()
+        parent = _container()
+        parent.add_new_aggr.return_value = MagicMock()
+
+        importer._process_element(parent, {"name": "link", "type": "Association"})
+
+        parent.add_new_aggr.assert_called_once_with("Association", "link")

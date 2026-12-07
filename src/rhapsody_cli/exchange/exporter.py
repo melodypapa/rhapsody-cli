@@ -5,6 +5,7 @@ SWR_XCH_014: Generic Element Exchange
 """
 
 import logging
+from collections.abc import Iterable
 from typing import Callable, Dict, List, Optional, TypedDict, cast
 
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
@@ -32,6 +33,9 @@ class ExchangeStats(TypedDict):
 class RhapsodyExporter(RhapsodyModelHelper):
     """Walks a Rhapsody container and produces a YAML-serializable dict."""
 
+    #: Initialized by export(); None outside a full export (skips are not recorded).
+    exchange_stats: Optional[ExchangeStats] = None
+
     def export(self, container: IRPModelElement) -> Dict[str, object]:
         """Export the container's children to a YAML dict.
 
@@ -43,7 +47,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
             A dict with keys: version, project, rhapsody-model.
         """
         wrapped = self._wrap_if_needed(container)
-        self.exchange_stats: ExchangeStats = {"elements": 0, "skipped": []}
+        self.exchange_stats = {"elements": 0, "skipped": []}
         project_name = self._get_project_name(wrapped)
         children = self._collect_children(wrapped)
         model_list: List[Dict[str, object]] = []
@@ -89,9 +93,8 @@ class RhapsodyExporter(RhapsodyModelHelper):
 
     def _record_skipped(self, element: IRPModelElement, meta_class: Optional[str], error: Exception) -> None:
         """Record an element that could not be exported (no-op without stats)."""
-        stats = getattr(self, "exchange_stats", None)
-        if stats is not None:
-            stats["skipped"].append({"name": self._safe_name(element), "meta_class": meta_class, "error": str(error)})
+        if self.exchange_stats is not None:
+            self.exchange_stats["skipped"].append({"name": self._safe_name(element), "meta_class": meta_class, "error": str(error)})
 
     def _safe_name(self, element: IRPModelElement) -> Optional[str]:
         """Return element's name, or None if it cannot be read."""
@@ -352,10 +355,11 @@ class RhapsodyExporter(RhapsodyModelHelper):
         return result
 
     def _export_collection(self, element: IRPModelElement, member_name: str) -> List[Dict[str, object]]:
-        if not hasattr(element, member_name):
+        try:
+            value = getattr(element, member_name)
+        except Exception:
             return []
-        value = getattr(element, member_name)
-        collection = value() if callable(value) else value
+        collection: Iterable[object] = value() if callable(value) else value
         if collection is None:
             return []
         result: List[Dict[str, object]] = []
@@ -462,8 +466,6 @@ class RhapsodyExporter(RhapsodyModelHelper):
         return spec
 
     def _safe_get(self, element: object, member_name: str) -> Optional[object]:
-        if not hasattr(element, member_name):
-            return None
         try:
             value = getattr(element, member_name)
             return value() if callable(value) else value  # type: ignore[no-any-return]
@@ -471,9 +473,12 @@ class RhapsodyExporter(RhapsodyModelHelper):
             return None
 
     def _safe_prop(self, element: IRPModelElement, prop_name: str) -> Optional[object]:
-        """Read a Python property without calling it (wrapper objects are not callable)."""
-        if not hasattr(element, prop_name):
-            return None
+        """Read a Python property without calling it (wrapper objects are not callable).
+
+        A COM-backed property whose getter raises ``RhapsodyRuntimeException``
+        (for example ``relationType`` on a bare ``Association``) must not skip
+        the whole element, so every read is guarded here.
+        """
         try:
             return getattr(element, prop_name)  # type: ignore[no-any-return]
         except Exception:
@@ -491,11 +496,9 @@ class RhapsodyExporter(RhapsodyModelHelper):
             spec[DESCRIPTION_KEY] = str(description)
 
     def _export_name_list(self, element: IRPModelElement, member_name: str) -> List[str]:
-        if not hasattr(element, member_name):
-            return []
         try:
             value = getattr(element, member_name)
-            collection = value() if callable(value) else value
+            collection: Iterable[object] = value() if callable(value) else value
             if collection is None:
                 return []
             result: List[str] = []
