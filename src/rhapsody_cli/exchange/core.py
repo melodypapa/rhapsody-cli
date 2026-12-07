@@ -7,12 +7,14 @@ SWR_XCH_014: Generic Element Exchange
 """
 
 import logging
-from typing import Dict, List, Optional, Set, cast
+from typing import Callable, Dict, List, Optional, Set, Tuple, cast
 
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.schema import CREATION_META_CLASS, normalize_exchange_type
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
@@ -365,12 +367,15 @@ class RhapsodyModelHelper:
         except Exception:
             children = []
         if container.meta_class == "Package":
-            for collection_name in ("global_functions", "global_variables", "global_objects"):
-                collection = getattr(container, collection_name, None)
-                if collection is None:
-                    continue
+            package = cast(IRPPackage, container)  # registry guarantees IRPPackage
+            globals_readers: Tuple[Callable[[], IRPCollection], ...] = (
+                lambda: package.global_functions,
+                lambda: package.global_variables,
+                lambda: package.global_objects,
+            )
+            for read_globals in globals_readers:
                 try:
-                    children.extend(collection)
+                    children.extend(read_globals())
                 except Exception:
                     continue
         return children
