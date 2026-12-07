@@ -22,10 +22,10 @@ class IRPSysMLPort(IRPInstance):
     """
 
     # IRPSysMLPort method parity checklist:
-    # [x] is_reversed                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] port_direction                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] type                          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_link                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_reversed                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] port_direction                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] type                          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClassifier]
+    # [x] add_link                      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPLink]
     # [inherited] irp_instance methods (covered by irp_instance checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_relation methods (covered by irp_relation checklist)

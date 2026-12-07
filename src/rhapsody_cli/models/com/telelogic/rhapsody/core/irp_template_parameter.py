@@ -16,9 +16,10 @@ class IRPTemplateParameter(IRPVariable):
     _PYWIN_INTERFACE = "IRPTemplateParameter"
 
     # IRPTemplateParameter member parity checklist:
-    # [x] parameter_kind     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] representative     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_class_type     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [cast] _PYWIN_INTERFACE = "IRPTemplateParameter"  (original: generic/foreign dispatch)
+    # [x] parameter_kind     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] representative     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModelElement]
+    # [x] set_class_type     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_variable / irp_unit / irp_model_element members (covered by their own checklists)
     # No deprecated IRPTemplateParameter members.
 

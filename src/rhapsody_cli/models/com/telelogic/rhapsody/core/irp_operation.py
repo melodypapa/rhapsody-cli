@@ -36,27 +36,27 @@ class IRPOperation(IRPInterfaceItem):
 
     # IRPOperation method parity checklist:
     # [x] body  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] create_auto_flow_chart  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] delete_argument  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_flowchart  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] flowchart  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] get_implementation_signature  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [x] create_auto_flow_chart  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_argument  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_flowchart  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] flowchart  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPFlowchart]
+    # [ ] get_implementation_signature  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_return_type_declaration  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] initializer  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] initializer  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_abstract  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] is_cg_derived  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] is_const  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] is_const  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] is_ctor  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] is_dtor  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] is_final  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] is_final  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] is_inline  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [x] is_static  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] is_trigger  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [x] is_virtual  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] returns  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] returns  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClassifier]
     # [x] set_return_type_declaration  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] update_contained_diagrams_on_server  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] visibility  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] update_contained_diagrams_on_server  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] visibility  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_interface_item / irp_classifier / irp_unit / irp_model_element methods (covered by rp_interface_item / rp_classifier / rp_unit / rp_model_element checklists)
     # No deprecated IRPOperation methods.
 

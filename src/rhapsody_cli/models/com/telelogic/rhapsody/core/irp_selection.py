@@ -18,15 +18,15 @@ class IRPSelection(IRPModelElement):
         return str(self.get_com_property(self._com, "interfaceName"))
 
     # IRPSelection method parity checklist:
-    # [x] can_copy                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] can_cut                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] can_delete                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] can_paste                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] copy_selected                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] can_copy                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] can_cut                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] can_delete                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] can_paste                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] copy_selected                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] cut_selected                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] delete_selected               [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_interface_name             [x] impl (inherited from rp_model_element)  [x] docstring  [x] unit test  [ ] integration test
-    # [x] paste_selected                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] paste_selected                [x] impl  [x] docstring  [x] unit test  [x] integration test
     # No deprecated IRPSelection methods.
 
     def can_copy(self) -> int:

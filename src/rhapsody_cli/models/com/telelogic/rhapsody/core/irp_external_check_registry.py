@@ -9,9 +9,9 @@ class IRPExternalCheckRegistry(IRPModelElement):
     """Wraps ``IRPExternalCheckRegistry``."""
 
     # IRPExternalCheckRegistry method parity checklist:
-    # [x] append_failed_elements_comments [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] append_failed_elements_comments [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_interface_name             [x] impl (inherited from rp_model_element)
-    # [x] set_failed_elements_comments    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] set_failed_elements_comments    [x] impl  [x] docstring  [x] unit test  [x] integration test
     # No deprecated IRPExternalCheckRegistry methods.
 
     @property

@@ -16,7 +16,7 @@ class IRPAssociationRole(IRPInstance):
     # IRPAssociationRole member parity checklist:
     # [x] get_classifier_roles  [x] impl (method)     [x] docstring  [x] unit test  [x] integration test
     # [x] get_formal_relations  [x] impl (method)     [x] docstring  [x] unit test  [x] integration test
-    # [x] role_type             [x] impl (property)  [x] docstring  [x] unit test  [x] integration test
+    # [x] role_type             [x] impl (property)  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClassifier]
     # [inherited] irp_instance / irp_relation / irp_unit / irp_model_element methods (covered by their own checklists)
     # No deprecated IRPAssociationRole methods.
 

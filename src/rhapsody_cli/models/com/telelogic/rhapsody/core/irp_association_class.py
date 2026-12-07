@@ -20,9 +20,10 @@ class IRPAssociationClass(IRPClass):
     _PYWIN_INTERFACE = "IRPAssociationClass"
 
     # IRPAssociationClass method parity checklist:
-    # [x] end1  [x] impl  [x] docstring  [ ] unit test  [x] integration test
-    # [x] end2  [x] impl  [x] docstring  [ ] unit test  [x] integration test
-    # [x] is_class  [x] impl  [x] docstring  [ ] unit test  [x] integration test
+    # [cast] _PYWIN_INTERFACE = "IRPAssociationClass"  (original: generic/foreign dispatch)
+    # [x] end1  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPRelation]
+    # [x] end2  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPRelation]
+    # [x] is_class  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_class / irp_classifier / irp_unit / irp_model_element methods (covered by rp_class / rp_classifier / rp_unit / rp_model_element checklists)
     # No deprecated IRPAssociationClass methods.
 

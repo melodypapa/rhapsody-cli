@@ -10,7 +10,7 @@ class IRPCodeGenSimplifiersRegistry(IRPBaseExternalCodeGeneratorTool):
 
     # IRPCodeGenSimplifiersRegistry method parity checklist:
     # [x] get_interface_name             [x] impl (inherited from rp_model_element)
-    # [x] notify_simplification_done     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] notify_simplification_done     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_base_external_code_generator_tool methods (covered by rp_base_external_code_generator_tool checklist)
     # No deprecated IRPCodeGenSimplifiersRegistry methods.
 

@@ -22,6 +22,13 @@ class IRPInstanceSpecification(IRPModelElement):
     catalog and raise ``NotImplementedError`` before any COM dispatch.
     """
 
+    # IRPInstanceSpecification method parity checklist:
+    # [x] add_instance_slot                  [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] classifier                         [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClassifier]
+    # [x] instance_slots                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_root_instance_specification     [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] populate_slots                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+
     def add_instance_slot(self, name: str, slot_property: IRPModelElement) -> IRPInstanceSlot:
         """Adds a new instance slot for the specified property of the classifier.
 

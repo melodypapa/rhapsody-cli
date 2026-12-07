@@ -17,6 +17,7 @@ class IRPConstraint(IRPAnnotation):
     _PYWIN_INTERFACE = "IRPConstraint"
 
     # IRPConstraint method parity checklist:
+    # [cast] _PYWIN_INTERFACE = "IRPConstraint"  (original: generic/foreign dispatch)
     # [x] constraints_by_me              [x] impl  [x] docstring  [x] unit test  [x] integration test (populated and empty states verified live)
     # [inherited] IRPAnnotation and IRPUnit methods
     # [inherited] IRPModelElement methods (covered by their own checklists)

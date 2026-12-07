@@ -18,36 +18,36 @@ class IRPConfiguration(IRPUnit):
     """Wraps ``IRPConfiguration``: a configuration that extends ``IRPUnit``."""
 
     # IRPConfiguration method parity checklist:
-    # [x] add_initial_instance  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] add_package_to_instrumentation_scope  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_to_instrumentation_scope  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] delete_initial_instance  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_initial_instance  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_package_to_instrumentation_scope  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_to_instrumentation_scope  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_initial_instance  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] get_additional_sources  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_all_elements_in_instrumentation_scope  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_build_set  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_compiler_switches  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [x] get_directory  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] get_executable_name  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] get_executable_name  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [ ] get_generate_code_for_actors  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_include_path  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [x] get_initial_instances  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [ ] get_initialization_code  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_instrumentation_scope  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_instrumentation_type  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] get_its_component  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_its_component  [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing IRPModelElement|None→IRPComponent]
     # [ ] get_libraries  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_link_switches  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] get_main_name  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] get_makefile_name  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] get_path  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] get_main_name  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [ ] get_makefile_name  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [ ] get_path  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] get_scope_type  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_standard_headers  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_statechart_implementation  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] get_target_name  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] get_target_name  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [ ] get_time_model  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [x] needs_code_generation  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] remove_from_instrumentation_scope  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] remove_package_from_instrumentation_scope  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] remove_from_instrumentation_scope  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] remove_package_from_instrumentation_scope  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] set_additional_sources  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] set_all_elements_in_instrumentation_scope  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] set_build_set  [x] impl  [x] docstring  [ ] unit test  [ ] integration test

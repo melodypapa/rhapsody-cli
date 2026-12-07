@@ -18,8 +18,8 @@ class IRPCallOperation(IRPState):
     """
 
     # IRPCallOperation method parity checklist:
-    # [x] operation                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] target                        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] operation                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPInterfaceItem]
+    # [x] target                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPRelation]
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_state methods (covered by irp_state checklist)
     # [inherited] irp_state_vertex methods (covered by irp_state_vertex checklist)

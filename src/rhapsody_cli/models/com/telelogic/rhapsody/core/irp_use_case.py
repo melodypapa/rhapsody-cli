@@ -23,21 +23,21 @@ class IRPUseCase(IRPClassifier):
     """Wraps ``IRPUseCase``: represents a use case in the model."""
 
     # IRPUseCase method parity checklist:
-    # [ ] add_describing_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] add_event_reception_with_event  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] add_extension_point  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [ ] delete_describing_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_entry_point  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] delete_extension_point  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_entry_point  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] find_extension_point  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [ ] get_describing_diagram  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] describing_diagrams  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [ ] add_describing_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] add_event_reception_with_event  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_extension_point  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_describing_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_entry_point  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] delete_extension_point  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_entry_point  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] find_extension_point  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] get_describing_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPDiagram]
+    # [x] describing_diagrams  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] entry_points  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] extension_points  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_behavior_overriden  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] extension_points  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_behavior_overriden  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_is_behavior_overriden (unimplemented -- raises NotImplementedError; getter works via COM)  [ ] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] update_contained_diagrams_on_server  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [ ] update_contained_diagrams_on_server  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_classifier / irp_unit / irp_model_element methods (covered by rp_classifier / rp_unit / rp_model_element checklists)
     # No deprecated IRPUseCase methods.
 

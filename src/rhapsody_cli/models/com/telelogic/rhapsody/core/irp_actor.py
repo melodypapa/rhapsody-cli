@@ -15,6 +15,11 @@ if TYPE_CHECKING:
 class IRPActor(IRPClassifier):
     """Represents an actor in a Rhapsody model."""
 
+    # IRPActor method parity checklist:
+    # [x] add_event_reception_with_event     [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_behavior_overriden              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] update_contained_diagrams_on_server [x] stub  [x] docstring  [x] unit test  [x] integration test
+
     # The behavior-override getter/setter pair maps to the writable COM property
     # isBehaviorOverriden. Inherited classifier/unit/model-element members remain
     # owned by their respective wrappers.

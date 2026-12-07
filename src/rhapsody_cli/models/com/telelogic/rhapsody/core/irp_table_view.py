@@ -28,22 +28,30 @@ class IRPTableView(IRPUnit):
     _PYWIN_INTERFACE = "IRPTableView"
 
     # IRPTableView method parity checklist:
-    # [x] get_cell_elements              JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [ ] integration test
-    # [x] get_cell_string                JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [ ] integration test
-    # [x] get_column_count               JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [ ] integration test
-    # [x] get_content                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_html_content               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_image_collection           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] include_descendants            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_its_table_layout           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_row_count                  JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [ ] integration test
-    # [x] get_scope                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_its_table_layout           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_scope                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_use_owner_scope            JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [ ] integration test
-    # [x] set_use_owner_scope            JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [ ] integration test
-    # [x] update_view_on_server          JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [ ] integration test
-    # [x] open                           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [cast] _PYWIN_INTERFACE = "IRPTableView"  (original: generic/foreign dispatch)
+    # [x] get_cell_elements              JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
+    # [x] get_cell_string                JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
+    # [x] get_column_count               JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
+    # [x] get_content                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_html_content               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_image_collection           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] include_descendants            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_its_table_layout           [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTableLayout]
+    # [x] get_row_count                  JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
+    # [x] get_scope                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_its_table_layout           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_scope                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_use_owner_scope            JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
+    # [x] set_use_owner_scope            JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
+    # [x] update_view_on_server          JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
+    # [x] open                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_cell_elements                  [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_cell_string                    [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_column_count                   [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_row_count                      [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_use_owner_scope                [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_use_owner_scope                [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] update_view_on_server              [x] stub  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_unit methods (covered by irp_unit checklist)
     # No deprecated IRPTableView methods.

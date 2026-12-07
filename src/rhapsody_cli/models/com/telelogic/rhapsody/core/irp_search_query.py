@@ -19,6 +19,64 @@ if TYPE_CHECKING:
 class IRPSearchQuery(IRPModelElement):
     """Wraps ``IRPSearchQuery``: search criteria objects used by IRPSearchManager."""
 
+    # IRPSearchQuery method parity checklist:
+    # [x] interface_name                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_diagram_to_views_list          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_filter_element_type            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_filter_search_in_field         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_filter_stereotype              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_filter_sub_query               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_matrix_to_views_list           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_search_scope                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_table_to_views_list            [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_element_types           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_filter_reference_include_referenced_elements_in_search_results [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_reference_name_of_referenced_elements [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_reference_number_of_references [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_reference_quantity_operator [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_reference_relation_kind [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_reference_stereotype_of_referenced_elements [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_reference_type_of_referenced_elements [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_search_in_fields        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_stereotypes             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_sub_queries             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_sub_query_use_with_not_operator [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_tag_find_as             [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_tag_match_case          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_tag_match_whole_word    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_tag_name                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_filter_tag_value               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_search_scope_elements          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_view                           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_view_count                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] load_from_query                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_filter_element_types        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_filter_references           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_filter_search_in_fields     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_filter_stereotypes          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_filter_sub_queries          [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_filter_sub_query            [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_filter_tag                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_search_scope_element        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] remove_view                        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] reset_search_scope                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] save_as_query                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] set_filter_reference               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] set_filter_tag                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] filter_sub_queries_operator        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] filter_tag_local_only              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] filter_units_only                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] filter_unresolved_kind             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] include_descendants                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] match_case                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] match_specified_criteria           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] match_whole_word                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] search_find_as_option              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] search_scope_object                [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] search_text                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] view_include_model_elements        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] views_to_search                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+
     @property
     def interface_name(self) -> str:
         """Returns the interface name of this search query.

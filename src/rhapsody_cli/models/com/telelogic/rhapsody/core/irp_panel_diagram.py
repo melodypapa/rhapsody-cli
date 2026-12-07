@@ -10,6 +10,9 @@ class IRPPanelDiagram(IRPDiagram):
     """Wraps ``IRPPanelDiagram``: represents panel diagrams in Rhapsody models."""
 
     # IRPPanelDiagram method parity checklist:
+    # [inherited] IRPDiagram methods (covered by i_r_p_diagram checklist)
+
+    # IRPPanelDiagram method parity checklist:
     # [inherited] irp_diagram methods (covered by irp_diagram checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_unit methods (covered by irp_unit checklist)

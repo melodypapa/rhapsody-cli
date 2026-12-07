@@ -24,18 +24,19 @@ class IRPClass(IRPClassifier):
     _PYWIN_INTERFACE = "IRPClass"
 
     # IRPClass method parity checklist:
-    # [x] add_class                 [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
-    # [x] add_constructor           [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
-    # [x] add_destructor            [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
+    # [cast] _PYWIN_INTERFACE = "IRPClass"  (original: generic/foreign dispatch)
+    # [x] add_class                 [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing IRPModelElement|None→IRPClass]
+    # [x] add_constructor           [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing IRPModelElement|None→IRPOperation]
+    # [x] add_destructor            [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing IRPModelElement|None→IRPOperation]
     # [x] add_superclass            [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
     # [x] is_abstract                [x] impl (property)  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_event_reception        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_event_reception        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPEventReception]
     # [x] add_event_reception_with_event [x] impl (raises NotImplementedError) [x] docstring [x] unit test  [x] integration test  (COM method not exposed)
-    # [x] add_link                  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_link_to_part_via_port     [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_reception             [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_triggered_operation    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_type                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_link                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPLink]
+    # [x] add_link_to_part_via_port     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPLink]
+    # [x] add_reception             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPEventReception]
+    # [x] add_triggered_operation    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPOperation]
+    # [x] add_type                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPType]
     # [x] delete_class              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_constructor        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_destructor         [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -49,6 +50,7 @@ class IRPClass(IRPClassifier):
     # [x] get_is_final               [x] impl (method)    [x] docstring  [x] unit test  [x] integration test (integer getter verified live)
     # [x] set_is_final               [x] impl (method)    [x] docstring  [x] unit test  [ ] integration test (live write does not persist; tracked blocker)
     # [x] is_reactive                [x] impl (property)  [x] docstring  [x] unit test  [x] integration test
+    # [x] update_contained_diagrams_on_server [x] stub  [x] docstring  [x] unit test  [x] integration test
     # update_contained_diagrams_on_server: not exposed in the Rhapsody2.Application.1 type library; retained as a documented-unavailable NotImplementedError stub.
     # No deprecated methods in IRPClass.
 

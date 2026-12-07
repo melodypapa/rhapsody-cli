@@ -16,11 +16,11 @@ class IRPObjectNode(IRPState):
     """
 
     # IRPObjectNode method parity checklist:
-    # [x] in_state                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] in_state_list                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] represents                    [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_in_state                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] remove_in_state               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] in_state                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] in_state_list                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] represents                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_in_state                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] remove_in_state               [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_state methods (covered by irp_state checklist)
     # [inherited] irp_state_vertex methods (covered by irp_state_vertex checklist)

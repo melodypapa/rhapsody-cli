@@ -31,30 +31,31 @@ class IRPCollaboration(IRPUnit):
     _PYWIN_INTERFACE = "IRPCollaboration"
 
     # IRPCollaboration method parity checklist:
-    # [x] add_action_block  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_cancelled_timeout  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_classifier_role  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [cast] _PYWIN_INTERFACE = "IRPCollaboration"  (original: generic/foreign dispatch)
+    # [x] add_action_block  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_cancelled_timeout  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_classifier_role  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_classifier_role_by_name  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] add_classifier_role_for_instance  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_condition_mark  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_ctor  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_condition_mark  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPMessage]
+    # [x] add_ctor  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_data_flow  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_destruction_event  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_dtor  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_destruction_event  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPMessage]
+    # [x] add_dtor  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_duration_constraint  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] add_duration_observation  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_found_message  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_interaction_occurrence  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_interaction_operator  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_lost_message  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_message  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_reply_message  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_state_invariant  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_system_border  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_time_constraint  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_time_interval  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_time_observation  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_timeout  [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_found_message  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_interaction_occurrence  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_interaction_operator  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_lost_message  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_message  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_reply_message  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_state_invariant  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_system_border  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_time_constraint  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_time_interval  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_time_observation  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_timeout  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] generate_sequence  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_activation_condition  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_activation_mode  [x] impl  [x] docstring  [x] unit test  [ ] integration test

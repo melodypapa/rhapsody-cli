@@ -18,7 +18,7 @@ class IRPFile(IRPUnit):
 
     # IRPFile method parity checklist:
     # [x] add_element                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_model_element              [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_model_element              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_package_to_scope            [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] add_text_element               [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] add_to_scope                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
@@ -27,9 +27,9 @@ class IRPFile(IRPUnit):
     # [x] get_file_type                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_files                     [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_imp_name                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_path                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_path                      [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_spec_name                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_empty                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_empty                      [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_file_type                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] set_path                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [inherited] irp_model_element methods (covered by rp_model_element checklist)

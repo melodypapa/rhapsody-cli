@@ -20,15 +20,17 @@ class IRPPort(IRPInstance):
     # IRPPort method parity checklist:
     # [x] add_provided_interface      [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] add_required_interface      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_behavioral               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] is_reversed                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] port_contract               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] provided_interfaces         [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] required_interfaces         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] is_behavioral               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_reversed                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] port_contract               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClass]
+    # [x] provided_interfaces         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] required_interfaces         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] remove_provided_interface   [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] remove_required_interface   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_contract (deprecated, use port_contract) [x] impl [x] docstring [x] unit test  [ ] integration test
-    # [x] set_contract (deprecated, use port_contract) [x] impl [x] docstring [x] unit test  [ ] integration test
+    # [x] get_contract (deprecated, use port_contract) [x] impl [x] docstring [x] unit test  [x] integration test
+    # [x] set_contract (deprecated, use port_contract) [x] impl [x] docstring [x] unit test  [x] integration test
+    # [x] get_contract                       [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_contract                       [x] stub  [x] docstring  [x] unit test  [x] integration test
 
     @property
     def is_behavioral(self) -> int:

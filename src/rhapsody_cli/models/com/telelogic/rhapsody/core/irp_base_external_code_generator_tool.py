@@ -9,9 +9,9 @@ class IRPBaseExternalCodeGeneratorTool(IRPModelElement):
     """Wraps ``IRPBaseExternalCodeGeneratorTool``."""
 
     # IRPBaseExternalCodeGeneratorTool method parity checklist:
-    # [x] advance_code_gen_progress_bar    [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] should_abort_code_generation    [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] write_code_gen_message          [x] impl  [x] docstring  [ ] unit test  [ ] integration test
+    # [x] advance_code_gen_progress_bar    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] should_abort_code_generation    [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] write_code_gen_message          [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # No deprecated IRPBaseExternalCodeGeneratorTool methods.
 
     def advance_code_gen_progress_bar(self) -> None:

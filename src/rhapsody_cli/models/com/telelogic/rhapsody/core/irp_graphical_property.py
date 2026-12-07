@@ -13,9 +13,9 @@ class IRPGraphicalProperty(IRPModelElement):
     """
 
     # IRPGraphicalProperty method parity checklist:
-    # [x] interface_name                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] key                           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] value                         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] interface_name                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] key                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] value                         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPGraphicalProperty methods.
 

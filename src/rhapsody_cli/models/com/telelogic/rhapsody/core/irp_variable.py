@@ -18,13 +18,13 @@ class IRPVariable(IRPUnit):
     """Wraps ``IRPVariable``: the base interface for typed elements that carry a type and default value."""
 
     # IRPVariable member parity checklist:
-    # [x] add_element_default_value  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_string_default_value   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] declaration                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] default_value              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] type                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] value_specifications       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_type_declaration       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_element_default_value  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPInstanceValue]
+    # [x] add_string_default_value   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPLiteralSpecification]
+    # [x] declaration                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] default_value              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] type                       [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClassifier]
+    # [x] value_specifications       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_type_declaration       [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_unit / irp_model_element members (covered by their own checklists)
     # No deprecated IRPVariable members.
 

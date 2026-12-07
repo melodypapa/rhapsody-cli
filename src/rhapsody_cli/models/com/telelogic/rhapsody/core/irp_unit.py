@@ -21,6 +21,9 @@ class AddToModelMode(IntEnum):
     returned by the COM call directly against these constants.
     """
 
+    # AddToModelMode method parity checklist:
+    # [inherited] IntEnum methods (covered by int_enum checklist)
+
     AS_REFERENCE = 0
     AS_UNIT_WITH_COPY = 1
     AS_UNIT_WITHOUT_COPY = 2
@@ -31,7 +34,7 @@ class IRPUnit(IRPModelElement):
 
     # IRPUnit method parity checklist:
     # [x] cm_header                             [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] copy_to_another_project                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] copy_to_another_project                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPUnit]
     # [x] current_directory                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] filename                              [x] impl  [x] docstring  [x] unit test  [x] integration test  (pre-existing)
     # [x] get_add_to_model_mode                   [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -46,9 +49,9 @@ class IRPUnit(IRPModelElement):
     # [x] is_reference_unit                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_separate_save_unit                  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_stub                               [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] load                                [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] move_to_another_project_leave_a_reference [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] reference_to_another_project           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] load                                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPUnit]
+    # [x] move_to_another_project_leave_a_reference [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPUnit]
+    # [x] reference_to_another_project           [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPUnit]
     # [x] save                                [x] impl  [x] docstring  [x] unit test  [x] integration test  (pre-existing)
     # [x] set_language                         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_read_only                         [x] impl  [x] docstring  [x] unit test  [x] integration test  (pre-existing)

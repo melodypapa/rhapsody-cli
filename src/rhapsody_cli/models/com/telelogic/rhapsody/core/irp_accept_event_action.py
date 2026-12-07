@@ -12,6 +12,9 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
 class IRPAcceptEventAction(IRPState):
     """Represents an Accept Event Action in a statechart or activity diagram."""
 
+    # IRPAcceptEventAction method parity checklist:
+    # [x] event                              [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPEvent]
+
     @property
     def event(self) -> IRPEvent:
         """Returns the event that the action waits for.

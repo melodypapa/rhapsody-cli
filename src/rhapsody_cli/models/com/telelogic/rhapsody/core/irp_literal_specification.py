@@ -13,6 +13,9 @@ class IRPLiteralSpecification(IRPValueSpecification):
         com.telelogic.rhapsody.core.IRPLiteralSpecification
     """
 
+    # IRPLiteralSpecification method parity checklist:
+    # [x] value                              [x] impl  [x] docstring  [x] unit test  [x] integration test
+
     @property
     def value(self) -> str:
         """Returns the stored value.

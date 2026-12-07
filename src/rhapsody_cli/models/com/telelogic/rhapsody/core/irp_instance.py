@@ -29,18 +29,30 @@ class IRPInstance(IRPRelation):
         super().__init__(_cast_instance_dispatch(com_obj, type(self).__name__))
 
     # IRPInstance method parity checklist (typelib authority 2026-11-26):
-    # [x] add_relation_to_the_whole        method            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_all_nested_elements          JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [ ] integration test
-    # [x] get_attribute_value              method            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_attribute_value              method            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_in_links                     method            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_out_links                    method            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] instantiated_by                  property (get/set) [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_list_of_initializer_arguments method           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_explicit                     method            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_implicit                     method            [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_relation_to_the_whole        method            [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPRelation]
+    # [x] get_all_nested_elements          JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
+    # [x] get_attribute_value              method            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_attribute_value              method            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_in_links                     method            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_out_links                    method            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] instantiated_by                  property (get/set) [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPOperation]
+    # [x] get_list_of_initializer_arguments method           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_explicit                     method            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_implicit                     method            [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_initializer_argument_value   method            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] update_contained_diagrams_on_server JavaDoc-only   NotImplementedError stub (documented_unavailable)  [x] unit test  [ ] integration test
+    # [x] get_all_nested_elements            [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_attribute_value                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_attribute_value                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_in_links                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_out_links                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_relation_to_the_whole          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] instantiated_by                    [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_list_of_initializer_arguments  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_explicit                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_implicit                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_initializer_argument_value     [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] update_contained_diagrams_on_server [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] update_contained_diagrams_on_server JavaDoc-only   NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
     # No deprecated methods in IRPInstance.
 
     def get_all_nested_elements(self) -> IRPCollection:

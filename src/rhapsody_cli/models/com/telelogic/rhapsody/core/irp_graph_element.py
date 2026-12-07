@@ -22,25 +22,25 @@ class IRPGraphElement(IRPModelElement):
     """
 
     # IRPGraphElement method parity checklist:
-    # [x] add_property                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] apply_default_format          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] associated_image              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_all_graphical_properties  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_all_properties            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_diagram                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_graphical_property        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_graphical_property_of_text [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_local_properties          [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_property_value            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] graphical_parent              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] image_layout                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] interface_name                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] model_object                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] remove_property               [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] selected_image                [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_graphical_property        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_graphical_property_of_text [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] set_property_value            [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] add_property                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] apply_default_format          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] associated_image              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_all_graphical_properties  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_all_properties            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_diagram                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPDiagram]
+    # [x] get_graphical_property        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPGraphicalProperty]
+    # [x] get_graphical_property_of_text [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPGraphicalProperty]
+    # [x] get_local_properties          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_property_value            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] graphical_parent              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] image_layout                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] interface_name                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] model_object                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModelElement]
+    # [x] remove_property               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] selected_image                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_graphical_property        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_graphical_property_of_text [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_property_value            [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPGraphElement methods.
 

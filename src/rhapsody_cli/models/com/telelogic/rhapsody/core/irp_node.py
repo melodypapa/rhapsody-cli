@@ -20,11 +20,11 @@ class IRPNode(IRPUnit):
     """
 
     # IRPNode method parity checklist:
-    # [x] cpu_type                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] component_instances           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_component_instance        [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] delete_component_instance     [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] find_component_instance       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] cpu_type                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] component_instances           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_component_instance        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPComponentInstance]
+    # [x] delete_component_instance     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_component_instance       [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPComponentInstance]
     # [inherited] irp_unit / irp_model_element methods (covered by their checklists)
 
     @property

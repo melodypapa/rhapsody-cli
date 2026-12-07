@@ -22,6 +22,51 @@ if TYPE_CHECKING:
 class IRPState(IRPStateVertex):
     """Represents a state in a statechart."""
 
+    # IRPState method parity checklist:
+    # [x] add_activity_final                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_connector                      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPConnector]
+    # [x] add_internal_transition            [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTransition]
+    # [x] add_state                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_static_reaction                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTransition]
+    # [x] add_termination_state              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] create_default_transition          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTransition]
+    # [x] create_nested_statechart           [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] create_sub_statechart              [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_connector                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_internal_transition         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] delete_static_reaction             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] default_transition                 [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTransition]
+    # [x] entry_action                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] exit_action                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_full_name_in_statechart        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_inherits_from                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_internal_transitions           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_overridden                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_reference_activity              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] its_statechart                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPStatechart]
+    # [x] its_swimlane                       [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPSwimlane]
+    # [x] get_logical_states                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] nested_statechart                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPStatechart]
+    # [x] reference_to_activity              [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_send_action                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPSendAction]
+    # [x] state_type                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_static_reactions               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] sub_state_vertices                 [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_sub_states                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_the_entry_action               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPAction]
+    # [x] get_the_exit_action                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPAction]
+    # [x] is_and                             [x] impl  [x] docstring  [ ] unit test  [x] integration test
+    # [x] is_compound                        [x] impl  [x] docstring  [ ] unit test  [x] integration test
+    # [x] is_leaf                            [x] impl  [x] docstring  [ ] unit test  [x] integration test
+    # [x] is_root                            [x] impl  [x] docstring  [ ] unit test  [x] integration test
+    # [x] is_send_action_state               [x] impl  [x] docstring  [ ] unit test  [x] integration test
+    # [x] override_inheritance               [x] stub  [x] docstring  [x] unit test  [x] integration test
+    # [x] reset_entry_action_inheritance     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] reset_exit_action_inheritance      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_internal_transition            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_static_reaction                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] unoverride_inheritance             [x] stub  [x] docstring  [x] unit test  [x] integration test
+
     def add_activity_final(self) -> IRPState:
         """Adds an ActivityFinal element to an Activity.
 

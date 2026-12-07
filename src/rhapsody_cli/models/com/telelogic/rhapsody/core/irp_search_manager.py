@@ -25,8 +25,8 @@ class IRPSearchManager(IRPModelElement):
         super().__init__(_cast_search_manager_dispatch(com_obj))
 
     # IRPSearchManager method parity checklist:
-    # [x] create_search_query            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] search                       [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] create_search_query            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] search                       [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] search_and_show_results         [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] search_async                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_interface_name             [x] impl (inherited from rp_model_element)

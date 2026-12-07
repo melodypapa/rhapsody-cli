@@ -41,19 +41,19 @@ class IRPModelElement(ComHelper):
 
     # IRPModelElement method parity checklist:
     # [x] add_association                  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_dependency                   [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_dependency_between            [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_dependency_to                 [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_link_to_element                [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_new_aggr                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_dependency                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPDependency]
+    # [x] add_dependency_between            [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPDependency]
+    # [x] add_dependency_to                 [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPDependency]
+    # [x] add_link_to_element                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPLink]
+    # [x] add_new_aggr                      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModelElement]
     # [x] add_property                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_redefines                    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_remote_dependency_to           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_remote_dependency_to           [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPDependency]
     # [x] add_specific_stereotype           [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_stereotype                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_stereotype                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPStereotype]
     # [x] become_template_instantiation_of   [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] change_to                        [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] clone                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] change_to                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModelElement]
+    # [x] clone                           [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModelElement]
     # [x] create_oslc_link                  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_dependency                [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_from_project               [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -89,21 +89,21 @@ class IRPModelElement(ComHelper):
     # [x] get_is_show_display_name            [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_is_unresolved                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_local_tags                    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_main_diagram                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_main_diagram                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPDiagram]
     # [x] get_meta_class                    [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
     # [x] get_name                         [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
     # [x] get_nested_elements               [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_nested_elements_by_meta_class    [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_nested_elements_recursive      [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_new_term_stereotype            [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_of_template                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_new_term_stereotype            [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPStereotype]
+    # [x] get_of_template                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModelElement]
     # [x] get_oslc_links                    [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_overlay_icon_file_name          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_overridden_properties         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_overridden_properties_by_pattern [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_owned_dependencies            [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_owner                        [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_project                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_owner                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModelElement]
+    # [x] get_project                      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPProject]
     # [x] get_property_value                [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_property_value_conditional     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_property_value_conditional_explicit [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -114,11 +114,11 @@ class IRPModelElement(ComHelper):
     # [x] get_remote_uri                    [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_requirement_traceability_handle [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [!] get_rmm_url                       [x] impl (raises NotImplementedError) [x] docstring  [x] unit test  [x] integration test  (COM method not exposed)
-    # [x] get_save_unit                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_save_unit                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPUnit]
     # [x] get_stereotypes                  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_tag                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_tag                          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTag]
     # [x] get_template_parameters           [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_ti                           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_ti                           [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTemplateInstantiation]
     # [x] get_tool_tip_html                  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_user_defined_meta_class         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] has_nested_elements               [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -149,11 +149,12 @@ class IRPModelElement(ComHelper):
     # [x] set_owner                        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_property_value                [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_requirement_traceability_handle [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] set_tag_context_value              [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] set_tag_element_value              [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] set_tag_value                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] set_tag_context_value              [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTag]
+    # [x] set_tag_element_value              [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTag]
+    # [x] set_tag_value                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTag]
     # [x] set_ti                           [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] synchronize_template_instantiation [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] stereotype                         [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPStereotype]
     # [deprecated] get_stereotype          - skipped (use get_stereotypes)
     # [deprecated] set_stereotype          - skipped (use add_specific_stereotype / add_stereotype / remove_stereotype)
     # [deprecated] lock_on_design_manager    - skipped (Design Manager removed in Rhapsody 8.4)

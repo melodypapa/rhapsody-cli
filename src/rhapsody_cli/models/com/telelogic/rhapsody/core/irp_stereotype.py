@@ -9,6 +9,13 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 class IRPStereotype(IRPClassifier):
     """Represents a stereotype in a Rhapsody model."""
 
+    # IRPStereotype method parity checklist:
+    # [x] add_meta_class                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] icon                               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] is_new_term                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] of_meta_class                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] remove_meta_class                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+
     # JavaDoc-owned method parity: add/remove metaclass and three pywin32
     # properties. IRPClassifier, IRPUnit and IRPModelElement members are inherited.
 

@@ -16,8 +16,9 @@ class IRPInteractionOperand(IRPCollaboration):
     """
 
     # IRPInteractionOperand method parity checklist:
-    # [x] contained_messages            [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] interaction_constraint        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [cast] _PYWIN_INTERFACE = "IRPInteractionOperand"  (original: generic/foreign dispatch)
+    # [x] contained_messages            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] interaction_constraint        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_collaboration methods (covered by irp_collaboration checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPInteractionOperand methods.

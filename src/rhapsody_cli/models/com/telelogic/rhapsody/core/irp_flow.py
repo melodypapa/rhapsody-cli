@@ -25,11 +25,11 @@ class IRPFlow(IRPModelElement):
     # [x] conveyed                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] direction                    [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] end1                         [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] end1_port                    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] end1_sys_ml_port             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] end1_port                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPPort]
+    # [x] end1_sys_ml_port             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPSysMLPort]
     # [x] end2                         [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] end2_port                    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] end2_sys_ml_port             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] end2_port                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPPort]
+    # [x] end2_sys_ml_port             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPSysMLPort]
     # [x] add_conveyed                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] remove_conveyed              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_end1_via_port            [x] impl  [x] docstring  [x] unit test  [x] integration test
