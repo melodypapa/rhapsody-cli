@@ -11,30 +11,42 @@ from rhapsody_cli.actions.abstract_action import SessionAwareAction
 from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, open_demo_project, print_summary
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
 
-def run(app: RhapsodyApplication, keep: bool = False) -> DemoSummary:
-    """Run the PDF section 7 example and return the summary."""
-    runner = DemoRunner("collections")
-    runner.expect_steps(3)
-    project = open_demo_project(app, runner, "collections")
-    try:
-        runner.step("Add package GreeterPackage so the model is not empty", lambda: project.add_package("GreeterPackage"))
+def _walk_meta_classes(project: IRPProject) -> Dict[str, str]:
+    """Walk the recursive collection and map each metaclass to its interface name."""
+    meta_map: Dict[str, str] = {}
+    elements = project.get_nested_elements_recursive()
+    for index in range(1, elements.count + 1):
+        element = cast(IRPModelElement, elements.get_item(index))
+        meta_map[element.meta_class] = element.interface_name
+    return meta_map
 
-        def _walk() -> Dict[str, str]:
-            meta_map: Dict[str, str] = {}
-            elements = project.get_nested_elements_recursive()
-            for index in range(1, elements.count + 1):
-                element = cast(IRPModelElement, elements.get_item(index))
-                meta_map[element.meta_class] = element.interface_name
-            return meta_map
 
-        meta_map = cast(Dict[str, str], runner.step("Walk get_nested_elements_recursive (PDF: prj.getNestedElementsRecursive)", _walk))
-        runner.record("meta_class_count", len(meta_map))
-        runner.record("has_package_meta_class", "Package" in meta_map)
-        return runner.summary()
-    finally:
-        cleanup_demo_project(app, project, runner, keep)
+class CollectionsDemo:
+    """PDF section 7 example: iterate a recursive collection."""
+
+    def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
+        """Hold the connected application and the run's keep flag."""
+        self._app = app
+        self._keep = keep
+        self._runner = DemoRunner("collections")
+
+    def run(self) -> DemoSummary:
+        """Run the PDF section 7 example and return the summary."""
+        runner = self._runner
+        runner.expect_steps(3)
+        project = open_demo_project(self._app, runner, "collections")
+        try:
+            runner.step("Add package GreeterPackage so the model is not empty", lambda: project.add_package("GreeterPackage"))
+
+            meta_map = cast(Dict[str, str], runner.step("Walk get_nested_elements_recursive (PDF: prj.getNestedElementsRecursive)", lambda: _walk_meta_classes(project)))
+            runner.record("meta_class_count", len(meta_map))
+            runner.record("has_package_meta_class", "Package" in meta_map)
+            return runner.summary()
+        finally:
+            cleanup_demo_project(self._app, project, runner, self._keep)
 
 
 class CollectionsDemoAction(SessionAwareAction):
@@ -53,4 +65,4 @@ class CollectionsDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(run(app, keep=args.keep), self.output_format)
+        print_summary(CollectionsDemo(app, keep=args.keep).run(), self.output_format)

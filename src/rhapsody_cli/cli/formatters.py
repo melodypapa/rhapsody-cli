@@ -8,8 +8,43 @@ from typing import List, Optional, cast
 from tabulate import tabulate  # type: ignore[import-untyped]
 
 
+def _plain_scalar(value: object) -> str:
+    """Render a scalar for plain-text output (JSON-style booleans)."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
 class OutputFormatter:
-    """Handles formatting output in table, JSON, CSV, or tree formats."""
+    """Handles formatting output in table, JSON, CSV, tree, or plain formats."""
+
+    @staticmethod
+    def plain_format(data: object, indent: int = 0) -> str:
+        """Format a payload as indented ``key: value`` lines without table borders."""
+        prefix = "  " * indent
+        if isinstance(data, dict):
+            lines: List[str] = []
+            for key, value in data.items():
+                if isinstance(value, (dict, list)):
+                    lines.append(f"{prefix}{key}:")
+                    lines.append(OutputFormatter.plain_format(value, indent + 1))
+                else:
+                    lines.append(f"{prefix}{key}: {_plain_scalar(value)}")
+            return "\n".join(lines)
+        if isinstance(data, list):
+            if not data:
+                return f"{prefix}(none)"
+            lines = []
+            for item in data:
+                if isinstance(item, dict):
+                    for key, value in item.items():
+                        lines.append(f"{prefix}- {key}: {_plain_scalar(value)}")
+                elif isinstance(item, list):
+                    lines.append(OutputFormatter.plain_format(item, indent + 1))
+                else:
+                    lines.append(f"{prefix}- {_plain_scalar(item)}")
+            return "\n".join(lines)
+        return f"{prefix}{_plain_scalar(data)}"
 
     @staticmethod
     def table(headers: List[str], rows: List[List[str]]) -> str:
@@ -37,6 +72,8 @@ class OutputFormatter:
         """Route data to appropriate formatter."""
         if format_type == "json":
             return OutputFormatter.json_format(data)
+        elif format_type == "plain":
+            return OutputFormatter.plain_format(data)
         elif format_type == "csv":
             headers = headers or []
             rows = data if isinstance(data, list) else [[data]]

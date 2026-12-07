@@ -60,14 +60,22 @@ class ComHelper:
         """Wrap ``value`` if it looks like a Rhapsody model element."""
         is_element = False
         try:
-            is_element = hasattr(value, "getMetaClass") or hasattr(value, "metaClass")
+            value.getMetaClass  # noqa: B018 - probe, not a value use
+            is_element = True
+        except AttributeError:
+            try:
+                value.metaClass  # noqa: B018 - probe, not a value use
+                is_element = True
+            except Exception:
+                # A COM dispatch may raise on a missing property instead of
+                # AttributeError; the interface-name probe below still applies.
+                pass
         except Exception:
-            # A COM dispatch may raise on a missing property instead of
-            # AttributeError; the interface-name probe below still applies.
             pass
         if not is_element:
             try:
-                is_element = hasattr(value, "interfaceName")
+                value.interfaceName  # noqa: B018 - probe, not a value use
+                is_element = True
             except Exception:
                 pass
         return cls.wrap(value) if is_element else value

@@ -36,7 +36,7 @@ UTS_XCH_00100: the element description round-trips as a common field
 UTS_XCH_00102: a malformed document is rejected before anything is created
 """
 
-from typing import Dict, List, Optional, cast
+from typing import Dict, List, Optional, Tuple, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -52,14 +52,20 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_hyperlink import IRPHyperLink
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_object_model_diagram import IRPObjectModelDiagram
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_view import IRPTableView
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 
 class _UnsupportedFieldElement:
@@ -68,7 +74,7 @@ class _UnsupportedFieldElement:
     name = "limited"
 
     def __setattr__(self, key: str, value: object) -> None:
-        if key in {"derived_class", "base_class", "visibility", "is_virtual", "multiplicity", "is_static"}:
+        if key in {"derived_class", "base_class", "visibility", "is_virtual", "multiplicity", "is_static", "returns", "type"}:
             raise AttributeError(f"object has no attribute '{key}'")
         object.__setattr__(self, key, value)
 
@@ -79,6 +85,395 @@ def _make_importer(project: Optional[IRPModelElement] = None) -> RhapsodyImporte
     importer.app = MagicMock()
     importer.project = cast(Optional["IRPProject"], project)
     return importer
+
+
+class TestWarnWithoutImportRun:
+    """_warn degrades to log-only when no import run initialized the stats."""
+
+    def test_warn_before_import_is_log_only(self) -> None:
+        importer = _make_importer()
+
+        # Must not raise even though exchange_stats is None.
+        importer._warn("Cannot set %s", "field")
+
+        assert importer.exchange_stats is None
+
+
+class TestGuardedOperationExtras:
+    """Rejected Operation field writes warn-and-skip instead of aborting (SWR_XCH_009)."""
+
+    def test_rejected_return_type_warns_and_continues(self) -> None:
+        classifier = MagicMock()
+        classifier.name = "int"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [classifier]
+        importer = _make_importer(project=project)
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        operation = _UnsupportedFieldElement()
+
+        # return_type resolves; the assignment itself must not raise out of here.
+        importer._apply_operation_extras(cast("IRPOperation", operation), {"return_type": "int", "is_static": True})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("is_static" in warning for warning in stats["warnings"])
+
+    def test_rejected_is_static_warns_and_continues(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        operation = _UnsupportedFieldElement()
+
+        importer._apply_operation_extras(cast("IRPOperation", operation), {"is_static": True})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("is_static" in warning for warning in stats["warnings"])
+
+
+class TestApplyStatechartExtras:
+    """is_main_behavior=true promotes the statechart via setAsMainBehavior."""
+
+    def test_main_behavior_calls_set_as_main_behavior(self) -> None:
+        importer = _make_importer()
+        chart = MagicMock()
+        chart.name = "SwPV03"
+
+        importer._apply_statechart_extras(cast("IRPStatechart", chart), {"is_main_behavior": True})
+
+        chart.set_as_main_behavior.assert_called_once_with()
+
+    def test_non_main_chart_does_nothing(self) -> None:
+        importer = _make_importer()
+        chart = MagicMock()
+        chart.name = "other"
+
+        importer._apply_statechart_extras(cast("IRPStatechart", chart), {"is_main_behavior": False})
+
+        assert not chart.set_as_main_behavior.called
+
+
+class TestApplyRequirementExtrasGuarded:
+    """body warns (pywin32 has no IRPRequirement.body); requirement_id is guarded."""
+
+    def test_body_warns_without_crashing(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        requirement = MagicMock()
+        requirement.name = "swconfigreq_0"
+
+        importer._apply_requirement_extras(cast("IRPRequirement", requirement), {"requirement_id": "REQ-1", "body": "text"})
+
+        assert requirement.requirement_id == "REQ-1"
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("body" in warning for warning in stats["warnings"])
+
+
+class TestApplyTableViewUseOwnerScope:
+    """use_owner_scope is a JavaDoc-only stub (documented_unavailable) — warn, never call it."""
+
+    def test_use_owner_scope_warns_and_never_calls_the_stub(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        view = MagicMock()
+        view.name = "SwPV09"
+        view.set_use_owner_scope.side_effect = NotImplementedError("setUseOwnerScope is not exposed")
+
+        importer._apply_table_view_extras(cast("IRPTableView", view), {"include_descendants": 1, "use_owner_scope": 1})
+
+        view.set_use_owner_scope.assert_not_called()
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("use_owner_scope" in warning for warning in stats["warnings"])
+
+    def test_scope_wiring_survives_use_owner_scope_key(self) -> None:
+        """A scope list still wires set_scope even with the stub unavailable."""
+        target = MagicMock()
+        target.name = "A"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [target]
+        importer = _make_importer(project=project)
+        view = MagicMock()
+        view.name = "SwPV09"
+
+        importer._apply_table_view_extras(cast("IRPTableView", view), {"scope": ["A"]})
+
+        view.set_scope.assert_called_once()
+
+    def test_unresolved_scope_does_not_call_set_scope_on_empty_collection(self) -> None:
+        importer = _make_importer()
+        view = MagicMock()
+        view.name = "SwPV09"
+
+        importer._apply_table_view_extras(cast("IRPTableView", view), {"scope": ["Missing"]})
+
+        view.set_scope.assert_not_called()
+        cast(MagicMock, importer.app.create_new_collection).assert_not_called()
+
+
+class TestApplyTagReadOnlyMembers:
+    """base/from_profile are derived from the profile and have no setter — import ignores them silently."""
+
+    def test_base_and_from_profile_are_ignored_without_warning(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        tag = MagicMock()
+        tag.name = "InputPackage"
+
+        importer._apply_tag_extras(cast("IRPTag", tag), {"base": "InputPackage", "from_profile": "CSW_Workbench"})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert stats["warnings"] == []
+
+
+class TestApplyTagsUsesTagValue:
+    """Stereotype tags go through getTag/setTagValue; plain properties keep setPropertyValue."""
+
+    def test_defined_tag_is_set_via_set_tag_value(self) -> None:
+        importer = _make_importer()
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        tag = MagicMock()
+        element.get_tag.return_value = tag
+
+        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+
+        element.get_tag.assert_called_once_with("IntendedUse")
+        element.set_tag_value.assert_called_once_with(tag, "SwSystem")
+        element.set_property_value.assert_not_called()
+
+    def test_missing_local_tag_is_skipped_silently(self) -> None:
+        """Mirrors Java setModelElementTagVaue: no getTag result means no write."""
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        element.get_tag.return_value = None
+
+        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+
+        element.set_tag_value.assert_not_called()
+        element.set_property_value.assert_not_called()
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert stats["warnings"] == []
+
+    def test_full_path_key_uses_leaf_name_with_get_tag(self) -> None:
+        importer = _make_importer()
+        tag = MagicMock()
+        element = MagicMock()
+        element.name = "Target"
+        element.get_tag.return_value = tag
+
+        importer.apply_tags(element, {"View::SomeTag": "value"})
+
+        element.get_tag.assert_called_once_with("SomeTag")
+        element.set_tag_value.assert_called_once_with(tag, "value")
+
+    def test_tag_rejection_is_warned_and_skipped(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        tag = MagicMock()
+        element.get_tag.return_value = tag
+        element.set_tag_value.side_effect = RhapsodyRuntimeException("0x80040002")
+
+        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("IntendedUse" in warning for warning in stats["warnings"])
+
+
+class TestObjectClassifierPrefersClass:
+    """Package/Class name collisions resolve to the metaclass the site expects."""
+
+    def _project_with_collision(self) -> "Tuple[MagicMock, MagicMock, MagicMock]":
+        package = MagicMock()
+        package.name = "SwSubSysName"
+        package.meta_class = "Package"
+        package.get_nested_elements.return_value = []
+        cls = MagicMock()
+        cls.name = "SwSubSysName"
+        cls.meta_class = "Class"
+        cls.get_nested_elements.return_value = []
+        root = MagicMock()
+        root.get_nested_elements.return_value = [package, cls]
+        return root, package, cls
+
+    def test_object_classifier_binds_to_the_class(self) -> None:
+        """Live case: Object itsSwComponentName.classifier=SwSubSysName must hit the Class,
+        not the same-named Package (the old preorder-first pick caused a COM Type mismatch)."""
+        root, package, cls = self._project_with_collision()
+        importer = _make_importer(project=root)
+        obj = MagicMock()
+        obj.name = "itsSwComponentName"
+
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
+
+        assert obj.of_class is cls
+
+
+class TestResolveClassifierByPath:
+    """Full-path references resolve by direct descent, without a recursive search."""
+
+    def test_path_resolves_without_recursive_lookup(self) -> None:
+        leaf = MagicMock()
+        leaf.name = "Iface"
+        leaf.meta_class = "Class"
+        leaf.get_nested_elements.return_value = []
+        package = MagicMock()
+        package.name = "Pkg"
+        package.meta_class = "Package"
+        package.get_nested_elements.return_value = [leaf]
+        root = MagicMock()
+        root.get_nested_elements.return_value = [package]
+        importer = _make_importer(project=root)
+
+        with patch.object(importer, "_find_element_by_name") as recursive:
+            resolved = importer.resolve_classifier("Pkg::Iface", "Class")
+
+        assert resolved is leaf
+        recursive.assert_not_called()
+
+    def test_unresolved_interface_path_is_not_added(self) -> None:
+        importer = _make_importer(project=MagicMock())
+        port = MagicMock()
+        port.name = "p1"
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+
+        importer._apply_port_extras(cast("IRPPort", port), {"provided_interfaces": ["Missing::Iface"]})
+
+        port.add_provided_interface.assert_not_called()
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("Cannot resolve provided_interface" in warning for warning in stats["warnings"])
+
+    def test_unresolved_path_does_not_trigger_recursive_search(self) -> None:
+        root = MagicMock()
+        root.get_nested_elements.return_value = []
+        importer = _make_importer(project=root)
+
+        with patch.object(importer, "_find_element_by_name") as by_name, patch.object(importer, "_find_element_by_name_and_type") as by_type:
+            resolved = importer.resolve_classifier("Missing::Iface", "Class")
+
+        assert resolved is None
+        by_name.assert_not_called()
+        by_type.assert_not_called()
+
+    def test_nested_contract_class_resolves_under_its_port(self) -> None:
+        contract = MagicMock()
+        contract.name = "port_0_implicitContract"
+        contract.meta_class = "Class"
+        contract.get_nested_elements.return_value = []
+        port = MagicMock()
+        port.name = "port_0"
+        port.meta_class = "Port"
+        port.get_nested_elements.return_value = [contract]
+        package = MagicMock()
+        package.name = "Pkg"
+        package.meta_class = "Package"
+        package.get_nested_elements.return_value = [port]
+        root = MagicMock()
+        root.get_nested_elements.return_value = [package]
+        importer = _make_importer(project=root)
+
+        resolved = importer.resolve_classifier("Pkg::port_0::port_0_implicitContract", "Class")
+
+        assert resolved is contract
+
+    def test_path_outside_import_root_resolves_from_project(self) -> None:
+        leaf = MagicMock()
+        leaf.name = "SomeEvent"
+        leaf.meta_class = "Event"
+        leaf.get_nested_elements.return_value = []
+        folder = MagicMock()
+        folder.name = "Types"
+        folder.meta_class = "Package"
+        folder.get_nested_elements.return_value = [leaf]
+        profile = MagicMock()
+        profile.name = "ProfilePkg"
+        profile.meta_class = "Profile"
+        profile.get_nested_elements.return_value = [folder]
+        project = MagicMock()
+        project.get_nested_elements.return_value = [profile]
+        importer = _make_importer(project=MagicMock())
+        importer.app = MagicMock()
+        importer.app.active_project.return_value = project
+
+        resolved = importer.resolve_by_path("ProfilePkg::Types::SomeEvent", "Event")
+
+        assert resolved is leaf
+
+
+class TestApplyStereotypesGuarded:
+    """A rejected addStereotype warns and continues instead of aborting the import."""
+
+    def test_rejected_stereotype_is_skipped_and_warned(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        element.meta_class = "Package"
+        element.stereotypes = []
+
+        def _add(name: str, meta_type: str) -> None:
+            if name == "SwComponent":
+                raise RhapsodyRuntimeException("stereotype not found")
+
+        element.add_stereotype.side_effect = _add
+
+        importer.apply_stereotypes(element, ["SwSubsystem", "SwComponent", "PkgID"])
+
+        assert element.add_stereotype.call_count == 3  # every stereotype attempted
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("SwComponent" in warning for warning in stats["warnings"])
+        assert not any("SwSubsystem" in warning for warning in stats["warnings"])
+        assert not any("PkgID" in warning for warning in stats["warnings"])
+
+    def test_already_applied_stereotype_is_skipped(self) -> None:
+        importer = _make_importer()
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        element.meta_class = "Package"
+        applied = MagicMock()
+        applied.name = "SwSubsystem"
+        element.stereotypes = [applied]
+
+        importer.apply_stereotypes(element, ["SwSubsystem"])
+
+        element.add_stereotype.assert_not_called()
+
+
+class TestDiagramExtrasWarnOnUnresolvedElements:
+    """Unresolvable diagram element names are reported, not silently dropped."""
+
+    def test_unresolved_element_name_is_warned(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        diagram = MagicMock()
+        diagram.name = "omd"
+
+        importer._apply_diagram_extras(diagram, {"elements": ["Ghost"]})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("Ghost" in warning for warning in stats["warnings"])
+
+    def test_unresolved_graphic_model_element_is_warned(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        diagram = MagicMock()
+        diagram.name = "seq"
+
+        importer._apply_diagram_extras(diagram, {"elements": [], "graphics": [{"type": "IRPGraphNode", "model_element": "Ghost"}]})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("Ghost" in warning for warning in stats["warnings"])
 
 
 class TestImportTemplateVersionCheck:
@@ -212,6 +607,7 @@ class TestProcessElementDispatch:
         new_pkg = MagicMock()
         new_pkg.meta_class = "Package"
         new_pkg.stereotypes = []
+        new_pkg.get_tag.return_value = MagicMock()  # defined tag → setTagValue
         parent.add_new_aggr.return_value = new_pkg
 
         spec: Dict[str, object] = {
@@ -224,7 +620,7 @@ class TestProcessElementDispatch:
         importer._process_element(parent, spec)
 
         new_pkg.add_stereotype.assert_called_once_with("SwComponent", "Package")
-        new_pkg.set_property_value.assert_called_once_with("status", "active")
+        new_pkg.set_tag_value.assert_called_once_with(new_pkg.get_tag.return_value, "active")
 
     def test_creates_unlisted_type_generically(self) -> None:
         """A type without a curated creator is created through addNewAggr, not skipped."""
@@ -250,7 +646,7 @@ class TestApplyOperationExtras:
         op = MagicMock()
         op.name = "reset"
 
-        importer._apply_operation_extras(op, {"return_type": "int"})
+        importer._apply_operation_extras(cast("IRPOperation", op), {"return_type": "int"})
 
         assert op.returns is classifier
 
@@ -261,7 +657,7 @@ class TestApplyOperationExtras:
         op = MagicMock()
         op.name = "reset"
 
-        importer._apply_operation_extras(op, {"return_type": "Missing"})
+        importer._apply_operation_extras(cast("IRPOperation", op), {"return_type": "Missing"})
 
         assert "returns" not in op.__dict__
 
@@ -269,7 +665,7 @@ class TestApplyOperationExtras:
         importer = _make_importer()
         op = MagicMock()
 
-        importer._apply_operation_extras(op, {"is_static": True})
+        importer._apply_operation_extras(cast("IRPOperation", op), {"is_static": True})
 
         assert op.is_static is True
 
@@ -280,7 +676,7 @@ class TestApplyOperationExtras:
         new_arg = MagicMock()
         op.add_argument.return_value = new_arg
 
-        importer._apply_operation_extras(op, {"arguments": [{"name": "x", "data_type": "int"}]})
+        importer._apply_operation_extras(cast("IRPOperation", op), {"arguments": [{"name": "x", "data_type": "int"}]})
 
         op.add_argument.assert_called_once_with("x")
 
@@ -323,7 +719,7 @@ class TestApplyAttributeExtras:
         attr.name = "count"
 
         importer._apply_attribute_extras(
-            attr,
+            cast("IRPAttribute", attr),
             {
                 "data_type": "int",
                 "visibility": "public",
@@ -342,7 +738,7 @@ class TestApplyAttributeExtras:
         importer = _make_importer()
         attr = _UnsupportedFieldElement()
 
-        importer._apply_attribute_extras(cast(IRPModelElement, attr), {"visibility": "public"})
+        importer._apply_attribute_extras(cast("IRPAttribute", attr), {"visibility": "public"})
 
         assert not hasattr(attr, "visibility")
 
@@ -358,7 +754,7 @@ class TestApplyTypeExtras:
         type_element.add_new_aggr.return_value = new_lit
 
         importer._apply_type_extras(
-            type_element,
+            cast("IRPType", type_element),
             {"kind": "Enumeration", "literals": [{"name": "RED"}, {"name": "GREEN"}]},
         )
 
@@ -370,6 +766,32 @@ class TestApplyTypeExtras:
 class TestApplyObjectExtras:
     """UTS_XCH_00056: _apply_object_extras."""
 
+    class _AlreadyTypedObject:
+        """Object Rhapsody already typed from its owning Class; re-typing is rejected."""
+
+        def __init__(self, classifier_name: str) -> None:
+            self.name = "itsSwComponentName"
+            self.classifier = MagicMock()
+            self.classifier.name = classifier_name
+            self.set_attempts = 0
+
+        @property
+        def of_class(self) -> MagicMock:
+            return self.classifier
+
+        @of_class.setter
+        def of_class(self, value: object) -> None:
+            self.set_attempts += 1
+            raise RhapsodyRuntimeException("0x80040001")
+
+    def _project_with_class(self, name: str) -> MagicMock:
+        classifier = MagicMock()
+        classifier.name = name
+        classifier.meta_class = "Class"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [classifier]
+        return project
+
     def test_sets_classifier(self) -> None:
         classifier = MagicMock()
         classifier.name = "MyClass"
@@ -379,9 +801,31 @@ class TestApplyObjectExtras:
         obj = MagicMock()
         obj.name = "myObj"
 
-        importer._apply_object_extras(obj, {"classifier": "MyClass"})
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "MyClass"})
 
         assert obj.of_class is classifier
+
+    def test_already_typed_object_skips_rejected_com_write(self) -> None:
+        importer = _make_importer(project=self._project_with_class("SwSubSysName"))
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        obj = self._AlreadyTypedObject("SwSubSysName")
+
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
+
+        assert obj.set_attempts == 0
+        assert importer.exchange_stats is not None
+        assert importer.exchange_stats["warnings"] == []
+
+    def test_different_classifier_still_attempts_write_and_warns(self) -> None:
+        importer = _make_importer(project=self._project_with_class("SwSubSysName"))
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        obj = self._AlreadyTypedObject("OtherClass")
+
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
+
+        assert obj.set_attempts == 1
+        assert importer.exchange_stats is not None
+        assert any("Cannot set classifier" in warning for warning in importer.exchange_stats["warnings"])
 
 
 class TestApplyDependencyExtras:
@@ -398,7 +842,7 @@ class TestApplyDependencyExtras:
         parent = MagicMock()
         parent.name = "MyClass"
 
-        importer._apply_dependency_extras(dependency, {"depends_on": "OtherClass"}, parent)
+        importer._apply_dependency_extras(cast("IRPDependency", dependency), {"depends_on": "OtherClass"}, parent)
 
         assert dependency.dependent is parent
         assert dependency.depends_on is target
@@ -415,7 +859,7 @@ class TestApplyDependencyExtras:
         sentinel = object()
         dependency.depends_on = sentinel
 
-        importer._apply_dependency_extras(dependency, {"depends_on": "Missing"}, parent)
+        importer._apply_dependency_extras(cast("IRPDependency", dependency), {"depends_on": "Missing"}, parent)
 
         assert dependency.depends_on is sentinel
         # dependent is still set (source is always the parent)
@@ -473,7 +917,7 @@ class TestApplyRelationExtras:
         parent.name = "MyClass"
 
         importer._apply_relation_extras(
-            relation,
+            cast("IRPRelation", relation),
             {
                 "relation_type": "Association",
                 "to": "OtherClass",
@@ -508,7 +952,7 @@ class TestApplyRelationExtras:
         parent.name = "MyClass"
 
         importer._apply_relation_extras(
-            relation,
+            cast("IRPRelation", relation),
             {"from": "ExplicitSource", "to": "Target"},
             parent,
         )
@@ -527,7 +971,7 @@ class TestApplyRelationExtras:
         parent.name = "MyClass"
 
         importer._apply_relation_extras(
-            relation,
+            cast("IRPRelation", relation),
             {"from": "Missing", "to": "Target"},
             parent,
         )
@@ -548,7 +992,7 @@ class TestApplyPortExtras:
         port.name = "p1"
 
         importer._apply_port_extras(
-            port,
+            cast("IRPPort", port),
             {
                 "is_behavioral": True,
                 "is_reversed": False,
@@ -570,14 +1014,52 @@ class TestApplyPortExtras:
         importer = _make_importer(project=project)
         port = MagicMock()
         port.name = "p1"
+        port.provided_interfaces.count = 0
+        port.required_interfaces.count = 0
 
         importer._apply_port_extras(
-            port,
+            cast("IRPPort", port),
             {"provided_interfaces": ["IFoo"], "required_interfaces": ["IBar"]},
         )
 
         port.add_provided_interface.assert_called_once_with(iface1)
         port.add_required_interface.assert_called_once_with(iface2)
+
+    def test_failed_interface_add_is_deferred_not_warned(self) -> None:
+        iface = MagicMock()
+        iface.name = "IFoo"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [iface]
+        importer = _make_importer(project=project)
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer._deferred_interfaces = []
+        port = MagicMock()
+        port.name = "p1"
+        port.provided_interfaces.count = 0
+        port.add_provided_interface.side_effect = RhapsodyRuntimeException("E_FAIL")
+
+        importer._apply_port_extras(cast("IRPPort", port), {"provided_interfaces": ["IFoo"]})
+
+        assert len(importer._deferred_interfaces) == 1
+        assert importer.exchange_stats is not None
+        assert importer.exchange_stats["warnings"] == []
+
+    def test_existing_interface_is_not_added_again(self) -> None:
+        iface = MagicMock()
+        iface.name = "IFoo"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [iface]
+        importer = _make_importer(project=project)
+        port = MagicMock()
+        port.name = "p1"
+        provided = MagicMock()
+        provided.count = 1
+        provided.get_item.return_value = iface
+        port.provided_interfaces = provided
+
+        importer._apply_port_extras(cast("IRPPort", port), {"provided_interfaces": ["IFoo"]})
+
+        port.add_provided_interface.assert_not_called()
 
 
 class TestApplyEventExtras:
@@ -595,7 +1077,7 @@ class TestApplyEventExtras:
         event.name = "TickEvent"
 
         importer._apply_event_extras(
-            event,
+            cast("IRPEvent", event),
             {"base_event": "BaseEvent", "super_event": "SuperEvent"},
         )
 
@@ -615,7 +1097,7 @@ class TestApplyEventReceptionExtras:
         reception = MagicMock()
         reception.name = "onTick"
 
-        importer._apply_event_reception_extras(reception, {"event": "TickEvent"})
+        importer._apply_event_reception_extras(cast("IRPEventReception", reception), {"event": "TickEvent"})
 
         reception.set_event.assert_called_once_with(evt)
 
@@ -755,7 +1237,7 @@ class TestImportStats:
 
             stats = importer.import_template(data, root)
 
-        assert any("Missing" in warning for warning in cast(List[str], stats["warnings"]))
+        assert any("Missing" in warning for warning in stats["warnings"])
 
 
 class TestTwoPhaseImport:
@@ -777,6 +1259,7 @@ class TestTwoPhaseImport:
         def add_new_aggr(meta_class: str, name: str) -> MagicMock:
             element = MagicMock()
             element.get_nested_elements.return_value = []
+            element.get_tag.return_value = None  # undefined tag → setPropertyValue fallback
             element.add_new_aggr = add_new_aggr
             element.add_global_function = add_new_aggr
             add_order.append(name)
@@ -789,7 +1272,7 @@ class TestTwoPhaseImport:
             return registry.get(name)
 
         with patch.object(importer, "find_child_by_name", side_effect=fake_find_by_name):
-            with patch.object(importer, "resolve_classifier", side_effect=lambda name: registry.get(name)):
+            with patch.object(importer, "resolve_classifier", side_effect=lambda name, meta_class=None: registry.get(name)):
                 data = {
                     "version": 1,
                     "rhapsody-model": [
@@ -848,14 +1331,18 @@ class TestNewMetaclasses:
         root.add_new_aggr.assert_any_call("Constraint", "MaxLatency")
         assert stats["created"] == 5
 
-    def test_requirement_extras_set_id_and_body(self) -> None:
+    def test_requirement_extras_set_id_and_warn_on_body(self) -> None:
+        """requirement_id is written; body warns (pywin32 has no IRPRequirement.body)."""
         importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
         requirement = MagicMock()
 
-        importer._apply_requirement_extras(requirement, {"requirement_id": "REQ-7", "body": "text"})
+        importer._apply_requirement_extras(cast("IRPRequirement", requirement), {"requirement_id": "REQ-7", "body": "text"})
 
         assert requirement.requirement_id == "REQ-7"
-        assert requirement.body == "text"
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("body" in warning for warning in stats["warnings"])
 
 
 def test_specific_wrappers_cast_generic_com_dispatches() -> None:
@@ -940,6 +1427,7 @@ class TestGenericImport:
         created = _container()
         created.meta_class = "Comment"
         created.stereotypes = []
+        created.get_tag.return_value = MagicMock()  # defined tag → setTagValue
         root.add_new_aggr.return_value = created
 
         importer.import_template(
@@ -948,7 +1436,7 @@ class TestGenericImport:
         )
 
         created.add_stereotype.assert_called_once_with("Draft", "Comment")
-        created.set_property_value.assert_called_once_with("status", "active")
+        created.set_tag_value.assert_called_once_with(created.get_tag.return_value, "active")
         assert created.description == "Why"
 
     def test_generic_child_is_created_under_a_generic_parent(self) -> None:
@@ -983,7 +1471,7 @@ class TestSkipOnRefusedType:
         assert [call.args for call in root.add_new_aggr.call_args_list] == [("NotAMetaclass", "Weird"), ("Package", "Pkg")]
         assert stats["created"] == 1
         assert stats["skipped"] == 2
-        warnings = cast(List[str], stats["warnings"])
+        warnings = stats["warnings"]
         assert len(warnings) == 1
         assert "NotAMetaclass" in warnings[0] and "1 nested element(s)" in warnings[0]
 
@@ -1008,7 +1496,7 @@ class TestSkipOnRefusedType:
 
         assert stats["created"] == 0
         assert stats["skipped"] == 1
-        assert "returned no element" in cast(List[str], stats["warnings"])[0]
+        assert "returned no element" in stats["warnings"][0]
 
     def test_unrelated_programming_errors_still_propagate(self) -> None:
         """Only a COM refusal is skipped; a broken fixture must fail loudly."""
@@ -1027,7 +1515,7 @@ class TestSkipOnRefusedType:
 
         stats = importer.import_template({"version": 3, "rhapsody-model": [{"name": "A", "type": "Class"}, {"name": "B", "type": "Class"}]}, root)
 
-        assert sum(cast(int, stats[key]) for key in ("created", "found", "skipped")) == 2
+        assert stats["created"] + stats["found"] + stats["skipped"] == 2
 
 
 class TestRealMetaclassAliases:
@@ -1041,7 +1529,7 @@ class TestRealMetaclassAliases:
 
         importer._process_element(parent, {"name": "targets", "type": "AssociationEnd"})
 
-        parent.add_new_aggr.assert_called_once_with("Association", "targets")
+        parent.add_new_aggr.assert_called_once_with("AssociationEnd", "targets")
         assert created.of_class is parent  # relation wiring ran, not just creation
 
     def test_instance_document_creates_the_instance_metaclass(self) -> None:
@@ -1151,4 +1639,35 @@ def test_relation_extras_skip_fields_rejected_by_com() -> None:
             raise RhapsodyRuntimeException("Member not found")
 
     relation = _RejectingRelation()
-    importer._apply_relation_extras(relation, {"from": "RelA", "relation_type": "Association"}, MagicMock())  # type: ignore[arg-type]
+    importer._apply_relation_extras(cast("IRPRelation", relation), {"from": "RelA", "relation_type": "Association"}, MagicMock())
+
+
+class TestRejectedTagDoesNotAbortImport:
+    """A tag the live server rejects must warn and let the import continue."""
+
+    def test_rejected_tag_is_warned_and_skipped(self) -> None:
+        importer = _make_importer()
+        element = MagicMock()
+        element.name = "SwSys"
+        element.get_tag.return_value = MagicMock()
+        element.set_tag_value.side_effect = [RhapsodyRuntimeException("0x80040002"), None]
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+
+        importer.apply_tags(element, {"IntendedUse": "SwSystem", "Other": "x"})
+
+        assert element.set_tag_value.call_count == 2
+        warnings = importer.exchange_stats["warnings"]
+        assert any("IntendedUse" in warning for warning in warnings)
+
+
+class TestAssociationEndCreationMetaclass:
+    """The document's real metaclass decides what addNewAggr creates."""
+
+    def test_association_document_still_creates_association(self) -> None:
+        importer = _make_importer()
+        parent = _container()
+        parent.add_new_aggr.return_value = MagicMock()
+
+        importer._process_element(parent, {"name": "link", "type": "Association"})
+
+        parent.add_new_aggr.assert_called_once_with("Association", "link")

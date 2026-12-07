@@ -2,13 +2,13 @@
 
 import pytest
 
-from rhapsody_cli.actions.demo.collection_tricks import run
+from rhapsody_cli.actions.demo.collection_tricks import CollectionTricksDemo
 from rhapsody_cli.application import RhapsodyApplication
 
 
 @pytest.mark.integration
 def test_collection_tricks_example(demo_app: RhapsodyApplication) -> None:
-    summary = run(demo_app, keep=False)
+    summary = CollectionTricksDemo(demo_app, keep=False).run()
     assert summary["skipped"] == []
     assert summary["results"]["initial_count"] == "5"
     assert summary["results"]["after_empty_count"] == "0"

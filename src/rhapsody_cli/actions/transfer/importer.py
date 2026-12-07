@@ -34,7 +34,11 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
         parser.add_argument("--yes", action="store_true", help="Proceed without confirmation prompt")
 
     def execute(self, args: argparse.Namespace) -> None:
-        """Import the given YAML file into the resolved package, then save."""
+        """Import the given YAML file into the resolved package, then save.
+
+        Result output is plain text by default; explicit --format json/csv is
+        preserved for scripts.
+        """
         super().execute(args)
         try:
             app = self._connect_app()
@@ -54,6 +58,8 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             # walk yields the per-type counts --dry-run reports.
             elements_by_type = validate_document(data)
             target_path = args.path if args.path else "(project root)"
+            requested_format = getattr(args, "format", "table")
+            self.output_format = "plain" if requested_format == "table" else requested_format
             if getattr(args, "dry_run", False):
                 payload = {
                     "dry_run": True,
@@ -62,7 +68,6 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                     "total": sum(elements_by_type.values()),
                     "elements_by_type": elements_by_type,
                 }
-                self.output_format = getattr(args, "format", "table")
                 self._print_formatted_output(payload, ["Type", "Count"], [[t, str(c)] for t, c in elements_by_type.items()])
                 return
             confirm_or_dry_run(args, f"import '{args.file}' into package")
@@ -85,7 +90,6 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 "unresolved": stats.get("unresolved", []),
                 "saved": saved,
             }
-            self.output_format = getattr(args, "format", "table")
             self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
             unresolved = cast(List[Dict[str, object]], stats.get("unresolved", []))
             if getattr(args, "strict", False) and unresolved:

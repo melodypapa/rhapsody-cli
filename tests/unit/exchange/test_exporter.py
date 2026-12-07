@@ -32,9 +32,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.exporter import _EXPORTERS, RhapsodyExporter
 from rhapsody_cli.exchange.schema import CURATED_TYPES, SCHEMA_VERSION
 from rhapsody_cli.models import register_all_wrappers
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 from rhapsody_cli.models.core import ComHelper
@@ -67,6 +69,44 @@ def _make_exporter(project: Optional[IRPModelElement] = None) -> RhapsodyExporte
     exporter.app = MagicMock()
     exporter.project = cast(Optional["IRPProject"], project)
     return exporter
+
+
+class TestSafeRead:
+    """_safe_read returns None on any read failure instead of raising."""
+
+    def test_returns_value(self) -> None:
+        exporter = _make_exporter()
+
+        assert exporter._safe_read(lambda: "abc") == "abc"
+
+    def test_returns_none_on_exception(self) -> None:
+        exporter = _make_exporter()
+
+        def _boom() -> str:
+            raise RhapsodyRuntimeException("COM said no")
+
+        assert exporter._safe_read(_boom) is None
+
+
+class TestCollectionNames:
+    """_collection_names reads a 1-based IRPCollection statically."""
+
+    def test_reads_names_from_collection(self) -> None:
+        exporter = _make_exporter()
+        collection = MagicMock()
+        collection.count = 2
+        member_a, member_b = MagicMock(), MagicMock()
+        member_a.name, member_b.name = "a", "b"  # assign post-construction: name kwarg sets the repr name
+        collection.get_item.side_effect = [member_a, member_b]
+
+        names = exporter._collection_names(cast("IRPCollection", collection))
+
+        assert names == ["a", "b"]
+
+    def test_returns_empty_for_none(self) -> None:
+        exporter = _make_exporter()
+
+        assert exporter._collection_names(None) == []
 
 
 def _fake(meta_class: str, name: str, **attrs: object) -> MagicMock:
@@ -220,6 +260,34 @@ class TestExportOperation:
         assert arguments[0]["name"] == "x"
         assert arguments[0]["data_type"] == "int"
         assert arguments[0]["direction"] == "in"
+
+
+class TestExportReferencePaths:
+    """Reference fields export full paths relative to the export root."""
+
+    def test_reference_strips_export_root_prefix(self) -> None:
+        exporter = _make_exporter()
+        exporter._root_path = "Root"
+        target = MagicMock()
+        target.name = "Iface"
+        target.get_full_path_name.return_value = "Root::Pkg::Iface"
+
+        assert exporter._reference(target) == "Pkg::Iface"
+
+    def test_reference_appends_name_when_path_ends_at_owner(self) -> None:
+        exporter = _make_exporter()
+        exporter._root_path = "Root"
+        target = MagicMock()
+        target.name = "port_0_implicitContract"
+        target.get_full_path_name.return_value = "Root::Pkg::port_0"
+
+        assert exporter._reference(target) == "Pkg::port_0::port_0_implicitContract"
+
+    def test_returns_name_when_full_path_is_unavailable(self) -> None:
+        exporter = _make_exporter()
+        target = SimpleNamespace(name="int")
+
+        assert exporter._reference(target) == "int"
 
 
 class TestExportArgument:
@@ -451,6 +519,7 @@ class TestExportElementSkipUnreadable:
         model_list = cast(List[Dict[str, object]], data["rhapsody-model"])
         assert [spec["name"] for spec in model_list] == ["GoodPkg"]
         stats = exporter.exchange_stats
+        assert stats is not None
         assert stats["elements"] == 1
         assert stats["skipped"] == [{"name": None, "meta_class": "Comment", "error": "gone"}]
 
@@ -605,6 +674,27 @@ class TestExportPort:
         assert result["is_reversed"] is False
         assert result["contract"] == "IFoo"
 
+    def test_omits_implicit_contract(self) -> None:
+        """Rhapsody's <port>_implicitContract means no explicit contract is set."""
+        contract = MagicMock()
+        contract.name = "p1_implicitContract"
+        port = MagicMock()
+        port.meta_class = "Port"
+        port.name = "p1"
+        port.is_behavioral = None
+        port.is_reversed = None
+        port.port_contract = contract
+        port.provided_interfaces = []
+        port.required_interfaces = []
+        port.stereotypes = []
+        port.all_tags = []
+        exporter = _make_exporter()
+
+        result = exporter._export_element(port)
+
+        assert result is not None
+        assert "contract" not in result
+
     def test_emits_provided_and_required_interfaces(self) -> None:
         iface1 = MagicMock()
         iface1.name = "IFoo"
@@ -724,6 +814,7 @@ class TestExportStats:
 
         assert data["version"] == SCHEMA_VERSION  # file schema version
         stats = exporter.exchange_stats
+        assert stats is not None
         assert stats["elements"] == 2
         assert stats["skipped"] == []
         model_list = cast(List[Dict[str, object]], data["rhapsody-model"])
@@ -738,6 +829,7 @@ class TestExportStats:
 
         exporter.export(project)
 
+        assert exporter.exchange_stats is not None
         assert len(exporter.exchange_stats["skipped"]) == 1
         project.get_nested_elements.return_value = []
         exporter.export(project)
@@ -779,17 +871,18 @@ class TestNewMetaclasses:
         assert spec["type"] == "Statechart"
         assert spec["is_main_behavior"] is True
 
-    def test_exports_requirement_id_and_body(self) -> None:
+    def test_exports_requirement_id_without_body(self) -> None:
+        """pywin32 exposes no IRPRequirement.body; only requirement_id is exported."""
         exporter = _make_exporter()
         requirement = self._element("Requirement", "REQ_Login")
         requirement.requirement_id = "REQ-42"
-        requirement.body = "The system shall log in."
+        requirement.body = "The system shall log in."  # must not be read
 
         spec = exporter._export_element(requirement)
 
         assert spec is not None
         assert spec["requirement_id"] == "REQ-42"
-        assert spec["body"] == "The system shall log in."
+        assert "body" not in spec
 
     def test_exports_constraint(self) -> None:
         exporter = _make_exporter()
@@ -899,6 +992,107 @@ class TestExportDescription:
         assert spec["description"] == "Shall log in"
 
 
+class TestExportOperationTyped:
+    """The Operation exporter reads IRPOperation members statically."""
+
+    def test_emits_return_type_static_read(self) -> None:
+        classifier = MagicMock()
+        classifier.name = "int"
+        op = MagicMock()
+        op.meta_class = "Operation"
+        op.name = "run"
+        op.returns = classifier
+        op.is_static = True
+        op.arguments = []
+        op.stereotypes = []
+        op.all_tags = []
+        exporter = _make_exporter()
+
+        result = exporter._export_operation(cast("IRPModelElement", op))
+
+        assert result["return_type"] == "int"
+        assert result["is_static"] is True
+
+
+class TestExportRelationTyped:
+    """The Relation exporter reads IRPRelation members statically."""
+
+    def test_emits_all_fields(self) -> None:
+        source = MagicMock()
+        source.name = "Src"
+        target = MagicMock()
+        target.name = "Dst"
+        rel = MagicMock()
+        rel.meta_class = "AssociationEnd"
+        rel.name = "itsTask"
+        rel.relation_type = "Composition"
+        rel.of_class = source
+        rel.other_class = target
+        rel.multiplicity = "1"
+        rel.is_navigable = True
+        rel.relation_role_name = "itsTask"
+        rel.stereotypes = []
+        rel.all_tags = []
+        exporter = _make_exporter()
+
+        result = exporter._export_element(rel)
+
+        assert result is not None
+        assert result["type"] == "AssociationEnd"  # live metaclass, per schema contract
+        assert result["relation_type"] == "Composition"
+        assert result["from"] == "Src"
+        assert result["to"] == "Dst"
+        assert result["multiplicity"] == "1"
+        assert result["is_navigable"] is True
+        assert result["role"] == "itsTask"
+
+
+class TestExportTableViewTyped:
+    """The TableView exporter never touches ``use_owner_scope``: the pywin32
+    wrapper's ``get/set_use_owner_scope`` are JavaDoc-only stubs (documented
+    unavailable) that raise NotImplementedError — there is no live value."""
+
+    def test_use_owner_scope_is_not_exported(self) -> None:
+        view = MagicMock()
+        view.meta_class = "TableView"
+        view.name = "SwPV09"
+        view.include_descendants = 1
+        view.get_use_owner_scope.side_effect = NotImplementedError("setUseOwnerScope is not exposed")
+        view.get_scope.return_value = None
+        view.get_content.return_value = ""
+        view.stereotypes = []
+        view.all_tags = []
+        exporter = _make_exporter()
+
+        result = exporter._export_element(view)
+
+        assert result is not None
+        assert result["include_descendants"] == 1
+        assert "use_owner_scope" not in result
+        assert "content" not in result
+        assert "scope" not in result
+
+
+class TestExportRequirementTyped:
+    """The Requirement exporter has no body member in pywin32 — never emits body."""
+
+    def test_emits_requirement_id_only(self) -> None:
+        requirement = MagicMock()
+        requirement.meta_class = "Requirement"
+        requirement.name = "swconfigreq_0"
+        requirement.requirement_id = "REQ-1"
+        requirement.body = "unused"  # MagicMock would answer any read; the typed code must not read it
+        requirement.stereotypes = []
+        requirement.all_tags = []
+        exporter = _make_exporter()
+
+        result = exporter._export_element(requirement)
+
+        assert result is not None
+        assert result["requirement_id"] == "REQ-1"
+        assert "body" not in result
+
+
 class TestExportExtendedTypes:
     """UTS_XCH_00086: extended element types are exported, not skipped."""
 
@@ -962,3 +1156,19 @@ class TestExportExtendedTypes:
         assert diagram_spec["type"] == "ObjectModelDiagram"
         assert diagram_spec["elements"] == ["A", "B"]
         assert diagram_spec["graphics"] == []
+
+
+class TestSafePropToleratesComFailures:
+    """A COM property that raises during hasattr must not skip the whole element."""
+
+    def test_returns_none_when_property_getter_raises(self) -> None:
+        exporter = _make_exporter()
+
+        class _BrokenRelation:
+            @property
+            def relation_type(self) -> str:
+                raise RhapsodyRuntimeException("Member not found")
+
+        result = exporter._safe_prop(cast(IRPModelElement, _BrokenRelation()), "relation_type")
+
+        assert result is None

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from rhapsody_cli.actions.abstract_action import RootCommandAction
 from rhapsody_cli.actions.package.base import AbstractPackageAction
+from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
 from rhapsody_cli.exchange.exporter import RhapsodyExporter
 from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
@@ -19,6 +20,19 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
 
     def __init__(self) -> None:
         super().__init__(command_id="export")
+
+    def _connect_app(self) -> RhapsodyApplication:
+        """Connect attach-only: export is read-only and must never launch Rhapsody.
+
+        The shared default launches a full visible instance whenever attach
+        fails — the "window flash" — and a freshly launched instance has no
+        project open, so the export would fail anyway. Attaching only turns
+        that into a fast, clear connection error; ``rhapsody connect`` is the
+        explicit way to launch.
+        """
+        if self._app is None:
+            self._app = RhapsodyApplication.connect(attach_only=True)
+        return self._app
 
     def init_arguments(self, sub_parser: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
         """Register the 'export' subcommand and its arguments."""
@@ -60,6 +74,8 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
             else:
                 yaml_io.write(args.file, data, document_format)
             stats = exporter.exchange_stats
+            if stats is None:  # export() always assigns; guard keeps the payload shape stable
+                stats = {"elements": 0, "skipped": []}
             payload = {
                 "file": args.file,
                 "scope_path": args.path if args.path else "(project root)",

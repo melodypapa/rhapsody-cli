@@ -100,6 +100,8 @@ class AbstractAction:
         """
         if self.output_format == "json" and not force_table:
             return OutputFormatter.json_format(data)
+        if self.output_format == "plain":
+            return OutputFormatter.plain_format(data)
         if self.output_format == "csv":
             return OutputFormatter.csv_format(headers, table_rows)
         return OutputFormatter.table(headers, table_rows)

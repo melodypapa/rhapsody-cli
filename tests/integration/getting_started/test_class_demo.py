@@ -2,13 +2,13 @@
 
 import pytest
 
-from rhapsody_cli.actions.demo.class_demo import run
+from rhapsody_cli.actions.demo.class_demo import ClassDemo
 from rhapsody_cli.application import RhapsodyApplication
 
 
 @pytest.mark.integration
 def test_class_demo_example(demo_app: RhapsodyApplication) -> None:
-    summary = run(demo_app, keep=False)
+    summary = ClassDemo(demo_app, keep=False).run()
     assert summary["skipped"] == []
     assert summary["results"]["stills_base_count_initial"] == "1"
     assert summary["results"]["stills_base_count_after_delete"] == "0"

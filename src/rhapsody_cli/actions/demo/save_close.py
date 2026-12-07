@@ -10,29 +10,40 @@ from rhapsody_cli.actions.abstract_action import SessionAwareAction
 from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, open_demo_project, print_summary
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
 
-def run(app: RhapsodyApplication, keep: bool = False) -> DemoSummary:
-    """Run the PDF section 15 example and return the summary."""
-    runner = DemoRunner("save-close")
-    runner.expect_steps(5)
-    project = open_demo_project(app, runner, "save-close")
-    try:
-        vehicles = cast(IRPPackage, runner.step("Add package Vehicles (PDF: prj.addPackage)", lambda: project.add_package("Vehicles")))
-        runner.step("Add class Car (PDF: vehiclePackage.addClass)", lambda: vehicles.add_class("Car"))
-        runner.step("Save project (PDF: prj.save)", lambda: project.save())
-        runner.record("saved", True)
+class SaveCloseDemo:
+    """PDF section 15 example: save and close a project."""
 
-        def _close() -> bool:
-            project.close()
-            runner.mark_project_closed()
-            return True
+    def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
+        """Hold the connected application and the run's keep flag."""
+        self._app = app
+        self._keep = keep
+        self._runner = DemoRunner("save-close")
 
-        runner.step("Close project (PDF: prj.close)", _close)
-        runner.record("closed", True)
-        return runner.summary()
-    finally:
-        cleanup_demo_project(app, project, runner, keep)
+    def _close_project(self, project: IRPProject) -> bool:
+        """Close the project and mark the run closed (PDF: prj.close)."""
+        project.close()
+        self._runner.mark_project_closed()
+        return True
+
+    def run(self) -> DemoSummary:
+        """Run the PDF section 15 example and return the summary."""
+        runner = self._runner
+        runner.expect_steps(5)
+        project = open_demo_project(self._app, runner, "save-close")
+        try:
+            vehicles = cast(IRPPackage, runner.step("Add package Vehicles (PDF: prj.addPackage)", lambda: project.add_package("Vehicles")))
+            runner.step("Add class Car (PDF: vehiclePackage.addClass)", lambda: vehicles.add_class("Car"))
+            runner.step("Save project (PDF: prj.save)", lambda: project.save())
+            runner.record("saved", True)
+
+            runner.step("Close project (PDF: prj.close)", lambda: self._close_project(project))
+            runner.record("closed", True)
+            return runner.summary()
+        finally:
+            cleanup_demo_project(self._app, project, runner, self._keep)
 
 
 class SaveCloseDemoAction(SessionAwareAction):
@@ -51,4 +62,4 @@ class SaveCloseDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(run(app, keep=args.keep), self.output_format)
+        print_summary(SaveCloseDemo(app, keep=args.keep).run(), self.output_format)

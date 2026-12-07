@@ -4,7 +4,7 @@ import argparse
 from typing import cast
 
 from rhapsody_cli.actions.demo import DEMO_ACTIONS
-from rhapsody_cli.actions.demo.model_elements import ModelElementsDemoAction, run
+from rhapsody_cli.actions.demo.model_elements import ModelElementsDemo, ModelElementsDemoAction
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from tests.unit.models.fakes import make_fake_element
@@ -25,7 +25,7 @@ def test_action_listed_in_demo_command() -> None:
 
 
 def test_summary_shape_with_fake_app() -> None:
-    summary = run(cast(RhapsodyApplication, _FakeApp()), keep=False)
+    summary = ModelElementsDemo(cast(RhapsodyApplication, _FakeApp()), keep=False).run()
 
     assert summary["name"] == "model-elements"
     assert summary["results"]["package_name"] == "GreeterPackage"

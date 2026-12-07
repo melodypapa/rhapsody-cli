@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from rhapsody_cli.actions.demo import DEMO_ACTIONS
-from rhapsody_cli.actions.demo.build_run import BuildRunDemoAction, run
+from rhapsody_cli.actions.demo.build_run import BuildRunDemo, BuildRunDemoAction
 from rhapsody_cli.actions.demo.support import DemoRunner
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
@@ -38,7 +38,7 @@ def test_build_run_skips_when_jdk_is_missing(tmp_path: Path, monkeypatch: pytest
     project = MagicMock()
     app.create_new_project.return_value = project
 
-    summary = run(cast(RhapsodyApplication, app))
+    summary = BuildRunDemo(cast(RhapsodyApplication, app)).run()
 
     assert summary["skipped"] == ["SKIP [3/16] Build and run: no JDK found (set RHAPSODY_DEMO_JDK)"]
     assert app.language == "C++"
@@ -76,7 +76,7 @@ def test_build_run_sets_project_language_to_java(tmp_path: Path, monkeypatch: py
     monkeypatch.setattr("rhapsody_cli.actions.demo.build_run.open_demo_project", fake_open_demo_project)
     monkeypatch.setattr("rhapsody_cli.actions.demo.build_run.cleanup_demo_project", MagicMock())
 
-    summary = run(cast(RhapsodyApplication, app))
+    summary = BuildRunDemo(cast(RhapsodyApplication, app)).run()
 
     assert app.language == "C++"
     project.set_language.assert_not_called()
@@ -120,7 +120,7 @@ def test_build_run_restores_open_projects_after_demo(tmp_path: Path, monkeypatch
     monkeypatch.setattr("rhapsody_cli.actions.demo.build_run.open_demo_project", fake_open_demo_project)
     monkeypatch.setattr("rhapsody_cli.actions.demo.build_run.cleanup_demo_project", MagicMock())
 
-    run(cast(RhapsodyApplication, app))
+    BuildRunDemo(cast(RhapsodyApplication, app)).run()
 
     previous_project.close.assert_called_once_with()
     app.open_project.assert_called_once_with(str(tmp_path / "Existing.rpyx"))

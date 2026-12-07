@@ -15,32 +15,43 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 
 
-def run(app: RhapsodyApplication, keep: bool = False) -> DemoSummary:
-    """Run the PDF sections 3-6 example and return the summary."""
-    runner = DemoRunner("model-elements")
-    runner.expect_steps(6)
-    project = open_demo_project(app, runner, "model-elements")
-    try:
-        greeter = cast(IRPPackage, runner.step("Add package GreeterPackage (PDF: prj.addPackage)", lambda: project.add_package("GreeterPackage")))
-        runner.record("package_name", greeter.name)
+class ModelElementsDemo:
+    """PDF sections 3-6 example: project, package, find, add elements."""
 
-        found = cast(IRPModelElement, runner.step("Find GreeterPackage with find_nested_element (PDF: prj.findNestedElement)", lambda: project.find_nested_element("GreeterPackage", "Package")))
-        if found is None:
-            raise RuntimeError("find_nested_element returned None for GreeterPackage")
-        runner.record("found_meta_class", found.meta_class)
+    def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
+        """Hold the connected application and the run's keep flag."""
+        self._app = app
+        self._keep = keep
+        self._runner = DemoRunner("model-elements")
 
-        recursive = runner.step("Find GreeterPackage with find_nested_element_recursive", lambda: project.find_nested_element_recursive("GreeterPackage", "Package"))
-        runner.record("recursive_found", recursive is not None)
+    def run(self) -> DemoSummary:
+        """Run the PDF sections 3-6 example and return the summary."""
+        self._runner.expect_steps(6)
+        project = open_demo_project(self._app, self._runner, "model-elements")
+        try:
+            greeter = cast(IRPPackage, self._runner.step("Add package GreeterPackage (PDF: prj.addPackage)", lambda: project.add_package("GreeterPackage")))
+            self._runner.record("package_name", greeter.name)
 
-        writer = cast(IRPClass, runner.step("Add class TextWriter (PDF: packageToUse.addClass)", lambda: greeter.add_class("TextWriter")))
-        runner.record("writer_class", writer.name)
+            found = cast(
+                IRPModelElement,
+                self._runner.step("Find GreeterPackage with find_nested_element (PDF: prj.findNestedElement)", lambda: project.find_nested_element("GreeterPackage", "Package")),
+            )
+            if found is None:
+                raise RuntimeError("find_nested_element returned None for GreeterPackage")
+            self._runner.record("found_meta_class", found.meta_class)
 
-        composer_element = cast(IRPModelElement, runner.step("Add class TextComposer via add_new_aggr (PDF: pkg.addNewAggr)", lambda: greeter.add_new_aggr("Class", "TextComposer")))
-        composer = IRPClass(composer_element._com)
-        runner.record("add_new_aggr_meta_class", composer.meta_class)
-        return runner.summary()
-    finally:
-        cleanup_demo_project(app, project, runner, keep)
+            recursive = self._runner.step("Find GreeterPackage with find_nested_element_recursive", lambda: project.find_nested_element_recursive("GreeterPackage", "Package"))
+            self._runner.record("recursive_found", recursive is not None)
+
+            writer = cast(IRPClass, self._runner.step("Add class TextWriter (PDF: packageToUse.addClass)", lambda: greeter.add_class("TextWriter")))
+            self._runner.record("writer_class", writer.name)
+
+            composer_element = cast(IRPModelElement, self._runner.step("Add class TextComposer via add_new_aggr (PDF: pkg.addNewAggr)", lambda: greeter.add_new_aggr("Class", "TextComposer")))
+            composer = IRPClass(composer_element._com)
+            self._runner.record("add_new_aggr_meta_class", composer.meta_class)
+            return self._runner.summary()
+        finally:
+            cleanup_demo_project(self._app, project, self._runner, self._keep)
 
 
 class ModelElementsDemoAction(SessionAwareAction):
@@ -59,4 +70,4 @@ class ModelElementsDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(run(app, keep=args.keep), self.output_format)
+        print_summary(ModelElementsDemo(app, keep=args.keep).run(), self.output_format)

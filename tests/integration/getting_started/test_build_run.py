@@ -2,13 +2,13 @@
 
 import pytest
 
-from rhapsody_cli.actions.demo.build_run import run
+from rhapsody_cli.actions.demo.build_run import BuildRunDemo
 from rhapsody_cli.application import RhapsodyApplication
 
 
 @pytest.mark.integration
 def test_build_run_example(demo_app: RhapsodyApplication) -> None:
-    summary = run(demo_app, keep=False)
+    summary = BuildRunDemo(demo_app, keep=False).run()
     if summary["skipped"]:
         pytest.skip("; ".join(summary["skipped"]))
     assert summary["results"]["ran"] == "True"

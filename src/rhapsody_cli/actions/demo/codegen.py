@@ -14,37 +14,49 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCo
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 
 
-def run(app: RhapsodyApplication, keep: bool = False) -> DemoSummary:
-    """Run the PDF code-generation example and return the summary."""
-    runner = DemoRunner("codegen")
-    runner.expect_steps(7)
-    project = open_demo_project(app, runner, "codegen")
-    try:
-        vehicles = cast(IRPPackage, runner.step("Add package Vehicles", lambda: project.add_package("Vehicles")))
+def _build_vehicle_model(vehicles: IRPPackage) -> None:
+    """Create Car/Jeep/Convertible with two generalizations."""
+    car = vehicles.add_class("Car")
+    jeep = vehicles.add_class("Jeep")
+    convertible = vehicles.add_class("Convertible")
+    jeep.add_generalization(car)
+    convertible.add_generalization(car)
 
-        def _build_model() -> None:
-            car = vehicles.add_class("Car")
-            jeep = vehicles.add_class("Jeep")
-            convertible = vehicles.add_class("Convertible")
-            jeep.add_generalization(car)
-            convertible.add_generalization(car)
 
-        runner.step("Create Car/Jeep/Convertible with generalizations", _build_model)
+class CodegenDemo:
+    """PDF sections 17-18 example: generateElements and generate."""
 
-        def _selected() -> IRPCollection:
-            selection = app.create_new_collection()
-            selection.add_item(vehicles.find_class("Car"))
-            selection.add_item(vehicles.find_class("Convertible"))
-            return selection
+    def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
+        """Hold the connected application and the run's keep flag."""
+        self._app = app
+        self._keep = keep
+        self._runner = DemoRunner("codegen")
 
-        selection = cast(IRPCollection, runner.step("Collection with Car + Convertible only (no Jeep)", _selected))
-        runner.step("generateElements(selected) (PDF: app.generateElements)", lambda: app.generate_elements(selection))
-        runner.step("generate() for the active configuration (PDF: app.generate)", lambda: app.generate())
-        generated = cast(IRPCollection, runner.step("Collect generated files (PDF prose)", lambda: project.get_code_generated_files()))
-        runner.record("generated_file_count", generated.count)
-        return runner.summary()
-    finally:
-        cleanup_demo_project(app, project, runner, keep)
+    def _selected_vehicles(self, vehicles: IRPPackage) -> IRPCollection:
+        """Build the Car+Convertible selection collection (no Jeep)."""
+        selection = self._app.create_new_collection()
+        selection.add_item(vehicles.find_class("Car"))
+        selection.add_item(vehicles.find_class("Convertible"))
+        return selection
+
+    def run(self) -> DemoSummary:
+        """Run the PDF code-generation example and return the summary."""
+        runner = self._runner
+        runner.expect_steps(7)
+        project = open_demo_project(self._app, runner, "codegen")
+        try:
+            vehicles = cast(IRPPackage, runner.step("Add package Vehicles", lambda: project.add_package("Vehicles")))
+
+            runner.step("Create Car/Jeep/Convertible with generalizations", lambda: _build_vehicle_model(vehicles))
+
+            selection = cast(IRPCollection, runner.step("Collection with Car + Convertible only (no Jeep)", lambda: self._selected_vehicles(vehicles)))
+            runner.step("generateElements(selected) (PDF: app.generateElements)", lambda: self._app.generate_elements(selection))
+            runner.step("generate() for the active configuration (PDF: app.generate)", lambda: self._app.generate())
+            generated = cast(IRPCollection, runner.step("Collect generated files (PDF prose)", lambda: project.get_code_generated_files()))
+            runner.record("generated_file_count", generated.count)
+            return runner.summary()
+        finally:
+            cleanup_demo_project(self._app, project, runner, self._keep)
 
 
 class CodegenDemoAction(SessionAwareAction):
@@ -63,4 +75,4 @@ class CodegenDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(run(app, keep=args.keep), self.output_format)
+        print_summary(CodegenDemo(app, keep=args.keep).run(), self.output_format)

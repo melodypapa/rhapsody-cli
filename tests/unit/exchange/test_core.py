@@ -28,8 +28,12 @@ UTS_XCH_00095: the lookup is symmetric with the export walk (package globals, as
 from typing import TYPE_CHECKING, Optional, cast
 from unittest.mock import MagicMock
 
+from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
@@ -457,6 +461,76 @@ class TestResolveClassifier:
 
         assert result is None
 
+    def test_package_root_falls_back_to_find_type_for_builtins(self) -> None:
+        """Built-in primitives (void/int/bool) resolve via the root's findType.
+
+        ``import --path <pkg>`` hands the importer a package root; primitives
+        are not nested under any package, so the findType fallback must run
+        for package roots too (IRPProject inherits findType from IRPPackage).
+        """
+        root = IRPPackage(MagicMock())
+        root.get_nested_elements = lambda: cast("IRPCollection", [])  # type: ignore[method-assign]
+        fake_type = MagicMock()
+        root.find_type = lambda name: fake_type  # type: ignore[method-assign]
+        helper = _make_helper(project=cast(Optional["IRPProject"], root))
+
+        resolved = helper.resolve_classifier("void")
+
+        assert resolved is fake_type
+
+    def test_class_reference_does_not_use_find_type_fallback(self) -> None:
+        """A Class reference must not bind to an unrelated type from findType."""
+        root = IRPPackage(MagicMock())
+        root.get_nested_elements = lambda: cast("IRPCollection", [])  # type: ignore[method-assign]
+        root.find_type = lambda name: MagicMock()  # type: ignore[method-assign]
+        helper = _make_helper(project=cast(Optional["IRPProject"], root))
+
+        assert helper.resolve_classifier("MissingIface", "Class") is None
+
+    def test_non_package_root_skips_find_type_fallback(self) -> None:
+        """A plain mock root is not an IRPPackage, so find_type is not called."""
+        root = MagicMock()
+        root.get_nested_elements.return_value = []
+        helper = _make_helper(project=cast(Optional["IRPProject"], root))
+
+        assert helper.resolve_classifier("void") is None
+
+    def test_find_type_rejection_returns_none(self) -> None:
+        """A live findType rejection degrades to unresolved, never aborts."""
+        root = IRPPackage(MagicMock())
+        root.get_nested_elements = lambda: cast("IRPCollection", [])  # type: ignore[method-assign]
+
+        def _boom(name: str) -> IRPType:
+            raise RhapsodyRuntimeException("no such type")
+
+        root.find_type = _boom  # type: ignore[method-assign]
+        helper = _make_helper(project=cast(Optional["IRPProject"], root))
+
+        assert helper.resolve_classifier("void") is None
+
+    def test_meta_class_prefers_typed_match_over_first_name_match(self) -> None:
+        """Package/Class name collision: the requested metaclass wins.
+
+        Live case from 'import --path TestPkg': Package SwSubSysName (root) and
+        Class SwSubSysName (inside it) share a name; Object.classifier must
+        bind to the Class or the COM ofClass setter answers 'Type mismatch'.
+        """
+        package = MagicMock()
+        package.name = "SwSubSysName"
+        package.meta_class = "Package"
+        package.get_nested_elements.return_value = []
+        cls = MagicMock()
+        cls.name = "SwSubSysName"
+        cls.meta_class = "Class"
+        cls.get_nested_elements.return_value = []
+        root = MagicMock()
+        root.get_nested_elements.return_value = [package, cls]
+        helper = _make_helper(project=cast(Optional["IRPProject"], root))
+
+        assert helper.resolve_classifier("SwSubSysName", meta_class="Class") is cls
+        assert helper.resolve_classifier("SwSubSysName") is package  # unfiltered keeps preorder-first
+        assert helper.resolve_classifier("SwSubSysName", meta_class="Actor") is package  # no typed match → any match
+
 
 class TestGetClassifierName:
     """UTS_XCH_00025: get_classifier_name."""
@@ -655,6 +729,18 @@ class TestFindOrCreateRelation:
 
         parent.add_new_aggr.assert_called_once_with("Association", "assoc1")
         assert result.name == "assoc1"
+
+    def test_creates_explicit_metaclass_when_supplied(self) -> None:
+        """An AssociationEnd document must create an AssociationEnd, not a bare Association."""
+        parent = MagicMock()
+        parent.get_nested_elements.return_value = []
+        new_rel = MagicMock()
+        parent.add_new_aggr.return_value = new_rel
+        helper = _make_helper()
+
+        helper.find_or_create_relation(parent, "assoc1", "AssociationEnd")
+
+        parent.add_new_aggr.assert_called_once_with("AssociationEnd", "assoc1")
 
     def test_returns_existing_association_end(self) -> None:
         """A stored association ('AssociationEnd') satisfies the 'Relation' lookup."""
