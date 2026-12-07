@@ -438,8 +438,12 @@ class RhapsodyExporter(RhapsodyModelHelper):
         try:
             count = int(collection.count)
             for index in range(1, count + 1):
-                element = collection.get_item(index)
-                name = self._scalar(self._safe_read(lambda element=element: cast(IRPModelElement, element).name))
+                item = cast(IRPModelElement, collection.get_item(index))
+                try:
+                    raw_name = item.name
+                except Exception:
+                    continue  # one unreadable name must not abort the collection read
+                name = self._scalar(raw_name)
                 if name:
                     names.append(str(name))
         except Exception:

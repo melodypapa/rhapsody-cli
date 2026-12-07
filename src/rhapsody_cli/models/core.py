@@ -154,6 +154,11 @@ class ComHelper:
 
         The generated pywin32 interface (``docs/reports/pywin32_authority.json``)
         is the single source of truth for the member name and shape.
+
+        Waiver (AGENTS.md forbidden-list): the ``getattr`` here is the sanctioned
+        dynamic-name mechanism — COM member names are *string arguments* by
+        project rule, never Python identifiers, so there is no static attribute
+        to read.
         """
         return cls.call_com(lambda: getattr(com_obj, prop_name))
 
@@ -161,6 +166,7 @@ class ComHelper:
     def set_com_property(cls, com_obj: object, prop_name: str, value: object) -> None:
         """Write one pywin32-exposed COM property (authoritative name; no fallback).
 
-        See :meth:`get_com_property` for the pywin32-authoritative naming rule.
+        See :meth:`get_com_property` for the pywin32-authoritative naming rule
+        and the dynamic-name ``setattr`` waiver.
         """
         cls.call_com(lambda: setattr(com_obj, prop_name, value))
