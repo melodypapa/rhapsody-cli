@@ -51,10 +51,12 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDe
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_hyperlink import IRPHyperLink
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_object_model_diagram import IRPObjectModelDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
@@ -874,6 +876,10 @@ def test_specific_wrappers_cast_generic_com_dispatches() -> None:
     # dispatches to IRPClass and hides IRPStatechart/IRPAssociationClass members.
     assert IRPStatechart._PYWIN_INTERFACE == "IRPStatechart"
     assert IRPAssociationClass._PYWIN_INTERFACE == "IRPAssociationClass"
+    # addNewAggr returns IRPModelElement for these two; their import extras
+    # set URL / ofClass, which only exist on their specific COM interfaces.
+    assert IRPHyperLink._PYWIN_INTERFACE == "IRPHyperLink"
+    assert IRPRelation._PYWIN_INTERFACE == "IRPRelation"
 
 
 def _container(children: Optional[List[MagicMock]] = None) -> MagicMock:
@@ -1127,3 +1133,22 @@ class TestExtendedTypeImport:
         assert stats["skipped"] == 0
         created = [call.args[0] for call in root.add_new_aggr.call_args_list]
         assert created == ["Tag", "HyperLink", "TableView", "ObjectModelDiagram", "SequenceDiagram"]
+
+
+def test_relation_extras_skip_fields_rejected_by_com() -> None:
+    """A read-only ofClass must warn and continue, not abort the import."""
+    importer = _make_importer()
+
+    class _RejectingRelation:
+        name = "rel"
+
+        @property
+        def of_class(self) -> object:
+            return None
+
+        @of_class.setter
+        def of_class(self, _value: object) -> None:
+            raise RhapsodyRuntimeException("Member not found")
+
+    relation = _RejectingRelation()
+    importer._apply_relation_extras(relation, {"from": "RelA", "relation_type": "Association"}, MagicMock())  # type: ignore[arg-type]

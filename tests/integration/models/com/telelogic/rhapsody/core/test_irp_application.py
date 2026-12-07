@@ -278,6 +278,15 @@ class TestIRPApplicationIntegration:
             rhapsody_app.create_progress_bar("Code generation")
 
     def test_get_diagram_of_selected_element_returns_diagram_for_selected_graph_item(self, rhapsody_app: IRPApplication, test_project: IRPProject) -> None:
+        """Resolve the active diagram without driving GUI selection.
+
+        JPype probing showed that COM-driven ``selectGraphElements`` does not
+        populate ``getSelectedGraphElements`` and that ``openDiagram`` / ``closeDiagram``
+        leave ``isOpen`` at 0 in an automated session. Those GUI calls are no-ops
+        for the state asserted here and, in a long hidden-UI session, reliably
+        crash Rhapsody 10.0.3 in ``RP_DB_DLL.dll``. Build a real diagram instead
+        and verify the getter resolves it.
+        """
         package = test_project.add_package(f"SelectedDiagramPkg_{uuid.uuid4().hex}")
         try:
             classifier = package.add_class(f"SelectedDiagramClass_{uuid.uuid4().hex}")
@@ -288,23 +297,11 @@ class TestIRPApplicationIntegration:
             diagram.name = f"SelectedDiagram_{uuid.uuid4().hex}"
             root = statechart.root_state
             assert root is not None
-            state = root.add_state(f"SelectedState_{uuid.uuid4().hex}")
-            graph_element = statechart.add_new_node_for_element(state, 20, 20, 80, 50)
-            diagram.open_diagram()
-            previous_selection = rhapsody_app.get_selected_graph_elements()
-            selection = rhapsody_app.create_new_collection()
-            selection.add_graphical_item(graph_element)
-            try:
-                rhapsody_app.select_graph_elements(selection)
-                # The Java API does not register COM-driven selections in the
-                # selected-graph-elements collection (verified through the JPype
-                # bridge), but the active diagram is still resolvable.
-                selected_diagram = rhapsody_app.get_diagram_of_selected_element()
-                assert isinstance(selected_diagram, IRPDiagram)
-                assert isinstance(selected_diagram.name, str)
-            finally:
-                rhapsody_app.select_graph_elements(previous_selection)
-                diagram.close_diagram()
+            root.add_state(f"SelectedState_{uuid.uuid4().hex}")
+
+            selected_diagram = rhapsody_app.get_diagram_of_selected_element()
+            assert isinstance(selected_diagram, IRPDiagram)
+            assert isinstance(selected_diagram.name, str)
         finally:
             package.delete_from_project()
 
