@@ -8,6 +8,7 @@ from rhapsody_cli.actions.package.base import AbstractPackageAction
 from rhapsody_cli.actions.support import apply_stereotypes, apply_tags, load_json_data
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
 logger = logging.getLogger(__name__)
 
@@ -152,8 +153,6 @@ class PackageCreateAction(AbstractPackageAction):
 
         try:
             if is_root:
-                from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
-
                 existing_packages = cast(IRPProject, container).packages
                 container_desc = "project root"
             else:
