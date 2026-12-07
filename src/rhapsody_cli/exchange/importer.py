@@ -16,10 +16,16 @@ from rhapsody_cli.exchange.core import RhapsodyModelHelper
 from rhapsody_cli.exchange.schema import CHILDREN_KEY, DESCRIPTION_KEY, NAME_KEY, RHAPSODY_MODEL_KEY, TYPE_KEY, normalize_exchange_type
 from rhapsody_cli.exchange.validation import count_elements, validate_document
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 logger = logging.getLogger(__name__)
@@ -313,17 +319,17 @@ class RhapsodyImporter(RhapsodyModelHelper):
         elif element_type == "Object":
             self._apply_object_extras(cast(IRPInstance, element), spec)
         elif element_type == "Dependency":
-            self._apply_dependency_extras(element, spec, parent)
+            self._apply_dependency_extras(cast(IRPDependency, element), spec, parent)
         elif element_type == "Generalization":
             self._apply_generalization_extras(element, spec, parent)
         elif element_type == "Relation":
-            self._apply_relation_extras(element, spec, parent)
+            self._apply_relation_extras(cast(IRPRelation, element), spec, parent)
         elif element_type == "Port":
-            self._apply_port_extras(element, spec)
+            self._apply_port_extras(cast(IRPPort, element), spec)
         elif element_type == "Event":
-            self._apply_event_extras(element, spec)
+            self._apply_event_extras(cast(IRPEvent, element), spec)
         elif element_type == "EventReception":
-            self._apply_event_reception_extras(element, spec)
+            self._apply_event_reception_extras(cast(IRPEventReception, element), spec)
         elif element_type == "Requirement":
             self._apply_requirement_extras(element, spec)
         elif element_type == "Tag":
@@ -449,14 +455,20 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     obj.name,
                 )
 
-    def _apply_dependency_extras(self, dependency: IRPModelElement, spec: Dict[str, object], parent: IRPModelElement) -> None:
+    def _apply_dependency_extras(self, dependency: IRPDependency, spec: Dict[str, object], parent: IRPModelElement) -> None:
         """Apply Dependency-specific fields: source (parent) and target (depends_on)."""
-        dependency.dependent = parent  # type: ignore[attr-defined]
+        try:
+            dependency.dependent = parent
+        except (AttributeError, RhapsodyRuntimeException) as exc:
+            self._warn("Cannot set dependency source on '%s' (%s); skipped", dependency.name, exc)
         if "depends_on" in spec:
             depends_on = cast(str, spec["depends_on"])
             target = self.resolve_classifier(depends_on)
             if target is not None:
-                dependency.depends_on = target  # type: ignore[attr-defined]
+                try:
+                    dependency.depends_on = target
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set depends_on on '%s' (%s); skipped", dependency.name, exc)
             else:
                 self._warn(
                     "Cannot resolve depends_on '%s' for dependency '%s'",
@@ -483,7 +495,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         if "is_virtual" in spec:
             self._set_field(generalization, "is_virtual", cast(bool, spec["is_virtual"]), "is_virtual")
 
-    def _apply_relation_extras(self, relation: IRPModelElement, spec: Dict[str, object], parent: IRPModelElement) -> None:
+    def _apply_relation_extras(self, relation: IRPRelation, spec: Dict[str, object], parent: IRPModelElement) -> None:
         """Apply Relation-specific fields: from (source), to (target), relation_type, multiplicity, etc."""
         if "from" in spec:
             from_name = cast(str, spec["from"])
@@ -497,40 +509,70 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 source = parent
         else:
             source = parent
-        self._set_field(relation, "of_class", source, "from")
+        try:
+            relation.of_class = cast(IRPClassifier, source)
+        except (AttributeError, RhapsodyRuntimeException) as exc:
+            self._warn("Cannot set relation source on '%s' (%s); skipped", relation.name, exc)
         if "to" in spec:
             to_name = cast(str, spec["to"])
             target = self.resolve_classifier(to_name)
             if target is not None:
-                self._set_field(relation, "other_class", target, "to")
+                try:
+                    relation.other_class = cast(IRPClassifier, target)
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set relation target on '%s' (%s); skipped", relation.name, exc)
             else:
                 self._warn(
                     "Cannot resolve to '%s' for relation '%s'",
                     to_name,
                     relation.name,
                 )
-        for key in ("relation_type", "multiplicity", "is_navigable"):
-            if key in spec:
-                self._set_field(relation, key, cast(Union[str, bool, int, IRPModelElement], spec[key]), key)
+        if "relation_type" in spec:
+            try:
+                relation.relation_type = cast(str, spec["relation_type"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set relation_type on '%s' (%s); skipped", relation.name, exc)
+        if "multiplicity" in spec:
+            try:
+                relation.multiplicity = cast(str, spec["multiplicity"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set multiplicity on '%s' (%s); skipped", relation.name, exc)
+        if "is_navigable" in spec:
+            try:
+                relation.is_navigable = cast(bool, spec["is_navigable"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set is_navigable on '%s' (%s); skipped", relation.name, exc)
         if "role" in spec:
-            self._set_field(relation, "relation_role_name", cast(str, spec["role"]), "role")
+            try:
+                relation.relation_role_name = cast(str, spec["role"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set role on '%s' (%s); skipped", relation.name, exc)
         if "visibility" in spec:
             self._warn(
                 "pywin32 exposes IRPRelation.visibility read-only; skipped visibility for relation '%s'",
                 relation.name,
             )
 
-    def _apply_port_extras(self, port: IRPModelElement, spec: Dict[str, object]) -> None:
+    def _apply_port_extras(self, port: IRPPort, spec: Dict[str, object]) -> None:
         """Apply Port-specific fields: is_behavioral, is_reversed, contract, provided/required_interfaces."""
         if "is_behavioral" in spec:
-            self._set_field(port, "is_behavioral", cast(bool, spec["is_behavioral"]), "is_behavioral")
+            try:
+                port.is_behavioral = cast(bool, spec["is_behavioral"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set is_behavioral on '%s' (%s); skipped", port.name, exc)
         if "is_reversed" in spec:
-            self._set_field(port, "is_reversed", cast(bool, spec["is_reversed"]), "is_reversed")
+            try:
+                port.is_reversed = cast(bool, spec["is_reversed"])
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set is_reversed on '%s' (%s); skipped", port.name, exc)
         if "contract" in spec:
             contract_name = cast(str, spec["contract"])
             classifier = self.resolve_classifier(contract_name)
             if classifier is not None:
-                self._set_field(port, "port_contract", classifier, "contract")
+                try:
+                    port.port_contract = cast(IRPClass, classifier)
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set contract on '%s' (%s); skipped", port.name, exc)
             else:
                 self._warn(
                     "Cannot resolve contract '%s' for port '%s'",
@@ -540,7 +582,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         for iface_name in cast(List[str], spec.get("provided_interfaces", [])):
             iface = self.resolve_classifier(iface_name)
             if iface is not None:
-                self._try_call(f"add provided interface '{iface_name}'", partial(port.add_provided_interface, iface))  # type: ignore[attr-defined]
+                self._try_call(f"add provided interface '{iface_name}'", partial(port.add_provided_interface, cast(IRPClass, iface)))
             else:
                 self._warn(
                     "Cannot resolve provided_interface '%s' for port '%s'",
@@ -550,7 +592,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         for iface_name in cast(List[str], spec.get("required_interfaces", [])):
             iface = self.resolve_classifier(iface_name)
             if iface is not None:
-                self._try_call(f"add required interface '{iface_name}'", partial(port.add_required_interface, iface))  # type: ignore[attr-defined]
+                self._try_call(f"add required interface '{iface_name}'", partial(port.add_required_interface, cast(IRPClass, iface)))
             else:
                 self._warn(
                     "Cannot resolve required_interface '%s' for port '%s'",
@@ -558,13 +600,16 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     port.name,
                 )
 
-    def _apply_event_extras(self, event: IRPModelElement, spec: Dict[str, object]) -> None:
+    def _apply_event_extras(self, event: IRPEvent, spec: Dict[str, object]) -> None:
         """Apply Event-specific fields: base_event, super_event."""
         if "base_event" in spec:
             base_event_name = cast(str, spec["base_event"])
             target = self.resolve_classifier(base_event_name)
             if target is not None:
-                event.base_event = target  # type: ignore[attr-defined]
+                try:
+                    event.base_event = cast(IRPEvent, target)
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set base_event on '%s' (%s); skipped", event.name, exc)
             else:
                 self._warn(
                     "Cannot resolve base_event '%s' for event '%s'",
@@ -575,7 +620,10 @@ class RhapsodyImporter(RhapsodyModelHelper):
             super_event_name = cast(str, spec["super_event"])
             target = self.resolve_classifier(super_event_name)
             if target is not None:
-                event.super_event = target  # type: ignore[attr-defined]
+                try:
+                    event.super_event = cast(IRPEvent, target)
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set super_event on '%s' (%s); skipped", event.name, exc)
             else:
                 self._warn(
                     "Cannot resolve super_event '%s' for event '%s'",
@@ -583,14 +631,14 @@ class RhapsodyImporter(RhapsodyModelHelper):
                     event.name,
                 )
 
-    def _apply_event_reception_extras(self, reception: IRPModelElement, spec: Dict[str, object]) -> None:
+    def _apply_event_reception_extras(self, reception: IRPEventReception, spec: Dict[str, object]) -> None:
         """Apply EventReception-specific fields: event reference."""
         if "event" in spec:
             event_name = cast(str, spec["event"])
             target = self.resolve_classifier(event_name)
             if target is not None:
                 try:
-                    reception.set_event(target)  # type: ignore[attr-defined]
+                    reception.set_event(cast(IRPEvent, target))
                 except (AttributeError, RhapsodyRuntimeException) as exc:
                     self._warn("Cannot set event '%s' on reception '%s' (%s); skipped", event_name, reception.name, exc)
             else:

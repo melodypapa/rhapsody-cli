@@ -57,6 +57,7 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_object_model_diagram import IRPObjectModelDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
@@ -444,7 +445,7 @@ class TestApplyDependencyExtras:
         parent = MagicMock()
         parent.name = "MyClass"
 
-        importer._apply_dependency_extras(dependency, {"depends_on": "OtherClass"}, parent)
+        importer._apply_dependency_extras(cast("IRPDependency", dependency), {"depends_on": "OtherClass"}, parent)
 
         assert dependency.dependent is parent
         assert dependency.depends_on is target
@@ -461,7 +462,7 @@ class TestApplyDependencyExtras:
         sentinel = object()
         dependency.depends_on = sentinel
 
-        importer._apply_dependency_extras(dependency, {"depends_on": "Missing"}, parent)
+        importer._apply_dependency_extras(cast("IRPDependency", dependency), {"depends_on": "Missing"}, parent)
 
         assert dependency.depends_on is sentinel
         # dependent is still set (source is always the parent)
@@ -519,7 +520,7 @@ class TestApplyRelationExtras:
         parent.name = "MyClass"
 
         importer._apply_relation_extras(
-            relation,
+            cast("IRPRelation", relation),
             {
                 "relation_type": "Association",
                 "to": "OtherClass",
@@ -554,7 +555,7 @@ class TestApplyRelationExtras:
         parent.name = "MyClass"
 
         importer._apply_relation_extras(
-            relation,
+            cast("IRPRelation", relation),
             {"from": "ExplicitSource", "to": "Target"},
             parent,
         )
@@ -573,7 +574,7 @@ class TestApplyRelationExtras:
         parent.name = "MyClass"
 
         importer._apply_relation_extras(
-            relation,
+            cast("IRPRelation", relation),
             {"from": "Missing", "to": "Target"},
             parent,
         )
@@ -594,7 +595,7 @@ class TestApplyPortExtras:
         port.name = "p1"
 
         importer._apply_port_extras(
-            port,
+            cast("IRPPort", port),
             {
                 "is_behavioral": True,
                 "is_reversed": False,
@@ -618,7 +619,7 @@ class TestApplyPortExtras:
         port.name = "p1"
 
         importer._apply_port_extras(
-            port,
+            cast("IRPPort", port),
             {"provided_interfaces": ["IFoo"], "required_interfaces": ["IBar"]},
         )
 
@@ -641,7 +642,7 @@ class TestApplyEventExtras:
         event.name = "TickEvent"
 
         importer._apply_event_extras(
-            event,
+            cast("IRPEvent", event),
             {"base_event": "BaseEvent", "super_event": "SuperEvent"},
         )
 
@@ -661,7 +662,7 @@ class TestApplyEventReceptionExtras:
         reception = MagicMock()
         reception.name = "onTick"
 
-        importer._apply_event_reception_extras(reception, {"event": "TickEvent"})
+        importer._apply_event_reception_extras(cast("IRPEventReception", reception), {"event": "TickEvent"})
 
         reception.set_event.assert_called_once_with(evt)
 
@@ -1197,7 +1198,7 @@ def test_relation_extras_skip_fields_rejected_by_com() -> None:
             raise RhapsodyRuntimeException("Member not found")
 
     relation = _RejectingRelation()
-    importer._apply_relation_extras(relation, {"from": "RelA", "relation_type": "Association"}, MagicMock())  # type: ignore[arg-type]
+    importer._apply_relation_extras(cast("IRPRelation", relation), {"from": "RelA", "relation_type": "Association"}, MagicMock())
 
 
 class TestRejectedTagDoesNotAbortImport:
