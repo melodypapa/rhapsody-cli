@@ -237,5 +237,5 @@ output.json
 pytest_html_report.html
 
 .agents/**/*-workspace
-docs/.DS_Store
+.DS_Store
 .zcode/

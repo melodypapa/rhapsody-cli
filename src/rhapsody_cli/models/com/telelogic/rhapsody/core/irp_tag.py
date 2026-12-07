@@ -5,11 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_profile import IRPProfile
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_variable import IRPVariable
 
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_profile import IRPProfile
 
 
 class IRPTag(IRPVariable):
@@ -54,8 +54,6 @@ class IRPTag(IRPVariable):
         Reference:
             com.telelogic.rhapsody.core.IRPTag::getFromProfile()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_profile import IRPProfile
-
         return cast(IRPProfile, self.wrap(self.get_com_property(self._com, "fromProfile")))
 
     @property

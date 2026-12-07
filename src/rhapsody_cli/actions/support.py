@@ -8,6 +8,7 @@ replaced — actions may assert on those messages.
 import argparse
 import json
 import logging
+import sys
 from pathlib import Path
 from typing import cast
 
@@ -145,8 +146,6 @@ def confirm_or_dry_run(args: argparse.Namespace, description: str) -> str:
         return "dry"
     if args.yes:
         return "confirmed"
-    import sys
-
     if sys.stdin.isatty():
         answer = input(f"Proceed to {description}? [y/N] ").strip().lower()
         if answer in ("y", "yes"):

@@ -8,6 +8,7 @@ installed wheel, not just a source checkout; ``docs/reports/`` keeps the
 authoring copy.
 """
 
+import argparse
 import json
 import pkgutil
 from typing import Any, Dict, List
@@ -94,8 +95,6 @@ class CommandCatalog:
             option strings and positional destinations of each command parser
             (help flags excluded).
         """
-        import argparse
-
         from rhapsody_cli.cli.cli import build_root_parser
 
         parser = build_root_parser(registry)

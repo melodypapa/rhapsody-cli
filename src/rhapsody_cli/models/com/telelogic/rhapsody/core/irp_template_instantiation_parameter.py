@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 
 
 class IRPTemplateInstantiationParameter(IRPModelElement):
@@ -66,8 +64,6 @@ class IRPTemplateInstantiationParameter(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPTemplateInstantiationParameter::getType()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
-
         return cast(IRPClassifier, self.wrap(self.get_com_property(self._com, "type")))
 
     @type.setter
