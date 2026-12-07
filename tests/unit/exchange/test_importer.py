@@ -476,6 +476,141 @@ class TestDiagramExtrasWarnOnUnresolvedElements:
         assert any("Ghost" in warning for warning in stats["warnings"])
 
 
+class TestDiagramGeometryImport:
+    """SWR_XCH_015: exported geometry is applied when nodes are restored."""
+
+    def _diagram_with_target(self) -> Tuple[MagicMock, MagicMock, RhapsodyImporter]:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        diagram = MagicMock()
+        diagram.name = "omd"
+        target = MagicMock()
+        return diagram, target, importer
+
+    def test_geometry_is_used_for_node_creation(self) -> None:
+        diagram, target, importer = self._diagram_with_target()
+        graphic = {
+            "type": "IRPGraphNode",
+            "model_element": "Node",
+            "geometry": {"x": 185, "y": 257, "width": 399, "height": 254},
+        }
+
+        with patch.object(importer, "resolve_classifier", return_value=target):
+            importer._apply_diagram_extras(diagram, {"elements": [], "graphics": [graphic]})
+
+        diagram.add_new_node_for_element.assert_called_once_with(target, 185, 257, 399, 254)
+
+    def test_populate_is_skipped_when_geometry_is_present(self) -> None:
+        diagram, target, importer = self._diagram_with_target()
+        graphic = {
+            "type": "IRPGraphNode",
+            "model_element": "Node",
+            "geometry": {"x": 185, "y": 257, "width": 399, "height": 254},
+        }
+
+        with patch.object(importer, "resolve_classifier", return_value=target):
+            importer._apply_diagram_extras(diagram, {"elements": ["Node"], "graphics": [graphic]})
+
+        diagram.populate_diagram.assert_not_called()
+        diagram.add_new_node_for_element.assert_called_once_with(target, 185, 257, 399, 254)
+
+    def test_missing_geometry_uses_defaults(self) -> None:
+        diagram, target, importer = self._diagram_with_target()
+
+        with patch.object(importer, "resolve_classifier", return_value=target):
+            importer._apply_diagram_extras(diagram, {"graphics": [{"type": "IRPGraphNode", "model_element": "Node"}]})
+
+        diagram.add_new_node_for_element.assert_called_once_with(target, 20, 20, 80, 50)
+
+    def test_malformed_geometry_warns_and_uses_defaults(self) -> None:
+        diagram, target, importer = self._diagram_with_target()
+        graphic = {
+            "type": "IRPGraphNode",
+            "model_element": "Node",
+            "geometry": {"x": "bad", "y": 1, "width": 2, "height": 3},
+        }
+
+        with patch.object(importer, "resolve_classifier", return_value=target):
+            importer._apply_diagram_extras(diagram, {"graphics": [graphic]})
+
+        diagram.add_new_node_for_element.assert_called_once_with(target, 20, 20, 80, 50)
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("geometry" in warning for warning in stats["warnings"])
+
+
+class TestDiagramImportOrder:
+    """SWR_XCH_015: diagrams are created last and replace same-name diagrams."""
+
+    def _importer_with_root(self) -> Tuple[RhapsodyImporter, MagicMock]:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        root = MagicMock()
+        root.get_nested_elements.return_value = []
+        return importer, root
+
+    @staticmethod
+    def _spec(name: str, element_type: str) -> Dict[str, object]:
+        return {"name": name, "type": element_type}
+
+    def test_diagram_is_created_after_earlier_class_spec(self) -> None:
+        importer, root = self._importer_with_root()
+        created: List[str] = []
+
+        def create(parent: MagicMock, spec: Dict[str, object]) -> MagicMock:
+            created.append(str(spec["name"]))
+            element = MagicMock()
+            element.name = spec["name"]
+            return element
+
+        specs = [self._spec("omd", "ObjectModelDiagram"), self._spec("cls", "Class")]
+        with patch.object(importer, "_create_element", side_effect=create), patch.object(importer, "find_child_by_name", return_value=None), patch.object(importer, "_wire_element"):
+            importer.import_template({"version": 3, "rhapsody-model": specs}, root)
+
+        assert created == ["cls", "omd"]
+
+    def test_existing_diagram_is_deleted_before_replacement(self) -> None:
+        importer, root = self._importer_with_root()
+        old = MagicMock()
+        old.name = "omd"
+        order: List[str] = []
+        old.delete_from_project.side_effect = lambda: order.append("delete")
+
+        def create(parent: MagicMock, spec: Dict[str, object]) -> MagicMock:
+            order.append("create")
+            element = MagicMock()
+            element.name = spec["name"]
+            return element
+
+        with patch.object(importer, "find_child_by_name", return_value=old), patch.object(importer, "_create_element", side_effect=create), patch.object(importer, "_wire_element"):
+            importer.import_template({"version": 3, "rhapsody-model": [self._spec("omd", "ObjectModelDiagram")]}, root)
+
+        assert order == ["delete", "create"]
+
+    def test_failed_deletion_skips_diagram(self) -> None:
+        importer, root = self._importer_with_root()
+        old = MagicMock()
+        old.name = "omd"
+        old.delete_from_project.side_effect = RhapsodyRuntimeException("locked")
+
+        with patch.object(importer, "find_child_by_name", return_value=old), patch.object(importer, "_create_element") as create, patch.object(importer, "_wire_element"):
+            importer.import_template({"version": 3, "rhapsody-model": [self._spec("omd", "ObjectModelDiagram")]}, root)
+
+        create.assert_not_called()
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert stats["skipped"] == 1
+        assert any("omd" in warning for warning in stats["warnings"])
+
+    def test_process_element_still_creates_and_wires_a_diagram(self) -> None:
+        importer, root = self._importer_with_root()
+        with patch.object(importer, "find_child_by_name", return_value=None), patch.object(importer, "_wire_element") as wire:
+            result = importer._process_element(root, self._spec("omd", "ObjectModelDiagram"))
+
+        assert result is not None
+        wire.assert_called_once()
+
+
 class TestImportTemplateVersionCheck:
     """UTS_XCH_00037: import_template version validation."""
 

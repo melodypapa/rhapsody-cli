@@ -274,3 +274,23 @@ The exchange module
 - SHALL keep the exporter dispatch table and the importer dispatch in step with `CURATED_TYPES`.
 **Implementation:** src/rhapsody_cli/exchange/exporter.py:RhapsodyExporter._export_element; src/rhapsody_cli/exchange/importer.py:RhapsodyImporter._create_element, _create_generic; src/rhapsody_cli/exchange/schema.py
 **Last Changed:** 2026-12-06
+
+---
+
+## SWR_XCH_015: Diagram Exchange Order and Graphical Geometry
+
+**ID:** SWR_XCH_015
+**Title:** Diagrams are imported last and graphical node geometry round-trips
+**Status:** Implemented
+**Priority:** High
+**Description:**
+The exchange module
+- SHALL detect diagram specs by `type`: `ObjectModelDiagram`, `SequenceDiagram`, or a metaclass ending in `Diagram`, excluding bare `Diagram` and helper classes such as `DiagramView` and `DiagramElement`.
+- SHALL create and wire all non-diagram specs at every depth before creating or wiring any diagram, regardless of document order, so referenced classes and objects exist first.
+- SHALL delete an existing same-named diagram of the same metaclass under the same owner before creating the replacement; a deletion failure SHALL warn, count the subtree skipped and create nothing.
+- SHALL export `Position`, `Width` and `Height` as an optional `geometry` mapping with integer `x`, `y`, `width` and `height` on each `graphics` entry; unreadable values SHALL omit `geometry`.
+- SHALL import `geometry` into `addNewNodeForElement(element, x, y, width, height)`, falling back to `20, 20, 80, 50` when absent and warning once when malformed.
+- SHALL skip `populateDiagram` when a diagram has geometry entries, so automatic layout does not duplicate the restored nodes.
+- SHALL keep `SCHEMA_VERSION = 3`; `geometry` is additive and optional.
+**Implementation:** src/rhapsody_cli/exchange/importer.py:RhapsodyImporter.import_template, _create_tree, _apply_diagram_extras; src/rhapsody_cli/exchange/exporter.py:RhapsodyExporter._export_graphics; src/rhapsody_cli/exchange/schema.py:is_diagram_type
+**Last Changed:** 2026-12-07

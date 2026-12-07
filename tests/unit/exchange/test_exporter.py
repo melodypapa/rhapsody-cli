@@ -1157,6 +1157,43 @@ class TestExportExtendedTypes:
         assert diagram_spec["elements"] == ["A", "B"]
         assert diagram_spec["graphics"] == []
 
+    def test_exports_graphical_geometry(self) -> None:
+        exporter = _make_exporter()
+        diagram = self._element("ObjectModelDiagram", "omd")
+        node = MagicMock()
+        node.model_object = None
+        values = {"Position": "185,257", "Width": "399", "Height": "254"}
+        node.get_graphical_property.side_effect = lambda name: MagicMock(value=values[name])
+        graphics = MagicMock()
+        graphics.count = 1
+        graphics.get_item.return_value = node
+        diagram.graphical_elements = graphics
+        diagram.get_elements_in_diagram.return_value = MagicMock(count=0)
+
+        spec = exporter._export_element(diagram)
+
+        assert spec is not None
+        entries = cast(List[Dict[str, object]], spec["graphics"])
+        assert entries[0]["geometry"] == {"x": 185, "y": 257, "width": 399, "height": 254}
+
+    def test_omits_geometry_when_property_is_unreadable(self) -> None:
+        exporter = _make_exporter()
+        diagram = self._element("ObjectModelDiagram", "omd")
+        node = MagicMock()
+        node.model_object = None
+        node.get_graphical_property.side_effect = RhapsodyRuntimeException("no property")
+        graphics = MagicMock()
+        graphics.count = 1
+        graphics.get_item.return_value = node
+        diagram.graphical_elements = graphics
+        diagram.get_elements_in_diagram.return_value = MagicMock(count=0)
+
+        spec = exporter._export_element(diagram)
+
+        assert spec is not None
+        entries = cast(List[Dict[str, object]], spec["graphics"])
+        assert "geometry" not in entries[0]
+
 
 class TestSafePropToleratesComFailures:
     """A COM property that raises during hasattr must not skip the whole element."""

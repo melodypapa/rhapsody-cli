@@ -2,13 +2,14 @@
 
 SWR_XCH_001: Export Command (root ``export``)
 SWR_XCH_014: Generic Element Exchange
+SWR_XCH_015: Diagram exchange order and graphical geometry
 """
 
 import logging
 from typing import Callable, Dict, List, Optional, Protocol, TypedDict, TypeVar, cast
 
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
-from rhapsody_cli.exchange.schema import DESCRIPTION_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, TYPE_KEY, VERSION_KEY, normalize_exchange_type
+from rhapsody_cli.exchange.schema import DESCRIPTION_KEY, GEOMETRY_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, TYPE_KEY, VERSION_KEY, normalize_exchange_type
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
@@ -569,10 +570,36 @@ class RhapsodyExporter(RhapsodyModelHelper):
                     reference = self._reference(model)
                     if reference:
                         entry["model_element"] = reference
+                geometry = self._read_geometry(item)
+                if geometry is not None:
+                    entry[GEOMETRY_KEY] = geometry
                 entries.append(entry)
         except Exception:
             pass
         return entries
+
+    def _read_geometry(self, item: IRPGraphElement) -> Optional[Dict[str, int]]:
+        """Read x/y/width/height from a graph node's graphical properties."""
+        position = self._safe_read(lambda: item.get_graphical_property("Position"))
+        width = self._safe_read(lambda: item.get_graphical_property("Width"))
+        height = self._safe_read(lambda: item.get_graphical_property("Height"))
+        if position is None or width is None or height is None:
+            return None
+        position_value = self._safe_read(lambda: position.value)
+        width_value = self._safe_read(lambda: width.value)
+        height_value = self._safe_read(lambda: height.value)
+        if position_value is None or width_value is None or height_value is None:
+            return None
+        try:
+            x_text, y_text = str(position_value).split(",", 1)
+            return {
+                "x": int(x_text.strip()),
+                "y": int(y_text.strip()),
+                "width": int(str(width_value).strip()),
+                "height": int(str(height_value).strip()),
+            }
+        except ValueError:
+            return None
 
     def _export_object_model_diagram(self, element: IRPModelElement) -> Dict[str, object]:
         return self._export_diagram(element, "ObjectModelDiagram")

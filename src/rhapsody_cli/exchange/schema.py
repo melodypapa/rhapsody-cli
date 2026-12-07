@@ -1,6 +1,7 @@
 """YAML schema constants for Rhapsody model exchange.
 
 SWR_XCH_005: YAML Schema (version 3)
+SWR_XCH_015: Diagram exchange order and graphical geometry
 
 Version history:
   1 — original 14 metaclasses.
@@ -35,6 +36,13 @@ CHILDREN_KEY: str = "children"
 STEREOTYPES_KEY: str = "stereotypes"
 TAGS_KEY: str = "tags"
 DESCRIPTION_KEY: str = "description"
+
+# Diagram graphics keys (SWR_XCH_015).
+GRAPHICS_KEY: str = "graphics"
+GEOMETRY_KEY: str = "geometry"
+
+# Diagram metaclasses that carry diagram-specific fields in the curated handlers.
+CURATED_DIAGRAM_TYPES: FrozenSet[str] = frozenset({"ObjectModelDiagram", "SequenceDiagram"})
 
 # Element types with a curated exporter/importer that carries type-specific
 # fields. Every other ``type`` takes the generic path.
@@ -96,3 +104,15 @@ def normalize_exchange_type(element_type: str) -> str:
         ``element_type`` unchanged when it has no alias.
     """
     return EXCHANGE_TYPE_ALIASES.get(element_type, element_type)
+
+
+def is_diagram_type(element_type: str) -> bool:
+    """Return True for curated or generic Rhapsody diagram metaclasses.
+
+    Helper classes such as ``DiagramView`` and ``DiagramElement`` are not
+    diagrams; a bare ``Diagram`` is not a real metaclass either.
+    """
+    normalized = normalize_exchange_type(element_type)
+    if normalized in CURATED_DIAGRAM_TYPES:
+        return True
+    return normalized.endswith("Diagram") and normalized not in ("Diagram", "DiagramView", "DiagramElement")
