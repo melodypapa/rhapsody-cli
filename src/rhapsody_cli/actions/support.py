@@ -5,6 +5,7 @@ They preserve the exact error-message contracts of the implementations they
 replaced — actions may assert on those messages.
 """
 
+import argparse
 import json
 import logging
 from pathlib import Path
@@ -115,7 +116,7 @@ def apply_tags(element: object, attrs: "dict[str, object]") -> None:
             element.set_property_value(key, val)  # type: ignore[attr-defined]
 
 
-def confirm_or_dry_run(args: object, description: str) -> str:
+def confirm_or_dry_run(args: argparse.Namespace, description: str) -> str:
     """Gate a destructive command behind --dry-run / --yes / interactive confirm.
 
     Priority (agent-UX Task 10):
@@ -139,10 +140,10 @@ def confirm_or_dry_run(args: object, description: str) -> str:
         CliExecutionError: ``category="validation"``, ``exit_code=2`` when
             the user aborts or a non-interactive session omits ``--yes``.
     """
-    if getattr(args, "dry_run", False):
+    if args.dry_run:
         print(f"DRY RUN: would {description}")
         return "dry"
-    if getattr(args, "yes", False):
+    if args.yes:
         return "confirmed"
     import sys
 

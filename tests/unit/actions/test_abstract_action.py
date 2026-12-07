@@ -521,7 +521,7 @@ class TestRootCommandAction:
 
     def test_run_delegates_to_execute(self) -> None:
         action = self._probe()
-        args = argparse.Namespace(x=1)
+        args = argparse.Namespace(format="table", x=1)
         with patch.object(action, "execute") as mock_execute:
             action.run(args)
         mock_execute.assert_called_once_with(args)

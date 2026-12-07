@@ -29,7 +29,7 @@ class ModelSearchAction(RootCommandAction, SessionAwareAction, ElementManagement
     def execute(self, args: argparse.Namespace) -> None:
         """Run the search and render {name, meta_class, guid} rows."""
         super().execute(args)  # session gate via SessionAwareAction
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         if not args.text:
             raise CliExecutionError(
                 "Search text is required",
@@ -41,13 +41,13 @@ class ModelSearchAction(RootCommandAction, SessionAwareAction, ElementManagement
         manager = app.get_search_manager()
         query = manager.create_search_query()
         query.search_text = args.text
-        if getattr(args, "scope", None):
+        if args.scope:
             root = self._get_active_root()
             scope_element = self._resolve_container_or_element(root, args.scope, resolve_element=True, operation="resolve search scope")
             query.search_scope_object = scope_element
-        if getattr(args, "element_type", None):
+        if args.element_type:
             query.add_filter_element_type(args.element_type)
-        if getattr(args, "ignore_case", False):
+        if args.ignore_case:
             query.match_case = 0
         results = manager.search(query)
 

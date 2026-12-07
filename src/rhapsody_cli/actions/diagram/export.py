@@ -33,7 +33,7 @@ class DiagramExportAction(SessionAwareAction, ElementManagementAction):
     def execute(self, args: argparse.Namespace) -> None:
         """Export the diagram, or print the plan under --dry-run."""
         super().execute(args)  # session gate
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         if not args.path:
             raise CliExecutionError(
                 "A diagram path is required",
@@ -42,7 +42,7 @@ class DiagramExportAction(SessionAwareAction, ElementManagementAction):
                 hint="Select one with --path, e.g. --path Pkg/Diagram",
             )
         planned: Dict[str, object] = {"planned": "export_diagram", "file": args.file, "path": args.path, "split": bool(args.split)}
-        if getattr(args, "dry_run", False):
+        if args.dry_run:
             self._report(planned)
             return
         confirm_or_dry_run(args, f"export diagram {args.path} to {args.file}")

@@ -64,7 +64,7 @@ class ModelElementsDemoAction(SessionAwareAction):
     def init_arguments(self, sub_parser: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
         """Register the subcommand and its ``--keep`` flag."""
         parser = sub_parser.add_parser("model-elements", help="PDF sections 3-6: project, package, find, add elements")
-        parser.add_argument("--keep", action="store_true", help="Keep the throwaway project under %TEMP%\\rhapsody-cli-demo\\model-elements")
+        parser.add_argument("--keep", action="store_true", help="Keep the throwaway project under %%TEMP%%\\rhapsody-cli-demo\\model-elements")
 
     def execute(self, args: argparse.Namespace) -> None:
         """Check the session, connect, run the example, and print its summary."""

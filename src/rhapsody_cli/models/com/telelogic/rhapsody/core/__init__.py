@@ -394,6 +394,9 @@ def __getattr__(name: str) -> object:
     module_name = _EXPORT_MODULES.get(name)
     if module_name is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    # Waiver (AGENTS.md forbidden-list): module-`__getattr__` lazy import
+    # machinery resolves the wrapper symbol from its generated module by name —
+    # the name only exists as the lookup key, not as a static attribute.
     value = cast(object, getattr(import_module(module_name), name))
     globals()[name] = value
     return value

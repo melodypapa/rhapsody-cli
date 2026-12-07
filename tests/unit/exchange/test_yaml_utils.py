@@ -155,3 +155,20 @@ class TestStdinStdoutHelpers:
 
         with pytest.raises(CliExecutionError, match="Invalid YAML"):
             RhapsodyYaml().loads("bad: : : indent")
+
+
+class TestNormalizeFormat:
+    """UTS_XCH_00106: RhapsodyYaml.normalize_format validates the explicit --file-format value."""
+
+    def test_valid_formats_pass_through(self) -> None:
+        from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
+
+        assert RhapsodyYaml.normalize_format("yaml") == "yaml"
+        assert RhapsodyYaml.normalize_format("json") == "json"
+
+    def test_anything_else_is_none(self) -> None:
+        from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
+
+        assert RhapsodyYaml.normalize_format(None) is None
+        assert RhapsodyYaml.normalize_format("xml") is None
+        assert RhapsodyYaml.normalize_format("") is None

@@ -22,7 +22,7 @@ class RequirementGetByIdAction(SessionAwareAction):
     def execute(self, args: argparse.Namespace) -> None:
         """Look up the requirements and render {name, meta_class, guid} rows."""
         super().execute(args)  # session gate
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         project = self._get_active_project()
         results = project.get_requirements_by_id(args.requirement_id, 1 if args.first else 0)
 

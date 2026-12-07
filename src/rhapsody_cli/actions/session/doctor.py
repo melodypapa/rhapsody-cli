@@ -39,7 +39,7 @@ class DoctorAction(RootCommandAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Run the diagnostic checks, print the report, exit 3 on critical failure."""
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         checks: Dict[str, Dict[str, Any]] = {}
 
         checks["python"] = {"ok": True, "detail": platform.python_version()}

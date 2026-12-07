@@ -305,11 +305,15 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _skip(self, parent: IRPModelElement, spec: Dict[str, object], error: Exception) -> None:
         """Record an element that was not created, together with its nested specs."""
         stats_dropped = count_elements(spec)
+        try:
+            parent_name = parent.name
+        except AttributeError:
+            parent_name = "?"  # container name unreadable (raw COM object)
         self._warn(
             "Cannot create %s '%s' under '%s' (%s); skipped with %d nested element(s)",
             spec.get(TYPE_KEY),
             spec.get(NAME_KEY),
-            getattr(parent, "name", "?"),
+            parent_name,
             error,
             stats_dropped - 1,
         )

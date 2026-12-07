@@ -29,7 +29,7 @@ class TestConnectAction:
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
             action = ConnectAction()
-            args = argparse.Namespace(timeout=None, attach_only=False, no_gui=False)
+            args = argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=False)
 
             action.execute(args)
 
@@ -51,7 +51,7 @@ class TestConnectAction:
         mock_app.connected_via_attach = False
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
-            ConnectAction().execute(argparse.Namespace(timeout=None, attach_only=False, no_gui=False))
+            ConnectAction().execute(argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=False))
 
         session_data = json.loads((session_dir / "session.json").read_text())
         assert session_data["instance_type"] == "launched"
@@ -74,7 +74,7 @@ class TestConnectAction:
         monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
 
         action = ConnectAction()
-        args = argparse.Namespace(timeout=None, attach_only=False, no_gui=False)
+        args = argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=False)
 
         # Should not raise, just inform user
         action.execute(args)
@@ -90,7 +90,7 @@ class TestConnectAction:
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
             action = ConnectAction()
-            args = argparse.Namespace(timeout=None, attach_only=False, no_gui=False, format="json")
+            args = argparse.Namespace(connect_as=None, timeout=None, attach_only=False, no_gui=False, format="json")
             action.execute(args)
 
         payload = json.loads(capsys.readouterr().out)
@@ -118,7 +118,7 @@ class TestConnectAction:
         monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
 
         action = ConnectAction()
-        args = argparse.Namespace(timeout=None, attach_only=False, no_gui=False, format="json")
+        args = argparse.Namespace(connect_as=None, timeout=None, attach_only=False, no_gui=False, format="json")
         action.execute(args)
 
         payload = json.loads(capsys.readouterr().out)
@@ -136,7 +136,7 @@ class TestConnectAction:
         mock_app.connected_via_attach = False
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
-            ConnectAction().execute(argparse.Namespace(timeout=None, attach_only=False, no_gui=False, format="csv"))
+            ConnectAction().execute(argparse.Namespace(connect_as=None, timeout=None, attach_only=False, no_gui=False, format="csv"))
 
         out = capsys.readouterr().out
         assert "Field,Value" in out
@@ -153,7 +153,7 @@ class TestConnectAction:
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
             with patch("rhapsody_cli.actions.session.connect.logger.info") as mock_info:
-                ConnectAction().execute(argparse.Namespace(timeout=None, attach_only=False, no_gui=False))
+                ConnectAction().execute(argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=False))
 
         assert capsys.readouterr().out == ""
         mock_info.assert_called_once()
@@ -168,7 +168,7 @@ class TestConnectAction:
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
             action = ConnectAction()
-            args = argparse.Namespace(timeout=10, attach_only=False, no_gui=False)
+            args = argparse.Namespace(connect_as=None, format="table", timeout=10, attach_only=False, no_gui=False)
 
             action.execute(args)
 
@@ -186,7 +186,7 @@ class TestConnectAction:
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app) as mock_connect:
             action = ConnectAction()
-            args = argparse.Namespace(timeout=None, attach_only=True, no_gui=False)
+            args = argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=True, no_gui=False)
 
             action.execute(args)
 
@@ -203,7 +203,7 @@ class TestConnectAction:
             side_effect=RhapsodyConnectionError("No running instance"),
         ):
             action = ConnectAction()
-            args = argparse.Namespace(timeout=None, attach_only=True, no_gui=False)
+            args = argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=True, no_gui=False)
 
             with pytest.raises(CliExecutionError, match="Failed to connect"):
                 action.execute(args)
@@ -218,7 +218,7 @@ class TestConnectAction:
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app) as mock_connect:
             action = ConnectAction()
-            args = argparse.Namespace(timeout=None, attach_only=False, no_gui=True)
+            args = argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=True)
 
             action.execute(args)
 
@@ -239,7 +239,7 @@ class TestConnectAction:
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
             action = ConnectAction()
-            args = argparse.Namespace(timeout=None, attach_only=False, no_gui=False)
+            args = argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=False)
 
             action.execute(args)
 
@@ -258,7 +258,7 @@ class TestConnectAction:
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
             action = ConnectAction()
-            args = argparse.Namespace(timeout=None, attach_only=False, no_gui=False)
+            args = argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=False)
 
             action.execute(args)
 
@@ -276,7 +276,7 @@ class TestConnectAction:
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
             action = ConnectAction()
-            args = argparse.Namespace(timeout=-5, attach_only=False, no_gui=False)
+            args = argparse.Namespace(connect_as=None, format="table", timeout=-5, attach_only=False, no_gui=False)
 
             action.execute(args)
 
@@ -294,7 +294,7 @@ class TestConnectAction:
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
             action = ConnectAction()
-            args = argparse.Namespace(timeout=0, attach_only=False, no_gui=False)
+            args = argparse.Namespace(connect_as=None, format="table", timeout=0, attach_only=False, no_gui=False)
 
             action.execute(args)
 
@@ -365,7 +365,9 @@ class TestDisconnectAction:
 
         with patch("rhapsody_cli.actions.session.disconnect.RhapsodyApplication.connect", return_value=mock_app):
             action = DisconnectAction()
-            args = argparse.Namespace()
+            args = argparse.Namespace(
+                format="table",
+            )
 
             action.execute(args)
 
@@ -396,7 +398,9 @@ class TestDisconnectAction:
 
         with patch("rhapsody_cli.actions.session.disconnect.RhapsodyApplication.connect", return_value=mock_app):
             action = DisconnectAction()
-            args = argparse.Namespace()
+            args = argparse.Namespace(
+                format="table",
+            )
 
             action.execute(args)
 
@@ -412,7 +416,9 @@ class TestDisconnectAction:
         monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
 
         action = DisconnectAction()
-        args = argparse.Namespace()
+        args = argparse.Namespace(
+            format="table",
+        )
 
         # Should not raise, just inform user
         action.execute(args)
@@ -439,7 +445,9 @@ class TestDisconnectAction:
             side_effect=RhapsodyConnectionError("No instance"),
         ):
             action = DisconnectAction()
-            args = argparse.Namespace()
+            args = argparse.Namespace(
+                format="table",
+            )
 
             # Should not raise, just log warning and clear session
             action.execute(args)
@@ -474,7 +482,9 @@ class TestStatusAction:
 
         with patch("rhapsody_cli.actions.session.status.RhapsodyApplication.connect", return_value=mock_app):
             action = StatusAction()
-            args = argparse.Namespace()
+            args = argparse.Namespace(
+                format="table",
+            )
 
             action.execute(args)
 
@@ -489,7 +499,9 @@ class TestStatusAction:
         monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
 
         action = StatusAction()
-        args = argparse.Namespace()
+        args = argparse.Namespace(
+            format="table",
+        )
 
         action.execute(args)
 
@@ -515,7 +527,9 @@ class TestStatusAction:
         monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
 
         action = StatusAction()
-        args = argparse.Namespace()
+        args = argparse.Namespace(
+            format="table",
+        )
 
         action.execute(args)
 
@@ -544,7 +558,9 @@ class TestStatusAction:
 
         with patch("rhapsody_cli.actions.session.status.RhapsodyApplication.connect", return_value=mock_app):
             action = StatusAction()
-            args = argparse.Namespace()
+            args = argparse.Namespace(
+                format="table",
+            )
 
             action.execute(args)
 
@@ -573,7 +589,9 @@ class TestStatusAction:
             side_effect=RhapsodyConnectionError("No instance"),
         ):
             action = StatusAction()
-            args = argparse.Namespace()
+            args = argparse.Namespace(
+                format="table",
+            )
 
             action.execute(args)
 
@@ -630,7 +648,9 @@ class TestVersionAction:
         monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
 
         action = VersionAction()
-        args = argparse.Namespace()
+        args = argparse.Namespace(
+            format="table",
+        )
 
         action.execute(args)
 
@@ -659,7 +679,9 @@ class TestVersionAction:
 
         with patch("rhapsody_cli.actions.session.version.RhapsodyApplication.connect", return_value=mock_app):
             action = VersionAction()
-            args = argparse.Namespace()
+            args = argparse.Namespace(
+                format="table",
+            )
 
             action.execute(args)
 
@@ -673,7 +695,9 @@ class TestVersionAction:
         monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
 
         action = VersionAction()
-        args = argparse.Namespace()
+        args = argparse.Namespace(
+            format="table",
+        )
 
         action.execute(args)
 
@@ -703,7 +727,9 @@ class TestVersionAction:
             side_effect=RhapsodyConnectionError("No instance"),
         ):
             action = VersionAction()
-            args = argparse.Namespace()
+            args = argparse.Namespace(
+                format="table",
+            )
 
             action.execute(args)
 
@@ -730,7 +756,7 @@ class TestConnectConfigDefaults:
         mock_app.version.return_value = "9.0.0"
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
             action = ConnectAction()
-            action.execute(argparse.Namespace(timeout=None, attach_only=False, no_gui=False))
+            action.execute(argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=False))
 
         session_data = json.loads((session_dir / "session.json").read_text())
         assert session_data["timeout_minutes"] == 42
@@ -745,7 +771,7 @@ class TestConnectConfigDefaults:
         mock_app.version.return_value = "9.0.0"
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
             action = ConnectAction()
-            action.execute(argparse.Namespace(timeout=7, attach_only=False, no_gui=False))
+            action.execute(argparse.Namespace(connect_as=None, format="table", timeout=7, attach_only=False, no_gui=False))
 
         session_data = json.loads((session_dir / "session.json").read_text())
         assert session_data["timeout_minutes"] == 7
@@ -760,7 +786,7 @@ class TestConnectConfigDefaults:
         mock_app.version.return_value = "9.0.0"
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app) as mock_connect:
             action = ConnectAction()
-            action.execute(argparse.Namespace(timeout=None, attach_only=False, no_gui=False))
+            action.execute(argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=False))
 
         assert mock_connect.call_args.kwargs["attach_only"] is True
 
@@ -774,7 +800,7 @@ class TestConnectConfigDefaults:
         mock_app.version.return_value = "9.0.0"
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app) as mock_connect:
             action = ConnectAction()
-            action.execute(argparse.Namespace(timeout=None, attach_only=True, no_gui=False))
+            action.execute(argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=True, no_gui=False))
 
         assert mock_connect.call_args.kwargs["attach_only"] is True
 
@@ -788,7 +814,7 @@ class TestConnectConfigDefaults:
         mock_app.version.return_value = "9.0.0"
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app) as mock_connect:
             action = ConnectAction()
-            action.execute(argparse.Namespace(timeout=None, attach_only=False, no_gui=False))
+            action.execute(argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=False))
 
         assert mock_connect.call_args.kwargs["show_gui"] is False
 
@@ -805,7 +831,7 @@ class TestConnectAs:
     ) -> Any:
         import argparse as _argparse
 
-        return _argparse.Namespace(connect_as=connect_as, attach_only=attach_only, no_gui=no_gui, timeout=timeout)
+        return _argparse.Namespace(format="table", connect_as=connect_as, attach_only=attach_only, no_gui=no_gui, timeout=timeout)
 
     @pytest.mark.no_session
     def test_as_attach_never_launches(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

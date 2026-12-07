@@ -21,7 +21,11 @@ JSON_SUFFIX = ".json"
 
 
 def format_for_path(path: str) -> str:
-    """Return ``json`` for a .json path, otherwise ``yaml``."""
+    """Return ``json`` for a .json path, otherwise ``yaml``.
+
+    Grandfathered module-level helper (still imported by ``document.py``);
+    new format helpers belong on :class:`RhapsodyYaml`.
+    """
     return "json" if Path(path).suffix.lower() == JSON_SUFFIX else "yaml"
 
 
@@ -32,12 +36,24 @@ class RhapsodyYaml:
     safe_dump and ``json`` so callers never see raw parser errors or OSError.
     """
 
+    @staticmethod
+    def normalize_format(value: Optional[str]) -> Optional[str]:
+        """Return ``value`` when it names a supported document format, else ``None``.
+
+        ``None`` means "infer": file I/O infers from the path extension and
+        stdout defaults to YAML. Every I/O method runs its ``document_format``
+        argument through this, so callers may pass the raw ``--file-format``
+        value straight through.
+        """
+        return value if value in ("yaml", "json") else None
+
     def read(self, path: str, document_format: Optional[str] = None) -> Dict[str, object]:
         """Read and parse a document, inferring the format from the extension.
 
         Args:
             path: Path to the exchange document.
-            document_format: Optional override for the inferred format.
+            document_format: Raw ``--file-format`` value; unrecognizable values
+                are treated as "infer".
 
         Returns:
             Parsed mapping.
@@ -45,7 +61,7 @@ class RhapsodyYaml:
         Raises:
             CliExecutionError: If the file is missing, invalid, or not a mapping.
         """
-        fmt = document_format or format_for_path(path)
+        fmt = self.normalize_format(document_format) or format_for_path(path)
         try:
             text = Path(path).read_text(encoding="utf-8")
         except FileNotFoundError as e:
@@ -54,15 +70,16 @@ class RhapsodyYaml:
             raise CliExecutionError(f"Failed to read {path}: {e}") from e
         return self.loads(text, path, fmt)
 
-    def loads(self, text: str, source: str = "<stdin>", document_format: str = "yaml") -> Dict[str, object]:
+    def loads(self, text: str, source: str = "<stdin>", document_format: Optional[str] = "yaml") -> Dict[str, object]:
         """Parse document text.
 
         Args:
             text: Document text.
             source: Label used in error messages.
-            document_format: ``yaml`` (default) or ``json``.
+            document_format: ``yaml`` (default) or ``json``; unrecognizable
+                values fall back to YAML.
         """
-        if document_format == "json":
+        if self.normalize_format(document_format) == "json":
             try:
                 data = json.loads(text)
             except json.JSONDecodeError as e:
@@ -78,9 +95,13 @@ class RhapsodyYaml:
             raise CliExecutionError(f"Expected YAML mapping at top level of {source}, got {type(data).__name__}")
         return cast(Dict[str, object], data)
 
-    def dumps(self, data: Dict[str, object], document_format: str = "yaml") -> str:
-        """Serialize a mapping to document text."""
-        if document_format == "json":
+    def dumps(self, data: Dict[str, object], document_format: Optional[str] = "yaml") -> str:
+        """Serialize a mapping to document text.
+
+        ``document_format`` is the raw ``--file-format`` value; unrecognizable
+        values fall back to YAML.
+        """
+        if self.normalize_format(document_format) == "json":
             return json.dumps(data, indent=2, ensure_ascii=False)
         try:
             return str(yaml.safe_dump(data, sort_keys=False, default_flow_style=False, allow_unicode=True))
@@ -93,9 +114,10 @@ class RhapsodyYaml:
         Args:
             path: Output file path.
             data: Mapping to serialize.
-            document_format: Optional override for the inferred format.
+            document_format: Raw ``--file-format`` value; unrecognizable values
+                are treated as "infer".
         """
-        fmt = document_format or format_for_path(path)
+        fmt = self.normalize_format(document_format) or format_for_path(path)
         text = self.dumps(data, fmt)
         temp = Path(path).with_name(Path(path).name + ".tmp")
         try:

@@ -18,7 +18,7 @@ class ProjectListAction(RhapsodyContextAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """List open projects."""
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         try:
             app = self._connect_app()
             projects = app.projects

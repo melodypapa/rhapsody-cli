@@ -19,7 +19,7 @@ class HistoryUndoAction(SessionAwareAction):
     def execute(self, args: argparse.Namespace) -> None:
         """Call can_undo() first, then undo()."""
         super().execute(args)  # session gate
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         app = self._connect_app()
         if not app.can_undo():
             raise CliExecutionError(

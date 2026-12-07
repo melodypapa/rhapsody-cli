@@ -72,7 +72,7 @@ class StatusAction(RootCommandAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Show connection status (JSON payload or the legacy table text)."""
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         session_manager = SessionManager()
         session = session_manager.load()
 

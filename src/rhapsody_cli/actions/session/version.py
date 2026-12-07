@@ -25,7 +25,7 @@ class VersionAction(RootCommandAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Show CLI version and optionally Rhapsody version."""
-        self.output_format = getattr(args, "format", "table")
+        self.output_format = args.format
         # NOTE: Version output is the command's result data, written to stdout
         # via print() so it stays safe for piping (e.g. `rhapsody-cli version`).
         if self.output_format == "table":

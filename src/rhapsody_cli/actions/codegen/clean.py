@@ -22,8 +22,8 @@ class CodegenCleanAction(SessionAwareAction, ElementManagementAction):
     def execute(self, args: argparse.Namespace) -> None:
         """Clean the project, or print the plan under --dry-run."""
         super().execute(args)  # session gate
-        self.output_format = getattr(args, "format", "table")
-        if getattr(args, "scope", None):
+        self.output_format = args.format
+        if args.scope:
             raise CliExecutionError(
                 "codegen clean supports --scope project only",
                 exit_code=2,
@@ -31,7 +31,7 @@ class CodegenCleanAction(SessionAwareAction, ElementManagementAction):
                 hint="Omit --scope.",
             )
         app = self._connect_app()
-        if getattr(args, "dry_run", False):
+        if args.dry_run:
             self._report({"planned": "clean()"})
             return
         app.clean()

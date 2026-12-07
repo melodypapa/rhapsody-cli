@@ -10,12 +10,14 @@ from typing import Callable, Dict, List, Optional, Protocol, TypedDict, TypeVar,
 
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
 from rhapsody_cli.exchange.schema import DESCRIPTION_KEY, GEOMETRY_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, TYPE_KEY, VERSION_KEY, normalize_exchange_type
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_element import IRPGraphElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_hyperlink import IRPHyperLink
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
@@ -174,12 +176,13 @@ class RhapsodyExporter(RhapsodyModelHelper):
         return spec
 
     def _export_argument(self, arg: IRPModelElement) -> Dict[str, object]:
-        spec: Dict[str, object] = {"name": arg.name, "type": "Argument"}
-        type_classifier = cast(Optional[IRPModelElement], self._safe_prop(arg, "type"))
+        argument = cast(IRPArgument, arg)  # registry guarantees IRPArgument (type via IRPVariable)
+        spec: Dict[str, object] = {"name": argument.name, "type": "Argument"}
+        type_classifier = cast(Optional[IRPModelElement], self._safe_read(lambda: argument.type))
         type_name = self._reference(type_classifier)
         if type_name:
             spec["data_type"] = type_name
-        direction = self._safe_get(arg, "argument_direction")
+        direction = self._safe_read(lambda: argument.argument_direction)
         if direction:
             spec["direction"] = direction
         return spec
@@ -224,15 +227,16 @@ class RhapsodyExporter(RhapsodyModelHelper):
         return spec
 
     def _export_generalization(self, gen: IRPModelElement) -> Dict[str, object]:
-        spec: Dict[str, object] = {"name": gen.name, "type": "Generalization"}
-        base = self._safe_prop(gen, "base_class")
+        generalization = cast(IRPGeneralization, gen)  # registry guarantees IRPGeneralization
+        spec: Dict[str, object] = {"name": generalization.name, "type": "Generalization"}
+        base = self._safe_read(lambda: generalization.base_class)
         base_name = self._reference(base)
         if base_name:
             spec["base_class"] = base_name
-        visibility = self._safe_prop(gen, "visibility")
+        visibility = self._safe_read(lambda: generalization.visibility)
         if visibility:
             spec["visibility"] = visibility
-        is_virtual = self._safe_prop(gen, "is_virtual")
+        is_virtual = self._safe_read(lambda: generalization.is_virtual)
         if is_virtual is not None:
             spec["is_virtual"] = bool(is_virtual)
         return spec
@@ -434,8 +438,12 @@ class RhapsodyExporter(RhapsodyModelHelper):
         try:
             count = int(collection.count)
             for index in range(1, count + 1):
-                element = collection.get_item(index)
-                name = self._scalar(self._safe_get(element, "name"))
+                item = cast(IRPModelElement, collection.get_item(index))
+                try:
+                    raw_name = item.name
+                except Exception:
+                    continue  # one unreadable name must not abort the collection read
+                name = self._scalar(raw_name)
                 if name:
                     names.append(str(name))
         except Exception:
@@ -623,30 +631,6 @@ class RhapsodyExporter(RhapsodyModelHelper):
         spec["graphics"] = self._export_graphics(diagram)
         return spec
 
-    def _safe_get(self, element: object, member_name: str) -> Optional[object]:
-        """Legacy string-name read for handlers outside the typed restructure scope.
-
-        In-scope curated exporters read members through ``_safe_read`` with a
-        statically named lambda; only Argument/Generalization still use this.
-        """
-        try:
-            value = getattr(element, member_name)
-            return value() if callable(value) else value  # type: ignore[no-any-return]
-        except Exception:
-            return None
-
-    def _safe_prop(self, element: IRPModelElement, prop_name: str) -> Optional[object]:
-        """Read a Python property without calling it (wrapper objects are not callable).
-
-        A COM-backed property whose getter raises ``RhapsodyRuntimeException``
-        (for example ``relationType`` on a bare ``Association``) must not skip
-        the whole element, so every read is guarded here.
-        """
-        try:
-            return getattr(element, prop_name)  # type: ignore[no-any-return]
-        except Exception:
-            return None
-
     def _attach_common_fields(self, spec: Dict[str, object], element: IRPModelElement) -> None:
         stereotypes = self._export_stereotypes(element)
         if stereotypes:
@@ -654,7 +638,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         tags = self._export_tags(element)
         if tags:
             spec["tags"] = tags
-        description = self._safe_prop(element, "description")
+        description = self._safe_read(lambda: element.description)
         if description:
             spec[DESCRIPTION_KEY] = str(description)
 

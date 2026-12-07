@@ -93,16 +93,17 @@ See [docs/CODE_GUIDELINES.md](docs/CODE_GUIDELINES.md) for detailed coding stand
 - Function definition style (arguments on one line)
 - Type annotations (**no `Any` type** — use accurate concrete types)
 - TDD methodology and coverage targets
-- Class-based architecture patterns
+- **Class-based architecture patterns — new behavior is a method on the owning class, never a loose module-level function** (see Forbidden)
 - CLI command patterns
 
 ## Forbidden
 
 - `Any` type in type annotations (use accurate concrete types, `Union`, `TypedDict`, or `object` instead — see [docs/CODE_GUIDELINES.md](docs/CODE_GUIDELINES.md#type-annotations))
-- `getattr()` / `setattr()` / `hasattr()` in implementation code (`src/**`). Read and write attributes explicitly (`element.name`, `args.format`) or through the wrapper's declared API (`set_property_value()`, `set_com_property()`); a dynamic attribute name hides which field or COM member is touched and makes the code hard to read and verify. Use explicit `is None` / `try-except AttributeError` checks instead of `hasattr`. Give argparse arguments defaults so callers can use `args.format` directly instead of `getattr(args, "format", ...)`. Tests may use them only to deliberately inspect a private field.
+- `getattr()` / `setattr()` / `hasattr()` in implementation code (`src/**`). Read and write attributes explicitly (`element.name`, `args.format`) or through the wrapper's declared API (`set_property_value()`, `set_com_property()`); a dynamic attribute name hides which field or COM member is touched and makes the code hard to read and verify. Use explicit `is None` / `try-except AttributeError` checks instead of `hasattr`. Give argparse arguments defaults so callers can use `args.format` directly instead of `getattr(args, "format", ...)`. Tests may use them only to deliberately inspect a private field. **Only two sanctioned waivers exist**, each marked with a `Waiver` comment in-source: the string-name COM mechanism in `ComHelper.get_com_property`/`set_com_property` (COM names are string arguments by rule) and the module-`__getattr__` lazy import in the generated wrapper registry. Do not add a third without updating this bullet.
 - `element._com.delete()` (use `element.delete_from_project()` instead)
 - `Co-authored-by: Copilot` or any AI attribution
 - Direct commits to `main` — always use `feature/`, `fix/`, `refactor/`, `docs/` branches
+- **Module-level helper functions for domain behavior in `src/**` — put the behavior on the owning class as a method (`@staticmethod` / `classmethod` when it needs no instance state).** Module scope is for constants, type aliases, dispatch tables, and registration/factory entry points only. Example: document-format validation lives on `RhapsodyYaml` (`RhapsodyYaml.normalize_format(...)`), not a loose `normalize_format()` beside the class. Grandfathered pure-helper modules (`actions/support.py`) exist for cross-class sharing — do not add new ones.
 
 ## Element Wrappers
 

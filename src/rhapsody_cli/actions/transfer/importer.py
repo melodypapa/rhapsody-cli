@@ -45,22 +45,22 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             # With no --path the importer targets the project root, which is an
             # IRPProject rather than an IRPPackage. The importer supports both.
             package = self._get_active_root() if not args.path else self._resolve_and_validate_package(args.path)
-            document_format = getattr(args, "file_format", None)
-            if document_format not in ("yaml", "json"):
-                document_format = None
             yaml_io = RhapsodyYaml()
             if args.file == "-":
-                text = sys.stdin.read()
-                data = yaml_io.loads(text) if document_format is None else yaml_io.loads(text, "<stdin>", document_format)
+                # loads() normalizes the raw --file-format; unrecognizable → YAML.
+                data = yaml_io.loads(sys.stdin.read(), "<stdin>", args.file_format)
             else:
-                data = yaml_io.read(args.file) if document_format is None else yaml_io.read(args.file, document_format)
+                # read() normalizes the raw --file-format; unrecognizable → infer
+                # from the extension.
+                data = yaml_io.read(args.file, args.file_format)
             # Reject a malformed document before anything is created; the same
             # walk yields the per-type counts --dry-run reports.
             elements_by_type = validate_document(data)
             target_path = args.path if args.path else "(project root)"
-            requested_format = getattr(args, "format", "table")
-            self.output_format = "plain" if requested_format == "table" else requested_format
-            if getattr(args, "dry_run", False):
+            # Global --format (registered with a default, so always present); a
+            # results payload reads badly as a table, so table degrades to plain.
+            self.output_format = "plain" if args.format == "table" else args.format
+            if args.dry_run:
                 payload = {
                     "dry_run": True,
                     "file": args.file,
@@ -77,7 +77,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             # the same package), so the transaction wrapper is not reliable.
             stats = importer.import_template(data, package)
             saved = False
-            if not getattr(args, "no_save", False):
+            if not args.no_save:
                 app.save_all()
                 saved = True
             payload = {
@@ -92,7 +92,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             }
             self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
             unresolved = cast(List[Dict[str, object]], stats.get("unresolved", []))
-            if getattr(args, "strict", False) and unresolved:
+            if args.strict and unresolved:
                 raise CliExecutionError(
                     f"{len(unresolved)} unresolved reference(s) during import",
                     exit_code=1,
