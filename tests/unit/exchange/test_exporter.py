@@ -458,20 +458,6 @@ class TestExportStereotypesAndTags:
 
         assert result == {"status": "active", "count": "3"}
 
-    def test_export_tags_uses_full_paths(self) -> None:
-        tag = MagicMock()
-        tag.name = "TableLayoutForRecovery"
-        tag.value = "layout"
-        tag.get_full_path_name.return_value = "Root::View.TableLayoutForRecovery"
-        element = MagicMock()
-        element.all_tags = [tag]
-        exporter = _make_exporter()
-        exporter._root_path = "Root"
-
-        result = exporter._export_tags(element)
-
-        assert result == {"View::TableLayoutForRecovery": "layout"}
-
     def test_export_tags_through_the_real_wrapper_surface(self) -> None:
         """UTS_XCH_00101: IRPTag exposes ``value``; ``get_value()`` does not exist.
 

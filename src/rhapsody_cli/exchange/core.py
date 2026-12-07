@@ -383,9 +383,12 @@ class RhapsodyModelHelper:
         wins; without one the preorder-first name match is returned.
 
         Built-in primitive types (``void``, ``int``, ``bool``) are not nested
-        under any package, so fall back to the root's ``findType`` — declared
-        on ``IRPPackage`` and inherited by ``IRPProject``, so the fallback runs
-        for package roots (``import --path <pkg>``) as well as project roots.
+        under any package, so Type references (or untyped references) fall
+        back to the root's ``findType`` — declared on ``IRPPackage`` and
+        inherited by ``IRPProject``, so the fallback runs for package roots
+        (``import --path <pkg>``) as well as project roots. A Class reference
+        never uses this fallback, which could otherwise bind an interface to
+        an unrelated type.
         """
         if self.project is None:
             return None
