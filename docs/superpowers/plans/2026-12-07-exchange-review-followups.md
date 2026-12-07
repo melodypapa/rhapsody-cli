@@ -506,13 +506,17 @@ git commit -m "refactor(exchange): apply nested-argument common fields once and 
 **Why:** AGENTS.md prescribes direct attribute access given argparse defaults — all eight `getattr(args, ...)` occurrences read arguments these actions register themselves (`--force`, `--dry-run`, `--no-save`, `--strict` → `False`; `--file-format` → `None`; global `--format`). Two are pure redundancy: `RootCommandAction.run()` already sets `self.output_format` from the namespace (`abstract_action.py:240`), and `RhapsodyYaml.write`/`dumps` already accept exactly the `None`-or-format value the actions build with nested ternaries.
 
 **Interfaces:**
-- Produces (`yaml_utils.py`):
+- Produces (`yaml_utils.py`) — class-based per the architecture rule (behavior lives on the owning class, never a loose module-level function):
 
 ```python
-def normalize_format(value: Optional[str]) -> Optional[str]:
-    """Return ``value`` when it names a supported format, else ``None`` (infer/default)."""
-    return value if value in ("yaml", "json") else None
+class RhapsodyYaml:
+    @staticmethod
+    def normalize_format(value: Optional[str]) -> Optional[str]:
+        """Return ``value`` when it names a supported document format, else ``None``."""
+        return value if value in ("yaml", "json") else None
 ```
+
+- Revised during execution: the I/O methods (`read`/`loads`/`dumps`/`write`) run their `document_format` argument through `normalize_format` internally, so the actions pass the **raw** `args.file_format` straight through instead of pre-normalizing on a second method call. This keeps the class patchable in tests without fabricated-child-mock leakage (the patched-`RhapsodyYaml` trap hit both iterations of this task).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -520,21 +524,25 @@ In `tests/unit/exchange/test_yaml_utils.py`:
 
 ```python
 class TestNormalizeFormat:
-    """normalize_format validates an explicit --file-format value."""
+    """UTS_XCH_00106: RhapsodyYaml.normalize_format validates the explicit --file-format value."""
 
     def test_valid_formats_pass_through(self) -> None:
-        assert normalize_format("yaml") == "yaml"
-        assert normalize_format("json") == "json"
+        from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
+
+        assert RhapsodyYaml.normalize_format("yaml") == "yaml"
+        assert RhapsodyYaml.normalize_format("json") == "json"
 
     def test_anything_else_is_none(self) -> None:
-        assert normalize_format(None) is None
-        assert normalize_format("xml") is None
-        assert normalize_format("") is None
+        from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
+
+        assert RhapsodyYaml.normalize_format(None) is None
+        assert RhapsodyYaml.normalize_format("xml") is None
+        assert RhapsodyYaml.normalize_format("") is None
 ```
 
 - [ ] **Step 2: Verify it fails, then implement the helper**
 
-Run: `pytest tests/unit/exchange/test_yaml_utils.py::TestNormalizeFormat -v` → FAIL (no such function). Add `normalize_format` to `yaml_utils.py` and re-run → pass.
+Run: `pytest tests/unit/exchange/test_yaml_utils.py::TestNormalizeFormat -v` → FAIL (no such member). Add the static method to `RhapsodyYaml` and the internal normalization to `read`/`loads`/`dumps`/`write`, then re-run → pass.
 
 - [ ] **Step 3: Apply to the actions**
 
@@ -550,18 +558,18 @@ Run: `pytest tests/unit/exchange/test_yaml_utils.py::TestNormalizeFormat -v` →
             package = self._get_active_root() if not args.path else self._resolve_and_validate_package(args.path)
             exporter = RhapsodyExporter(app=app)
             data = exporter.export(package)
-            document_format = normalize_format(args.file_format)
             yaml_io = RhapsodyYaml()
             if to_stdout:
-                # Stdout carries the exchange document only; the summary would corrupt it.
-                sys.stdout.write(yaml_io.dumps(data, document_format or "yaml"))
+                # dumps() normalizes the raw --file-format; unrecognizable → YAML.
+                sys.stdout.write(yaml_io.dumps(data, args.file_format))
                 self.logger.info("Exported package to stdout")
                 return
-            yaml_io.write(args.file, data, document_format)
-            ...  # stats payload unchanged; delete the self.output_format re-assignment
+            # write() normalizes the raw --file-format; unrecognizable → infer from extension.
+            yaml_io.write(args.file, data, args.file_format)
+            ...  # stats payload unchanged; self.output_format = args.format (direct access)
 ```
 
-`importer.py` `execute()`: `document_format = normalize_format(args.file_format)`; `requested_format = self.output_format` (set by `RootCommandAction.run()`); `args.dry_run`, `args.no_save`, `args.strict` direct. Update the import lines for `normalize_format`.
+`importer.py` `execute()`: `yaml_io.loads(sys.stdin.read(), "<stdin>", args.file_format)` / `yaml_io.read(args.file, args.file_format)` (raw pass-through); `self.output_format = "plain" if args.format == "table" else args.format`; `args.dry_run`, `args.no_save`, `args.strict` direct. Tests asserting old read/write call shapes gain the explicit `file_format=None` and the extra `None` argument (mirrors the parser default).
 
 - [ ] **Step 4: Verify the CLI behavior is unchanged**
 

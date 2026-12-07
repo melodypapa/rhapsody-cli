@@ -38,13 +38,15 @@ class TestExportAction:
                 args.dry_run = False
                 args.format = "table"
                 args.file = "sensors.yaml"
+                args.file_format = None
 
                 with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "_resolve_and_validate_package", return_value=fake_package):
                     action.execute(args)
 
                 mock_exporter_cls.assert_called_once_with(app=fake_app)
                 mock_exporter.export.assert_called_once_with(fake_package)
-                mock_yaml_cls.return_value.write.assert_called_once_with("sensors.yaml", payload)
+                # Third argument is the explicit document format; None = infer from extension.
+                mock_yaml_cls.return_value.write.assert_called_once_with("sensors.yaml", payload, None)
 
     def test_export_raises_on_unresolved_package(self) -> None:
         action = ExportAction()
@@ -85,6 +87,7 @@ class TestImportAction:
                 args = MagicMock()
                 args.path = "Sensors"
                 args.file = "sensors.yaml"
+                args.file_format = None
                 args.dry_run = False
                 args.format = "table"
                 args.no_save = False
@@ -94,7 +97,7 @@ class TestImportAction:
                     action.execute(args)
 
                 mock_yaml_cls.assert_called_once()
-                mock_yaml.read.assert_called_once_with("sensors.yaml")
+                mock_yaml.read.assert_called_once_with("sensors.yaml", None)
                 mock_importer_cls.assert_called_once_with(app=fake_app)
                 mock_importer.import_template.assert_called_once_with(payload, fake_package)
                 fake_app.save_all.assert_called_once()

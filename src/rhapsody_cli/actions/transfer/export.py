@@ -46,7 +46,7 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
         """Export the resolved package to the given YAML file."""
         super().execute(args)
         to_stdout = args.file == "-"
-        if not to_stdout and Path(args.file).exists() and not getattr(args, "force", False):
+        if not to_stdout and Path(args.file).exists() and not args.force:
             raise CliExecutionError(
                 f"Output file already exists: {args.file}",
                 exit_code=2,
@@ -60,19 +60,16 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
             package = self._get_active_root() if not args.path else self._resolve_and_validate_package(args.path)
             exporter = RhapsodyExporter(app=app)
             data = exporter.export(package)
-            document_format = getattr(args, "file_format", None)
-            if document_format not in ("yaml", "json"):
-                document_format = None
             yaml_io = RhapsodyYaml()
             if to_stdout:
                 # Stdout carries the exchange document only; the summary would corrupt it.
-                sys.stdout.write(yaml_io.dumps(data) if document_format is None else yaml_io.dumps(data, document_format))
+                # dumps() normalizes the raw --file-format; unrecognizable → YAML.
+                sys.stdout.write(yaml_io.dumps(data, args.file_format))
                 self.logger.info("Exported package to stdout")
                 return
-            if document_format is None:
-                yaml_io.write(args.file, data)
-            else:
-                yaml_io.write(args.file, data, document_format)
+            # write() normalizes the raw --file-format; unrecognizable → infer
+            # from the extension.
+            yaml_io.write(args.file, data, args.file_format)
             stats = exporter.exchange_stats
             if stats is None:  # export() always assigns; guard keeps the payload shape stable
                 stats = {"elements": 0, "skipped": []}
@@ -82,7 +79,8 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
                 "elements": stats["elements"],
                 "skipped": stats["skipped"],
             }
-            self.output_format = getattr(args, "format", "table")
+            # Global --format (registered with a default, so always present).
+            self.output_format = args.format
             self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
             self.logger.info("Exported package to %s", args.file)
         except RhapsodyConnectionError as e:
