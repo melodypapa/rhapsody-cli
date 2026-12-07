@@ -133,16 +133,13 @@ from ..models.com.telelogic.rhapsody.core import IRPClass
 
 **Exception:** `TYPE_CHECKING` imports are allowed to be grouped separately for type-hint-only imports.
 
-### Function-Local Imports: Exception Only
+### Function-Local Imports: Circular Imports Are the Only Exception
 
-**Rule: All imports belong at module top.** A function-local import hides a runtime dependency edge from static analysis and import-cycle review, so it is a deliberate waiver with a documented reason — never a stylistic choice.
+**Rule: every import statement belongs at the beginning of the file.** The single exception is breaking a real runtime import cycle — a function-local import hides a runtime dependency edge from static analysis and import-cycle review, so it must be justified, never stylistic.
 
-Only these four cases may keep an import inside a function/method:
-
-1. **Real runtime cycle.** Must be proven with the runtime dependency graph, not guessed. `if TYPE_CHECKING:` blocks are **not** runtime edges, but a module-level `from rhapsody_cli.models.com.telelogic.rhapsody.core import X` **is**: the lazy registry in `core/__init__.py` (`_EXPORT_MODULES`) resolves `X` to its defining submodule when the importing module is loaded. Resolve those names to their submodules when checking whether a hoist would close a cycle.
-2. **Lazy-package name imports.** Importing a *name* from `rhapsody_cli.models.com.telelogic.rhapsody.core` executes `__getattr__` indirection. Prefer importing the concrete submodule at module top (`from ...core.irp_class import IRPClass`); keep the package-name import local only if the concrete module would create a cycle.
-3. **Platform-only imports.** `win32com.client` / `pywintypes` stay local (or guarded) so macOS/Linux development and unit tests can import the package.
-4. **CLI registry cycles.** Late imports inside `build_root_parser` / `build_registry` that break the argparse registry cycle.
+- **Circular import (the only exception).** Must be proven with the runtime dependency graph, not guessed. `if TYPE_CHECKING:` blocks are **not** runtime edges, but a module-level `from rhapsody_cli.models.com.telelogic.rhapsody.core import X` **is**: the lazy registry in `core/__init__.py` (`_EXPORT_MODULES`) resolves `X` to its defining submodule when the importing module is loaded. Resolve those names to their submodules when checking whether a hoist would close a cycle. CLI registry late imports (`build_root_parser` / `build_registry`) are this same case.
+- **Platform-only modules are not an exception.** Import `win32com.client` / `pywintypes` at module top inside a guarded `try/except ImportError` and fall back to `None`, so macOS/Linux development and unit tests can still import the package.
+- **Lazy registry packages are not an exception.** `from rhapsody_cli.models.com.telelogic.rhapsody.core import X` at module top is a real runtime edge — `_EXPORT_MODULES` resolves `X` to its defining submodule on load. Account for that edge in cycle checks; a local import of the same name is justified only when the module-top form would close a cycle.
 
 **When hoisting a local import:**
 
