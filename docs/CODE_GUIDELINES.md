@@ -54,7 +54,7 @@ supported_formats = ("json", "csv")  # ❌ Lowercase for constants
 
 It lets type annotations be written without string quotes, e.g. `-> IRPClass` instead of `-> "IRPClass"`. Place it as the first statement after the module docstring.
 
-- `cast(Type, value)` still evaluates its first argument at runtime, so types used only in `cast()` must be imported at runtime (a local import inside the method avoids circular imports).
+- `cast(Type, value)` still evaluates its first argument at runtime, so types used only in `cast()` must be imported at runtime. Import them at module top; fall back to a local import only when a real runtime cycle exists (see [Function-Local Imports](#function-local-imports-exception-only)).
 - `TYPE_CHECKING` imports remain valid for names referenced only in annotations.
 
 ### ❌ WRONG:
@@ -132,6 +132,23 @@ from ..models.com.telelogic.rhapsody.core import IRPClass
 ```
 
 **Exception:** `TYPE_CHECKING` imports are allowed to be grouped separately for type-hint-only imports.
+
+### Function-Local Imports: Exception Only
+
+**Rule: All imports belong at module top.** A function-local import hides a runtime dependency edge from static analysis and import-cycle review, so it is a deliberate waiver with a documented reason — never a stylistic choice.
+
+Only these four cases may keep an import inside a function/method:
+
+1. **Real runtime cycle.** Must be proven with the runtime dependency graph, not guessed. `if TYPE_CHECKING:` blocks are **not** runtime edges, but a module-level `from rhapsody_cli.models.com.telelogic.rhapsody.core import X` **is**: the lazy registry in `core/__init__.py` (`_EXPORT_MODULES`) resolves `X` to its defining submodule when the importing module is loaded. Resolve those names to their submodules when checking whether a hoist would close a cycle.
+2. **Lazy-package name imports.** Importing a *name* from `rhapsody_cli.models.com.telelogic.rhapsody.core` executes `__getattr__` indirection. Prefer importing the concrete submodule at module top (`from ...core.irp_class import IRPClass`); keep the package-name import local only if the concrete module would create a cycle.
+3. **Platform-only imports.** `win32com.client` / `pywintypes` stay local (or guarded) so macOS/Linux development and unit tests can import the package.
+4. **CLI registry cycles.** Late imports inside `build_root_parser` / `build_registry` that break the argparse registry cycle.
+
+**When hoisting a local import:**
+
+- Delete the now-duplicate name from `if TYPE_CHECKING:`; if the block becomes empty, remove the block and drop `TYPE_CHECKING` from the `typing` import when nothing else uses it.
+- Verify with one isolated import per module — `PYTHONPATH=src python -c "import <module>"` in **separate processes**. A single-process pass can mask order-dependent cycles.
+- Leave a short comment such as `# Avoids circular import: <route>` only when the cycle is real and the local import must remain.
 
 ### Why Full Package Path?
 
