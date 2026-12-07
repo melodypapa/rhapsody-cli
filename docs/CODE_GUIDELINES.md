@@ -443,12 +443,20 @@ pytest tests/unit/commands/test_element_command.py::TestElementCommandDispatch -
 
 ### Principle: Classes Over Functions
 
-All code should be organized as classes, not module-level functions:
+**Rule: no module-level functions and no global variables.** All behavior lives on a class — an instance method, a `@classmethod` when it needs class state or is a factory, or a `@staticmethod` when it needs neither. Constants live as class attributes on the owning class, not as module globals.
 
 - **CLI commands** → Command groups (inherit from `AbstractCommand`) and actions (inherit from `AbstractAction`)
 - **Utilities** → Utility classes with methods (not static functions)
 - **Formatters** → Formatter instances (not static methods)
 - **Managers** → Manager classes (not helper functions)
+
+**Narrow exceptions (framework entry points only):**
+
+- `main()`, `build_registry()`, `build_root_parser()`, `register_all_wrappers()` — bootstrap/registration entry points invoked by the CLI or package import.
+- A module-level `__getattr__` — the documented lazy-registry waiver in `models/com/telelogic/rhapsody/core/__init__.py`.
+- Decorators (e.g. `@pytest.fixture`) and lambdas in comprehensions.
+
+Module scope may also hold `__all__`, `__version__`, type aliases, and dispatch/registration tables. A module-level `logger` is **not** allowed — declare it on the base class (see [Shared Attributes in Base Classes](#shared-attributes-in-base-classes)).
 
 ### Why Classes?
 
@@ -500,10 +508,11 @@ Benefits:
 
 ### When to Use Functions
 
-Functions are acceptable only for:
-- **Decorators** (e.g., `@pytest.fixture`)
-- **Lambdas** in comprehensions (e.g., `map(lambda x: x * 2, items)`)
-- **Module-level helpers** (private functions prefixed with `_`) used only within one file
+Module-level functions are limited to the framework entry points listed above. Behavior that would otherwise become a module-level helper belongs on the owning class:
+
+- **No owner instance needed** → `@staticmethod` on the class that owns the behavior.
+- **Needs class state or constructs instances** → `@classmethod` on the owning class.
+- **Private helper used by one file** → `_method` on the class in that file (not a module-level `_function`).
 
 ### Anti-Pattern: Static Methods Everywhere
 
@@ -961,7 +970,8 @@ All code reviews must verify:
 - [ ] Code coverage ≥ 80% (preferably 90%+)?
 
 ### Class-Based Architecture
-- [ ] No module-level functions (except decorators and helpers)?
+- [ ] No module-level functions (only `main`/`build_registry`/`build_root_parser`/`register_all_wrappers`, module `__getattr__`, and decorators)?
+- [ ] No global variables (constants are class attributes; no module-level `logger`)?
 - [ ] CLI commands use command classes (not decorators)?
 - [ ] Utilities implemented as classes with methods?
 - [ ] Classes have clear responsibility (single purpose)?
