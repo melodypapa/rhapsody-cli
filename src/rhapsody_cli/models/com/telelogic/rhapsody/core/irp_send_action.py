@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_action import IRPAction
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
 
 
 class IRPSendAction(IRPAction):
@@ -51,7 +49,6 @@ class IRPSendAction(IRPAction):
         Reference:
             com.telelogic.rhapsody.core.IRPSendAction::getEvent()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 
         return cast(IRPEvent, self.wrap(self.get_com_property(self._com, "event")))
 
@@ -77,7 +74,6 @@ class IRPSendAction(IRPAction):
         Reference:
             com.telelogic.rhapsody.core.IRPSendAction::getInvokedOperation()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
 
         return cast(IRPInterfaceItem, self.wrap(self.get_com_property(self._com, "invokedOperation")))
 

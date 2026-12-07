@@ -6,14 +6,12 @@ Canonical module for :class:`IRPPort`; see the class requirement document at
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 
 
 class IRPPort(IRPInstance):
@@ -105,7 +103,6 @@ class IRPPort(IRPInstance):
         Reference:
             com.telelogic.rhapsody.core.IRPPort::getPortContract()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 
         return cast(IRPClass, self.wrap(self.get_com_property(self._com, "portContract")))
 

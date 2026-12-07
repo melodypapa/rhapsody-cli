@@ -6,13 +6,11 @@ Canonical module for :class:`IRPAssociationClass`; see the class requirement doc
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
+from typing import cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
 
 class IRPAssociationClass(IRPClass):
@@ -38,7 +36,6 @@ class IRPAssociationClass(IRPClass):
         Reference:
             com.telelogic.rhapsody.core.IRPAssociationClass::getEnd1()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
         return cast(IRPRelation, self.wrap(self.get_com_property(self._com, "end1")))
 
@@ -52,7 +49,6 @@ class IRPAssociationClass(IRPClass):
         Reference:
             com.telelogic.rhapsody.core.IRPAssociationClass::getEnd2()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
         return cast(IRPRelation, self.wrap(self.get_com_property(self._com, "end2")))
 

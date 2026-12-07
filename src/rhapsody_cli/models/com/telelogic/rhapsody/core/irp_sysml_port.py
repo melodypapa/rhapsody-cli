@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 
 if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
@@ -89,7 +89,6 @@ class IRPSysMLPort(IRPInstance):
         Reference:
             com.telelogic.rhapsody.core.IRPSysMLPort::getType()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 
         return cast(IRPClassifier, self.wrap(self.get_com_property(self._com, "type")))
 
@@ -127,7 +126,6 @@ class IRPSysMLPort(IRPInstance):
                 com.telelogic.rhapsody.core.IRPSysMLPort toPort,
                 com.telelogic.rhapsody.core.IRPPackage newOwner)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
 
         assoc_com = assoc._com if assoc is not None else None
         return cast(IRPLink, self.wrap(self.call_com(lambda: self._com.addLink(from_part._com, to_part._com, assoc_com, to_port._com, new_owner._com))))

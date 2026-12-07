@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
 
 class IRPCallOperation(IRPState):
@@ -36,7 +34,6 @@ class IRPCallOperation(IRPState):
         Reference:
             com.telelogic.rhapsody.core.IRPCallOperation::getOperation()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
 
         return cast(IRPInterfaceItem, self.wrap(self.get_com_property(self._com, "operation")))
 
@@ -62,7 +59,6 @@ class IRPCallOperation(IRPState):
         Reference:
             com.telelogic.rhapsody.core.IRPCallOperation::getTarget()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
         return cast(IRPRelation, self.wrap(self.get_com_property(self._com, "target")))
 

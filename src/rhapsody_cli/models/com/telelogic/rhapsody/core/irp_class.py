@@ -5,17 +5,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
 
 class IRPClass(IRPClassifier):
@@ -75,7 +75,6 @@ class IRPClass(IRPClassifier):
         Reference:
             com.telelogic.rhapsody.core.IRPClass::addConstructor(java.lang.String argumentsData)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 
         return cast(IRPOperation, self.wrap(self.call_com(lambda: self._com.addConstructor(arguments_data))))
 
@@ -88,7 +87,6 @@ class IRPClass(IRPClassifier):
         Reference:
             com.telelogic.rhapsody.core.IRPClass::addDestructor()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 
         return cast(IRPOperation, self.wrap(self.call_com(lambda: self._com.addDestructor())))
 
@@ -141,7 +139,6 @@ class IRPClass(IRPClassifier):
         Reference:
             com.telelogic.rhapsody.core.IRPClass::addEventReception(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
 
         return cast(IRPEventReception, self.wrap(self.call_com(lambda: self._com.addEventReception(name))))
 
@@ -209,7 +206,6 @@ class IRPClass(IRPClassifier):
                 com.telelogic.rhapsody.core.IRPPort fromPort,
                 com.telelogic.rhapsody.core.IRPPort toPort)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
 
         return cast(IRPLink, self.wrap(self.call_com(lambda: self._com.addLink(from_part._com, to_part._com, assoc._com, from_port._com, to_port._com))))
 
@@ -239,7 +235,6 @@ class IRPClass(IRPClassifier):
                 com.telelogic.rhapsody.core.IRPInstance classPort,
                 com.telelogic.rhapsody.core.IRPRelation assoc)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
 
         return cast(IRPLink, self.wrap(self.call_com(lambda: self._com.addLinkToPartViaPort(to_part._com, part_port._com, class_port._com, assoc._com))))
 
@@ -255,7 +250,6 @@ class IRPClass(IRPClassifier):
         Reference:
             com.telelogic.rhapsody.core.IRPClass::addReception(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
 
         return cast(IRPEventReception, self.wrap(self.call_com(lambda: self._com.addReception(name))))
 
@@ -271,7 +265,6 @@ class IRPClass(IRPClassifier):
         Reference:
             com.telelogic.rhapsody.core.IRPClass::addTriggeredOperation(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 
         return cast(IRPOperation, self.wrap(self.call_com(lambda: self._com.addTriggeredOperation(name))))
 
@@ -287,7 +280,6 @@ class IRPClass(IRPClassifier):
         Reference:
             com.telelogic.rhapsody.core.IRPClass::addType(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
         return cast(IRPType, self.wrap(self.call_com(lambda: self._com.addType(name))))
 

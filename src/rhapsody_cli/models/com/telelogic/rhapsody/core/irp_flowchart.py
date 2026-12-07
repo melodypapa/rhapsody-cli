@@ -4,20 +4,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_accept_time_event import IRPAcceptTimeEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_object_node import IRPObjectNode
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_pin import IRPPin
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_swimlane import IRPSwimlane
 
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_accept_event_action import IRPAcceptEventAction
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_accept_time_event import IRPAcceptTimeEvent
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_activity_diagram import IRPActivityDiagram
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_call_operation import IRPCallOperation
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_object_node import IRPObjectNode
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_pin import IRPPin
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_swimlane import IRPSwimlane
 
 
 class IRPFlowchart(IRPStatechart):
@@ -146,7 +146,6 @@ class IRPFlowchart(IRPStatechart):
         Reference:
             com.telelogic.rhapsody.core.IRPFlowchart::addAcceptTimeEvent(java.lang.String name, com.telelogic.rhapsody.core.IRPState parent)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_accept_time_event import IRPAcceptTimeEvent
 
         return cast(IRPAcceptTimeEvent, self.wrap(self.call_com(lambda: self._com.addAcceptTimeEvent(name, parent._com))))
 
@@ -162,7 +161,6 @@ class IRPFlowchart(IRPStatechart):
         Reference:
             com.telelogic.rhapsody.core.IRPFlowchart::addActivityParameter(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_pin import IRPPin
 
         return cast(IRPPin, self.wrap(self.call_com(lambda: self._com.addActivityParameter(name))))
 
@@ -214,7 +212,6 @@ class IRPFlowchart(IRPStatechart):
         Reference:
             com.telelogic.rhapsody.core.IRPFlowchart::addObjectNode(java.lang.String name, com.telelogic.rhapsody.core.IRPState parent)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_object_node import IRPObjectNode
 
         return cast(IRPObjectNode, self.wrap(self.call_com(lambda: self._com.addObjectNode(name, parent._com))))
 
@@ -244,7 +241,6 @@ class IRPFlowchart(IRPStatechart):
         Reference:
             com.telelogic.rhapsody.core.IRPFlowchart::addSwimlane(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_swimlane import IRPSwimlane
 
         return cast(IRPSwimlane, self.wrap(self.call_com(lambda: self._com.addSwimlane(name))))
 

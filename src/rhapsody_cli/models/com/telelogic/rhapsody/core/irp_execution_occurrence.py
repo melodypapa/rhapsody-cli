@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
 
 class IRPExecutionOccurrence(IRPModelElement):
@@ -35,7 +33,6 @@ class IRPExecutionOccurrence(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPExecutionOccurrence::getMessage()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_message import IRPMessage
 
         return cast(IRPMessage, self.wrap(self.get_com_property(self._com, "message")))
 

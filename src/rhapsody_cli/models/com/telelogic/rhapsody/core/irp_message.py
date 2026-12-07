@@ -4,16 +4,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_association_role import IRPAssociationRole
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sysml_port import IRPSysMLPort
 
 if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_association_role import IRPAssociationRole
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_execution_occurrence import IRPExecutionOccurrence
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sysml_port import IRPSysMLPort
 
 
 class IRPMessage(IRPModelElement):
@@ -83,7 +83,6 @@ class IRPMessage(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPMessage::getCommunicationConnection()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_association_role import IRPAssociationRole
 
         return cast(IRPAssociationRole, self.wrap(self.get_com_property(self._com, "communicationConnection")))
 
@@ -190,7 +189,6 @@ class IRPMessage(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPMessage::getFlowPort()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sysml_port import IRPSysMLPort
 
         return cast(IRPSysMLPort, self.wrap(self.get_com_property(self._com, "flowPort")))
 
@@ -222,7 +220,6 @@ class IRPMessage(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPMessage::getFormalInterfaceItem()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
 
         return cast(IRPInterfaceItem, self.wrap(self.get_com_property(self._com, "formalInterfaceItem")))
 
@@ -314,7 +311,6 @@ class IRPMessage(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPMessage::getPort()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
 
         return cast(IRPPort, self.wrap(self.get_com_property(self._com, "Port")))
 

@@ -9,18 +9,18 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.exceptions.core import RhapsodyDeprecatedException
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collaboration import IRPCollaboration
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_configuration import IRPConfiguration
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_profile import IRPProfile
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_progress_bar import IRPProgressBar
 
 if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collaboration import IRPCollaboration
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_configuration import IRPConfiguration
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_profile import IRPProfile
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_progress_bar import IRPProgressBar
 
 
 class IRPProject(IRPPackage):
@@ -80,7 +80,6 @@ class IRPProject(IRPPackage):
         Reference:
             com.telelogic.rhapsody.core.IRPProject::findComponent(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
 
         return cast(IRPComponent, self.wrap(self.call_com(lambda: self._com.findComponent(name))))
 
@@ -123,7 +122,6 @@ class IRPProject(IRPPackage):
         Reference:
             com.telelogic.rhapsody.core.IRPProject::addComponent(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
 
         return cast(IRPComponent, self.wrap(self.call_com(lambda: self._com.addComponent(name))))
 
@@ -149,7 +147,6 @@ class IRPProject(IRPPackage):
         Reference:
             com.telelogic.rhapsody.core.IRPProject::getActiveConfiguration()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_configuration import IRPConfiguration
 
         return cast(IRPConfiguration, self.wrap(self.get_com_property(self._com, "activeConfiguration")))
 
@@ -176,7 +173,6 @@ class IRPProject(IRPPackage):
         Reference:
             com.telelogic.rhapsody.core.IRPProject::getActiveComponent()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
 
         return cast(IRPComponent, self.wrap(self.get_com_property(self._com, "activeComponent")))
 
@@ -217,7 +213,6 @@ class IRPProject(IRPPackage):
         Reference:
             com.telelogic.rhapsody.core.IRPProject::getNewCollaboration()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collaboration import IRPCollaboration
 
         return cast(IRPCollaboration, self.wrap(self.call_com(lambda: self._com.getNewCollaboration())))
 
@@ -234,7 +229,6 @@ class IRPProject(IRPPackage):
         Reference:
             com.telelogic.rhapsody.core.IRPProject::addProfile(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_profile import IRPProfile
 
         return cast(IRPProfile, self.wrap(self.call_com(lambda: self._com.addProfile(name))))
 
@@ -846,7 +840,6 @@ class IRPProject(IRPPackage):
             com.telelogic.rhapsody.core.IRPProject::getNewProgressBar(int amount, java.lang.String name)
             pywin32 IRPProject.getNewProgressBar(amount: int, name: str) -> IRPProgressBar
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_progress_bar import IRPProgressBar
 
         return cast(IRPProgressBar, self.wrap(self.call_com(lambda: self._com.getNewProgressBar(amount, name))))
 

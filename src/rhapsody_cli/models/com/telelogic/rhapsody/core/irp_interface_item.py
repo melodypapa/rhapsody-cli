@@ -6,14 +6,12 @@ Canonical module for :class:`IRPInterfaceItem`; see the class requirement docume
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
 
 
 class IRPInterfaceItem(IRPClassifier):
@@ -49,7 +47,6 @@ class IRPInterfaceItem(IRPClassifier):
         Reference:
             com.telelogic.rhapsody.core.IRPInterfaceItem::addArgument(java.lang.String newVal)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
 
         return cast(IRPArgument, self.wrap(self.call_com(lambda: self._com.addArgument(new_val))))
 
@@ -71,7 +68,6 @@ class IRPInterfaceItem(IRPClassifier):
         Reference:
             com.telelogic.rhapsody.core.IRPInterfaceItem::addArgumentBeforePosition(java.lang.String newVal, int pos)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
 
         return cast(IRPArgument, self.wrap(self.call_com(lambda: self._com.addArgumentBeforePosition(new_val, pos - 1))))
 
