@@ -15,8 +15,21 @@ from rhapsody_cli.exchange.schema import (
     RHAPSODY_MODEL_KEY,
     SCHEMA_VERSION,
     VERSION_KEY,
+    is_diagram_type,
     normalize_exchange_type,
 )
+
+
+@pytest.mark.parametrize("element_type", ["ObjectModelDiagram", "SequenceDiagram", "ActivityDiagram", "StatechartDiagram"])
+def test_is_diagram_type_accepts_diagram_metaclasses(element_type: str) -> None:
+    """SWR_XCH_015: curated and generic diagram types are detected."""
+    assert is_diagram_type(element_type) is True
+
+
+@pytest.mark.parametrize("element_type", ["Class", "Package", "Diagram", "DiagramView", "DiagramElement"])
+def test_is_diagram_type_rejects_non_diagrams(element_type: str) -> None:
+    """SWR_XCH_015: plain elements and diagram helper classes are not diagrams."""
+    assert is_diagram_type(element_type) is False
 
 
 def test_schema_version_is_three() -> None:

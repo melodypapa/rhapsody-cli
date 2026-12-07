@@ -5,6 +5,7 @@ SWR_XCH_006: Element Find-or-Create (uses RhapsodyModelHelper)
 SWR_XCH_008: Core Type-Specific Fields
 SWR_XCH_009: Error Handling and Skip-on-Unsupported
 SWR_XCH_014: Generic Element Exchange
+SWR_XCH_015: Diagram exchange order and graphical geometry
 """
 
 import logging
@@ -13,7 +14,7 @@ from typing import Callable, Dict, List, Optional, Tuple, TypedDict, Union, cast
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
-from rhapsody_cli.exchange.schema import CHILDREN_KEY, DESCRIPTION_KEY, NAME_KEY, RHAPSODY_MODEL_KEY, TYPE_KEY, normalize_exchange_type
+from rhapsody_cli.exchange.schema import CHILDREN_KEY, DESCRIPTION_KEY, GEOMETRY_KEY, GRAPHICS_KEY, NAME_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, TYPE_KEY, is_diagram_type, normalize_exchange_type
 from rhapsody_cli.exchange.validation import count_elements, validate_document
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
@@ -40,6 +41,7 @@ logger = logging.getLogger(__name__)
 # (owning container, element document, found/created element — None when skipped)
 _Triple = Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement]]
 _DeferredInterface = Tuple[IRPPort, IRPClass, str, bool]
+_DiagramTask = Tuple[IRPModelElement, Dict[str, object]]
 
 
 class _ImportStats(TypedDict):
@@ -66,6 +68,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
     #: Interface adds Rhapsody rejects until the wiring pass ends are retried there.
     _deferred_interfaces: List[_DeferredInterface] = []
 
+    #: Document project name; references to it are container metadata, not elements.
+    _document_project_name: str = ""
+
     def import_template(self, data: Dict[str, object], root_element: IRPModelElement) -> _ImportStats:
         """Import elements from data['rhapsody-model'] as children of root_element.
 
@@ -91,17 +96,21 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 or an element document is malformed.
         """
         validate_document(data)
+        project_name = data.get(PROJECT_KEY)
+        self._document_project_name = str(project_name) if isinstance(project_name, str) else ""
         self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
         self._deferred_interfaces = []
         self.project = root_element  # type: ignore[assignment]
         triples: List[_Triple] = []
+        diagrams: List[_DiagramTask] = []
         for spec in cast(List[Dict[str, object]], data.get(RHAPSODY_MODEL_KEY, [])):
-            self._create_tree(root_element, spec, triples)
+            self._create_tree(root_element, spec, triples, diagrams)
         for parent, spec, element in triples:
             self._wire_element(parent, spec, element)
         for port, iface, name, provided in self._deferred_interfaces:
             call = partial(port.add_provided_interface if provided else port.add_required_interface, iface)
             self._try_call(f"add {'provided' if provided else 'required'} interface '{name}'", call)
+        self._flush_diagrams(diagrams, triples)
         self._deferred_interfaces = []
         return self.exchange_stats
 
@@ -237,15 +246,24 @@ class RhapsodyImporter(RhapsodyModelHelper):
         Overrides the helper so every reference site (return_type, data_type,
         relations, ports, …) reports unresolved names instead of only logging.
         The metaclass preference (Package/Class name collisions) is inherited.
+        The document's project name is container metadata, not an element
+        reference, so it is ignored rather than reported as unresolved.
         """
+        if self._document_project_name and name == self._document_project_name:
+            return None
         element = super().resolve_classifier(name, meta_class)
         if element is None:
             if self.exchange_stats is not None:
                 self.exchange_stats["unresolved"].append({"name": name})
         return element
 
-    def _create_tree(self, parent: IRPModelElement, spec: Dict[str, object], triples: "List[_Triple]") -> None:
-        """Phase 1: create this element and recursively create its children."""
+    def _create_tree(self, parent: IRPModelElement, spec: Dict[str, object], triples: "List[_Triple]", diagrams: "Optional[List[_DiagramTask]]" = None) -> None:
+        """Phase 1: create non-diagram elements; queue diagrams for the last pass."""
+        if diagrams is None:
+            diagrams = []
+        if is_diagram_type(cast(str, spec.get(TYPE_KEY, ""))):
+            diagrams.append((parent, spec))
+            return
         try:
             element = self._create_element(parent, spec)
         except RhapsodyRuntimeException as exc:
@@ -256,7 +274,33 @@ class RhapsodyImporter(RhapsodyModelHelper):
             return
         triples.append((parent, spec, element))
         for child_spec in cast(List[Dict[str, object]], spec.get(CHILDREN_KEY, [])):
-            self._create_tree(element, child_spec, triples)
+            self._create_tree(element, child_spec, triples, diagrams)
+
+    def _flush_diagrams(self, diagrams: List[_DiagramTask], triples: "List[_Triple]") -> None:
+        """Last import pass: replace old diagrams, then create and wire new ones."""
+        while diagrams:
+            parent, spec = diagrams.pop(0)
+            element_type = cast(str, spec[TYPE_KEY])
+            name = cast(str, spec[NAME_KEY])
+            try:
+                existing = self.find_child_by_name(parent, element_type, name)
+                if existing is not None:
+                    existing.delete_from_project()
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._skip(parent, spec, exc)
+                continue
+            try:
+                element = self._create_element(parent, spec)
+            except RhapsodyRuntimeException as exc:
+                self._skip(parent, spec, exc)
+                triples.append((parent, spec, None))
+                continue
+            start = len(triples)
+            triples.append((parent, spec, element))
+            for child_spec in cast(List[Dict[str, object]], spec.get(CHILDREN_KEY, [])):
+                self._create_tree(element, child_spec, triples, diagrams)
+            for triple in triples[start:]:
+                self._wire_element(*triple)
 
     def _skip(self, parent: IRPModelElement, spec: Dict[str, object], error: Exception) -> None:
         """Record an element that was not created, together with its nested specs."""
@@ -388,21 +432,23 @@ class RhapsodyImporter(RhapsodyModelHelper):
             self._apply_hyperlink_extras(cast(IRPHyperLink, element), spec)
         elif element_type == "TableView":
             self._apply_table_view_extras(cast(IRPTableView, element), spec)
-        elif element_type in ("ObjectModelDiagram", "SequenceDiagram"):
+        elif is_diagram_type(element_type):
             self._apply_diagram_extras(element, spec)
 
     def _process_element(self, parent: IRPModelElement, spec: Dict[str, object]) -> Optional[IRPModelElement]:
         """Create and fully wire one spec subtree (single-spec convenience path).
 
-        ``import_template`` no longer uses this — it walks two phases over the
-        whole document. Kept for callers/tests that import one spec at a time;
-        it runs the same two phases on just this subtree.
+        ``import_template`` no longer uses this — it walks three passes over
+        the whole document. Kept for callers/tests that import one spec at a
+        time; it runs the same three passes on just this subtree.
         """
         triples: List[_Triple] = []
-        self._create_tree(parent, spec, triples)
+        diagrams: List[_DiagramTask] = []
+        self._create_tree(parent, spec, triples, diagrams)
         for triple_parent, triple_spec, element in triples:
             self._wire_element(triple_parent, triple_spec, element)
-        return triples[0][2]
+        self._flush_diagrams(diagrams, triples)
+        return triples[0][2] if triples else None
 
     def _apply_operation_extras(self, operation: IRPOperation, spec: Dict[str, object]) -> None:
         """Apply Operation-specific fields: return_type, is_static, arguments."""
@@ -782,6 +828,21 @@ class RhapsodyImporter(RhapsodyModelHelper):
             self._try_call(f"add table scope '{target.name}'", partial(collection.add_item, target))
         self._try_call(f"set table scope on '{view.name}'", partial(view.set_scope, collection))
 
+    def _geometry_tuple(self, graphic: Dict[str, object], name: str, diagram_name: str) -> Tuple[int, int, int, int]:
+        """Read optional graphic geometry, using defaults when absent/invalid."""
+        defaults = (20, 20, 80, 50)
+        geometry = graphic.get(GEOMETRY_KEY)
+        if geometry is None:
+            return defaults
+        try:
+            if not isinstance(geometry, dict):
+                raise ValueError("geometry must be a mapping")
+            values = tuple(int(str(geometry[key]).strip()) for key in ("x", "y", "width", "height"))
+        except (KeyError, TypeError, ValueError):
+            self._warn("Invalid geometry for graphic '%s' in diagram '%s'; using defaults", name, diagram_name)
+            return defaults
+        return cast(Tuple[int, int, int, int], values)
+
     def _apply_diagram_extras(self, diagram: IRPModelElement, spec: Dict[str, object]) -> None:
         """Populate a diagram with resolved elements and restore graphics."""
         typed_diagram = cast(IRPDiagram, diagram)
@@ -792,7 +853,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 self._warn("Cannot resolve diagram element '%s' for diagram '%s'; skipped", name, typed_diagram.name)
                 continue
             resolved.append(resolved_element)
-        if resolved:
+        graphics = cast(List[Dict[str, object]], spec.get(GRAPHICS_KEY, []))
+        has_geometry = any(isinstance(g, dict) and g.get(GEOMETRY_KEY) is not None for g in graphics)
+        if resolved and not has_geometry:
             try:
                 elements = self.app.create_new_collection()
                 relations = self.app.create_new_collection()
@@ -804,7 +867,11 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 )
             except Exception as exc:
                 self._warn("Cannot populate diagram '%s' (%s); skipped", typed_diagram.name, exc)
-        for graphic in cast(List[Dict[str, object]], spec.get("graphics", [])):
+        for graphic in graphics:
+            if graphic.get("type") == "IRPGraphEdge":
+                # Edges are relations between restored nodes; Rhapsody rejects
+                # adding their model element as a standalone graph node.
+                continue
             graphic_name = graphic.get("model_element")
             if not graphic_name:
                 continue
@@ -813,9 +880,10 @@ class RhapsodyImporter(RhapsodyModelHelper):
             if model_element is None:
                 self._warn("Cannot resolve graphic model element '%s' for diagram '%s'; skipped", name, typed_diagram.name)
                 continue
+            x, y, width, height = self._geometry_tuple(graphic, name, typed_diagram.name)
             self._try_call(
                 f"restore graphic for '{name}'",
-                partial(typed_diagram.add_new_node_for_element, model_element, 20, 20, 80, 50),
+                partial(typed_diagram.add_new_node_for_element, model_element, x, y, width, height),
             )
 
     def _apply_statechart_extras(self, chart: IRPStatechart, spec: Dict[str, object]) -> None:
