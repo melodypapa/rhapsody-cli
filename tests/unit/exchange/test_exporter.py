@@ -274,6 +274,15 @@ class TestExportReferencePaths:
 
         assert exporter._reference(target) == "Pkg::Iface"
 
+    def test_reference_appends_name_when_path_ends_at_owner(self) -> None:
+        exporter = _make_exporter()
+        exporter._root_path = "Root"
+        target = MagicMock()
+        target.name = "port_0_implicitContract"
+        target.get_full_path_name.return_value = "Root::Pkg::port_0"
+
+        assert exporter._reference(target) == "Pkg::port_0::port_0_implicitContract"
+
     def test_returns_name_when_full_path_is_unavailable(self) -> None:
         exporter = _make_exporter()
         target = SimpleNamespace(name="int")
@@ -664,6 +673,27 @@ class TestExportPort:
         assert result["is_behavioral"] is True
         assert result["is_reversed"] is False
         assert result["contract"] == "IFoo"
+
+    def test_omits_implicit_contract(self) -> None:
+        """Rhapsody's <port>_implicitContract means no explicit contract is set."""
+        contract = MagicMock()
+        contract.name = "p1_implicitContract"
+        port = MagicMock()
+        port.meta_class = "Port"
+        port.name = "p1"
+        port.is_behavioral = None
+        port.is_reversed = None
+        port.port_contract = contract
+        port.provided_interfaces = []
+        port.required_interfaces = []
+        port.stereotypes = []
+        port.all_tags = []
+        exporter = _make_exporter()
+
+        result = exporter._export_element(port)
+
+        assert result is not None
+        assert "contract" not in result
 
     def test_emits_provided_and_required_interfaces(self) -> None:
         iface1 = MagicMock()

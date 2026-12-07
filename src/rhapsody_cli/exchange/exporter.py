@@ -275,9 +275,13 @@ class RhapsodyExporter(RhapsodyModelHelper):
         if is_reversed is not None:
             spec["is_reversed"] = bool(is_reversed)
         contract = self._safe_read(lambda: port.port_contract)
-        contract_name = self._reference(contract)
-        if contract_name:
-            spec["contract"] = contract_name
+        contract_name = self._safe_read(lambda: contract.name) if contract is not None else None
+        # Rhapsody creates a <port>_implicitContract class when no explicit
+        # contract is set; exporting it would fake a contract the port lacks.
+        if isinstance(contract_name, str) and not contract_name.endswith("_implicitContract"):
+            reference = self._reference(contract)
+            if reference:
+                spec["contract"] = reference
         provided = self._interface_names(self._safe_read(lambda: port.provided_interfaces))
         if provided:
             spec["provided_interfaces"] = provided
@@ -463,12 +467,19 @@ class RhapsodyExporter(RhapsodyModelHelper):
             return None
         wrapped = self._wrap_if_needed(element)
         path = self._safe_read(lambda: wrapped.get_full_path_name())
-        if isinstance(path, str) and path:
-            prefix = self._root_path + "::"
-            if self._root_path and path.startswith(prefix):
-                return path[len(prefix) :]
-            return path
         name = self._safe_read(lambda: wrapped.name)
+        if isinstance(path, str) and path:
+            parts = path.split("::")
+            # Implicit contract classes are nested under their port, but Rhapsody
+            # reports the port's path for them; append their own name so the
+            # reference still resolves to the Class, not the Port.
+            if isinstance(name, str) and name and parts[-1] != name:
+                parts.append(name)
+            reference = "::".join(parts)
+            prefix = self._root_path + "::"
+            if self._root_path and reference.startswith(prefix):
+                return reference[len(prefix) :]
+            return reference
         return str(name) if name is not None else None
 
     def _safe_read(self, read: Callable[[], _T]) -> Optional[_T]:

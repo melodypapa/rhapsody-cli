@@ -339,6 +339,39 @@ class TestResolveClassifierByPath:
         assert resolved is leaf
         recursive.assert_not_called()
 
+    def test_unresolved_path_does_not_trigger_recursive_search(self) -> None:
+        root = MagicMock()
+        root.get_nested_elements.return_value = []
+        importer = _make_importer(project=root)
+
+        with patch.object(importer, "_find_element_by_name") as by_name, patch.object(importer, "_find_element_by_name_and_type") as by_type:
+            resolved = importer.resolve_classifier("Missing::Iface", "Class")
+
+        assert resolved is None
+        by_name.assert_not_called()
+        by_type.assert_not_called()
+
+    def test_nested_contract_class_resolves_under_its_port(self) -> None:
+        contract = MagicMock()
+        contract.name = "port_0_implicitContract"
+        contract.meta_class = "Class"
+        contract.get_nested_elements.return_value = []
+        port = MagicMock()
+        port.name = "port_0"
+        port.meta_class = "Port"
+        port.get_nested_elements.return_value = [contract]
+        package = MagicMock()
+        package.name = "Pkg"
+        package.meta_class = "Package"
+        package.get_nested_elements.return_value = [port]
+        root = MagicMock()
+        root.get_nested_elements.return_value = [package]
+        importer = _make_importer(project=root)
+
+        resolved = importer.resolve_classifier("Pkg::port_0::port_0_implicitContract", "Class")
+
+        assert resolved is contract
+
     def test_path_outside_import_root_resolves_from_project(self) -> None:
         leaf = MagicMock()
         leaf.name = "SomeEvent"

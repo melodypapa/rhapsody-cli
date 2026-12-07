@@ -394,6 +394,11 @@ class RhapsodyModelHelper:
         by_path = self.resolve_by_path(name, meta_class)
         if by_path is not None:
             return by_path
+        # A path-shaped name can only be resolved by descent; searching the
+        # whole project for a literal "::" name is guaranteed to miss and is
+        # the main source of slow imports for documents with full paths.
+        if "::" in name:
+            return None
         if meta_class is not None:
             typed = self._find_element_by_name_and_type(self.project, name, normalize_exchange_type(meta_class))
             if typed is not None:
