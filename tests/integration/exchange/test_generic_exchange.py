@@ -16,7 +16,7 @@ import pytest
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exchange.exporter import RhapsodyExporter
 from rhapsody_cli.exchange.importer import RhapsodyImporter
-from rhapsody_cli.exchange.schema import CHILDREN_KEY, TYPE_KEY, ExchangeSchema
+from rhapsody_cli.exchange.schema import ExchangeSchema
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 
@@ -25,7 +25,7 @@ def _walk(specs: List[Dict[str, object]]) -> Iterator[Dict[str, object]]:
     """Yield every element document at any depth."""
     for spec in specs:
         yield spec
-        yield from _walk(cast(List[Dict[str, object]], spec.get(CHILDREN_KEY, [])))
+        yield from _walk(cast(List[Dict[str, object]], spec.get(ExchangeSchema.CHILDREN_KEY, [])))
 
 
 @pytest.mark.integration
@@ -47,7 +47,7 @@ class TestGenericExchange:
             exporter = RhapsodyExporter(app=rhapsody_app)
             data = exporter.export(source)
             specs = cast(List[Dict[str, object]], data["rhapsody-model"])
-            exported = next(spec for spec in specs if spec[TYPE_KEY] == comment.meta_class and spec["name"] == name)
+            exported = next(spec for spec in specs if spec[ExchangeSchema.TYPE_KEY] == comment.meta_class and spec["name"] == name)
             assert exported["description"] == "Generic exchange note"
             assert exporter.exchange_stats is not None
             assert exporter.exchange_stats["skipped"] == []
@@ -79,9 +79,9 @@ class TestGenericExchange:
 
             data = RhapsodyExporter(app=rhapsody_app).export(pkg)
             specs = list(_walk(cast(List[Dict[str, object]], data["rhapsody-model"])))
-            relation_specs = [spec for spec in specs if ExchangeSchema.normalize_type(cast(str, spec[TYPE_KEY])) == "Relation"]
+            relation_specs = [spec for spec in specs if ExchangeSchema.normalize_type(cast(str, spec[ExchangeSchema.TYPE_KEY])) == "Relation"]
 
-            assert relation_specs, [spec[TYPE_KEY] for spec in specs]
+            assert relation_specs, [spec[ExchangeSchema.TYPE_KEY] for spec in specs]
             assert all("from" in spec and "to" in spec for spec in relation_specs)
         finally:
             pkg.delete_from_project()

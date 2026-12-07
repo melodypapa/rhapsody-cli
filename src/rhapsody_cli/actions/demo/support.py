@@ -17,8 +17,6 @@ from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.cli.formatters import OutputFormatter
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
-DEMO_ROOT = Path(tempfile.gettempdir()) / "rhapsody-cli-demo"
-
 
 class DemoSummary(TypedDict):
     """Structured outcome of one demo run: steps, results, and skips."""
@@ -31,6 +29,8 @@ class DemoSummary(TypedDict):
 
 class DemoRunner:
     """Records one demo's step outcomes and renders the final summary."""
+
+    DEMO_ROOT = Path(tempfile.gettempdir()) / "rhapsody-cli-demo"
 
     def __init__(self, name: str) -> None:
         """Start an empty run for the named example."""
@@ -113,7 +113,7 @@ class DemoRunner:
         app.save_all()
         if language is not None:
             self.step(f"Set application language to {language}", lambda: self._set_application_language(app, language))
-        example_root = DEMO_ROOT / example_name
+        example_root = DemoRunner.DEMO_ROOT / example_name
         example_root.mkdir(parents=True, exist_ok=True)
         work_dir = example_root / uuid4().hex
         work_dir.mkdir(exist_ok=False)
@@ -145,7 +145,7 @@ class DemoRunner:
         if keep or run_directory is None:
             return
 
-        expected_parent = (DEMO_ROOT / self.name).resolve()
+        expected_parent = (DemoRunner.DEMO_ROOT / self.name).resolve()
         resolved_directory = run_directory.resolve()
         if resolved_directory.parent != expected_parent:
             raise RuntimeError(f"refusing to remove demo directory outside {expected_parent}")

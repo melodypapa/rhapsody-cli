@@ -20,8 +20,6 @@ except ImportError:  # pragma: no cover - pywin32 is Windows-only
 from rhapsody_cli.exceptions import RhapsodyConnectionError, RhapsodyRuntimeException
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_application import IRPApplication
 
-_PROG_ID = "Rhapsody2.Application.1"
-
 
 class RhapsodyApplication(IRPApplication):
     """Connects to the Rhapsody application and exposes its COM surface.
@@ -32,6 +30,8 @@ class RhapsodyApplication(IRPApplication):
     (:meth:`connect`, :meth:`disconnect`) that selects attach-vs-launch
     behaviour — pure Python orchestration with no COM member of its own.
     """
+
+    PROG_ID = "Rhapsody2.Application.1"
 
     def __init__(self, com_obj: Any) -> None:
         """Initialize with a COM object representing IRPApplication.
@@ -66,7 +66,7 @@ class RhapsodyApplication(IRPApplication):
         if client is None:
             raise RhapsodyConnectionError("pywin32 is not available; Rhapsody automation requires Windows.")
         try:
-            com_obj = cls.call_com(lambda: client.GetActiveObject(_PROG_ID))
+            com_obj = cls.call_com(lambda: client.GetActiveObject(RhapsodyApplication.PROG_ID))
         except RhapsodyRuntimeException as exc:
             raise RhapsodyConnectionError(f"No running Rhapsody instance found: {exc}") from exc
         return cls(com_obj)
@@ -86,7 +86,7 @@ class RhapsodyApplication(IRPApplication):
         if client is None:
             raise RhapsodyConnectionError("pywin32 is not available; Rhapsody automation requires Windows.")
         try:
-            com_obj = cls.call_com(lambda: client.Dispatch(_PROG_ID))
+            com_obj = cls.call_com(lambda: client.Dispatch(RhapsodyApplication.PROG_ID))
         except RhapsodyRuntimeException as exc:
             raise RhapsodyConnectionError(f"Failed to launch Rhapsody: {exc}") from exc
         return cls(com_obj)

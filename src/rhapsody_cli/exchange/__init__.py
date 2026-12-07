@@ -4,16 +4,13 @@ Public API:
     - RhapsodyImporter: YAML dict -> Rhapsody model
     - RhapsodyExporter: Rhapsody model -> YAML dict
     - RhapsodyYaml: file I/O wrapper around PyYAML and JSON (format by extension)
-    - SCHEMA_VERSION: YAML schema format version (currently 2)
+    - ExchangeSchema: schema version, document keys and type helpers
 """
 
-from rhapsody_cli.exchange.schema import PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, VERSION_KEY
+from rhapsody_cli.exchange.schema import ExchangeSchema
 
 __all__ = [
-    "PROJECT_KEY",
-    "RHAPSODY_MODEL_KEY",
-    "SCHEMA_VERSION",
-    "VERSION_KEY",
+    "ExchangeSchema",
 ]
 
 # RhapsodyImporter, RhapsodyExporter, RhapsodyYaml are imported lazily by actions

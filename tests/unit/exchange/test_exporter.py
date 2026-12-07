@@ -34,7 +34,7 @@ import pytest
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.exporter import _EXPORTERS, RhapsodyExporter
-from rhapsody_cli.exchange.schema import CURATED_TYPES, SCHEMA_VERSION
+from rhapsody_cli.exchange.schema import ExchangeSchema
 from rhapsody_cli.models import register_all_wrappers
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -141,7 +141,7 @@ class TestExport:
 
         result = exporter.export(project)
 
-        assert result["version"] == SCHEMA_VERSION
+        assert result["version"] == ExchangeSchema.SCHEMA_VERSION
         assert result["project"] == "MyProject"
         assert result["rhapsody-model"] == []
 
@@ -821,7 +821,7 @@ class TestExportStats:
 
         data = exporter.export(project)
 
-        assert data["version"] == SCHEMA_VERSION  # file schema version
+        assert data["version"] == ExchangeSchema.SCHEMA_VERSION  # file schema version
         stats = exporter.exchange_stats
         assert stats is not None
         assert stats["elements"] == 2
@@ -949,7 +949,7 @@ class TestGenericExport:
 
     def test_dispatch_table_matches_the_curated_types(self) -> None:
         """The exporter and the importer agree on which types are curated."""
-        assert set(_EXPORTERS) == CURATED_TYPES
+        assert set(_EXPORTERS) == ExchangeSchema.CURATED_TYPES
 
     def test_exports_association_end_through_the_relation_exporter(self) -> None:
         """A live association reports 'AssociationEnd'; the literal 'Relation' never appears."""

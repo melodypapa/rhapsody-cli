@@ -11,20 +11,20 @@
 
 **ID:** UTS_XCH_00001
 **Traces-To:** SWR_XCH_005
-**Title:** SCHEMA_VERSION and key constants are correctly defined
+**Title:** ExchangeSchema version and key constants are correctly defined
 **Type:** Unit
 **Priority:** High
 **Description:**
-Verify `SCHEMA_VERSION = 1` (int), `VERSION_KEY = "version"`, `PROJECT_KEY = "project"`, `RHAPSODY_MODEL_KEY = "rhapsody-model"`.
+Verify `ExchangeSchema.SCHEMA_VERSION = 1` (int), `ExchangeSchema.VERSION_KEY = "version"`, `ExchangeSchema.PROJECT_KEY = "project"`, `ExchangeSchema.RHAPSODY_MODEL_KEY = "rhapsody-model"`.
 **Pre-conditions:**
 - `exchange/schema.py` importable
 **Test Steps:**
-1. Import `SCHEMA_VERSION`, `VERSION_KEY`, `PROJECT_KEY`, `RHAPSODY_MODEL_KEY`
+1. Import `ExchangeSchema`
 2. Assert types and values
 **Expected Result:**
 Constants have the expected values and types.
 **Verification Criteria:**
-- `SCHEMA_VERSION == 1` and `isinstance(SCHEMA_VERSION, int)`
+- `ExchangeSchema.SCHEMA_VERSION == 1` and `isinstance(ExchangeSchema.SCHEMA_VERSION, int)`
 - Each key constant equals its string literal
 **Last Changed:** 2026-07-19
 
@@ -871,7 +871,7 @@ Verify package-level global functions are found (re-import creates no duplicate)
 **Type:** Unit
 **Priority:** High
 **Description:**
-Verify a generic element exports with name, type and nested children plus stereotypes and tags; every metaclass in the wrapper registry exports as itself; the exporter dispatch table equals `CURATED_TYPES`; an `AssociationEnd` goes through the relation exporter and an `Instance` through the object exporter, each keeping its real metaclass as `type`.
+Verify a generic element exports with name, type and nested children plus stereotypes and tags; every metaclass in the wrapper registry exports as itself; the exporter dispatch table equals `ExchangeSchema.CURATED_TYPES`; an `AssociationEnd` goes through the relation exporter and an `Instance` through the object exporter, each keeping its real metaclass as `type`.
 **Test Location:** tests/unit/exchange/test_exporter.py
 **Last Changed:** 2026-12-06
 

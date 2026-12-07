@@ -9,7 +9,7 @@ import logging
 from typing import Callable, Dict, List, Optional, Protocol, TypedDict, TypeVar, cast
 
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
-from rhapsody_cli.exchange.schema import DESCRIPTION_KEY, GEOMETRY_KEY, PROJECT_KEY, RHAPSODY_MODEL_KEY, SCHEMA_VERSION, TYPE_KEY, VERSION_KEY, ExchangeSchema
+from rhapsody_cli.exchange.schema import ExchangeSchema
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
@@ -91,9 +91,9 @@ class RhapsodyExporter(RhapsodyModelHelper):
                 self.exchange_stats["elements"] += 1
                 model_list.append(spec)
         return {
-            VERSION_KEY: SCHEMA_VERSION,
-            PROJECT_KEY: project_name,
-            RHAPSODY_MODEL_KEY: model_list,
+            ExchangeSchema.VERSION_KEY: ExchangeSchema.SCHEMA_VERSION,
+            ExchangeSchema.PROJECT_KEY: project_name,
+            ExchangeSchema.RHAPSODY_MODEL_KEY: model_list,
         }
 
     def _export_element(self, element: object) -> Optional[Dict[str, object]]:
@@ -117,7 +117,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
             # The document ``type`` is always the element's real metaclass — the
             # string ``addNewAggr`` takes — even when a curated exporter spells
             # its dispatch key ("Relation" for an element stored as "AssociationEnd").
-            spec[TYPE_KEY] = meta_class
+            spec[ExchangeSchema.TYPE_KEY] = meta_class
             self._attach_common_fields(spec, wrapped)
         except Exception as exc:
             _LOGGER.warning("Skipping %s '%s': %s", meta_class, self._safe_name(wrapped), exc)
@@ -585,7 +585,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
                         entry["model_element"] = reference
                 geometry = self._read_geometry(item)
                 if geometry is not None:
-                    entry[GEOMETRY_KEY] = geometry
+                    entry[ExchangeSchema.GEOMETRY_KEY] = geometry
                 entries.append(entry)
         except Exception:
             pass
@@ -640,7 +640,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
             spec["tags"] = tags
         description = self._safe_read(lambda: element.description)
         if description:
-            spec[DESCRIPTION_KEY] = str(description)
+            spec[ExchangeSchema.DESCRIPTION_KEY] = str(description)
 
     def _interface_names(self, collection: Optional[IRPCollection]) -> List[str]:
         """Read classifier names from a port interface collection."""
@@ -658,7 +658,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
         return result
 
 
-#: Curated exporters by exchange type — exactly ``exchange.schema.CURATED_TYPES``.
+#: Curated exporters by exchange type — exactly ``ExchangeSchema.CURATED_TYPES``.
 #: Handler bodies cast the registry-wrapped element to its concrete wrapper
 #: class (see the registry/dispatch invariant in the exchange plan and the
 #: comment on each handler). Every other metaclass takes the generic container

@@ -9,6 +9,7 @@ import pytest
 
 from rhapsody_cli.actions.demo import DEMO_ACTIONS
 from rhapsody_cli.actions.demo.reports import ReportsDemo, ReportsDemoAction
+from rhapsody_cli.actions.demo.support import DemoRunner
 from rhapsody_cli.application import RhapsodyApplication
 
 
@@ -27,7 +28,7 @@ def test_action_listed_in_demo_command() -> None:
 
 def test_reports_skip_reporterplus_when_template_directory_is_empty(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The core report and export steps run while the optional ReporterPLUS step skips."""
-    monkeypatch.setattr("rhapsody_cli.actions.demo.support.DEMO_ROOT", tmp_path)
+    monkeypatch.setattr(DemoRunner, "DEMO_ROOT", tmp_path)
     template_directory = tmp_path / "templates"
     template_directory.mkdir()
     monkeypatch.setenv("RHAPSODY_REPORTERPLUS_TEMPLATES", str(template_directory))

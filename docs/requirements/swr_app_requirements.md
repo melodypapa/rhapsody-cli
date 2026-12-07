@@ -144,7 +144,7 @@ The COM Prog ID used for attach/launch shall be `"Rhapsody2.Application.1"` (the
 canonical Rhapsody automation Prog ID for the "new" COM API version, as documented
 in IBM Rhapsody's automation samples; the legacy `"Rhapsody.Application"` Prog ID
 is not registered by all Rhapsody installations, e.g. Rhapsody 9.0.2).
-**Implementation:** src/rhapsody_cli/application.py:_PROG_ID
+**Implementation:** src/rhapsody_cli/application.py:RhapsodyApplication.PROG_ID
 **Last Changed:** 2026-07-07
 
 ---

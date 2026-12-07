@@ -11,7 +11,7 @@ from typing import Callable, Dict, List, Optional, Set, Tuple, cast
 
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
-from rhapsody_cli.exchange.schema import CREATION_META_CLASS, ExchangeSchema
+from rhapsody_cli.exchange.schema import ExchangeSchema
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_actor import IRPActor
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
@@ -206,14 +206,14 @@ class RhapsodyModelHelper:
         Rhapsody relation type it is used verbatim so an ``AssociationEnd``
         round-trips as an AssociationEnd (which owns the relation fields) rather
         than a bare ``Association`` (which does not). Unknown or missing types
-        fall back to ``CREATION_META_CLASS['Relation']``. All relation
+        fall back to ``ExchangeSchema.CREATION_META_CLASS['Relation']``. All relation
         metaclasses registry-map to ``IRPRelation``.
         """
         existing = self.find_child_by_name(parent, "Relation", name)
         if existing is not None:
             self._record(False)
             return cast(IRPRelation, existing)
-        creation_meta_class = meta_class if meta_class in ("AssociationEnd", "Association") else CREATION_META_CLASS["Relation"]
+        creation_meta_class = meta_class if meta_class in ("AssociationEnd", "Association") else ExchangeSchema.CREATION_META_CLASS["Relation"]
         return cast(IRPRelation, self._create_child(parent, creation_meta_class, name))
 
     def find_or_create_port(self, parent: IRPModelElement, name: str) -> IRPPort:
