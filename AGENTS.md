@@ -99,6 +99,7 @@ See [docs/CODE_GUIDELINES.md](docs/CODE_GUIDELINES.md) for detailed coding stand
 ## Forbidden
 
 - `Any` type in type annotations (use accurate concrete types, `Union`, `TypedDict`, or `object` instead — see [docs/CODE_GUIDELINES.md](docs/CODE_GUIDELINES.md#type-annotations))
+- `getattr()` / `setattr()` / `hasattr()` in implementation code (`src/**`). Read and write attributes explicitly (`element.name`, `args.format`) or through the wrapper's declared API (`set_property_value()`, `set_com_property()`); a dynamic attribute name hides which field or COM member is touched and makes the code hard to read and verify. Use explicit `is None` / `try-except AttributeError` checks instead of `hasattr`. Give argparse arguments defaults so callers can use `args.format` directly instead of `getattr(args, "format", ...)`. Tests may use them only to deliberately inspect a private field.
 - `element._com.delete()` (use `element.delete_from_project()` instead)
 - `Co-authored-by: Copilot` or any AI attribution
 - Direct commits to `main` — always use `feature/`, `fix/`, `refactor/`, `docs/` branches

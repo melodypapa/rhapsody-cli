@@ -449,13 +449,21 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 self.apply_tags(literal, cast(Dict[str, str], literal_spec.get("tags", {})))
 
     def _apply_object_extras(self, obj: IRPInstance, spec: Dict[str, object]) -> None:
-        """Apply Object-specific fields: classifier."""
+        """Apply Object-specific fields: classifier.
+
+        Rhapsody types an Object from its owning Class when the Object is
+        created and rejects a second write of the same classifier with
+        0x80040001. Skip the COM write when the Object is already typed to the
+        resolved Class; a genuinely different classifier is still assigned.
+        """
         if "classifier" in spec:
             classifier_name = cast(str, spec["classifier"])
             classifier = self.resolve_classifier(classifier_name, "Class")
             if classifier is not None:
                 try:
-                    obj.of_class = cast(IRPClassifier, classifier)
+                    current = obj.of_class
+                    if current is None or current.name != classifier.name:
+                        obj.of_class = cast(IRPClassifier, classifier)
                 except (AttributeError, RhapsodyRuntimeException) as exc:
                     self._warn("Cannot set classifier on '%s' (%s); skipped", obj.name, exc)
             else:
@@ -716,7 +724,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 self._warn("Cannot set include_descendants on '%s' (%s); skipped", view.name, exc)
         if "use_owner_scope" in spec:
             self._warn(
-                "pywin32 does not expose IRPTableView.useOwnerScope (JavaDoc-only stub);" " skipped use_owner_scope for table view '%s'",
+                "pywin32 does not expose IRPTableView.useOwnerScope (JavaDoc-only stub); skipped use_owner_scope for table view '%s'",
                 view.name,
             )
         scope_names = cast(List[str], spec.get("scope", []))

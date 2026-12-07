@@ -643,6 +643,32 @@ class TestApplyTypeExtras:
 class TestApplyObjectExtras:
     """UTS_XCH_00056: _apply_object_extras."""
 
+    class _AlreadyTypedObject:
+        """Object Rhapsody already typed from its owning Class; re-typing is rejected."""
+
+        def __init__(self, classifier_name: str) -> None:
+            self.name = "itsSwComponentName"
+            self.classifier = MagicMock()
+            self.classifier.name = classifier_name
+            self.set_attempts = 0
+
+        @property
+        def of_class(self) -> MagicMock:
+            return self.classifier
+
+        @of_class.setter
+        def of_class(self, value: object) -> None:
+            self.set_attempts += 1
+            raise RhapsodyRuntimeException("0x80040001")
+
+    def _project_with_class(self, name: str) -> MagicMock:
+        classifier = MagicMock()
+        classifier.name = name
+        classifier.meta_class = "Class"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [classifier]
+        return project
+
     def test_sets_classifier(self) -> None:
         classifier = MagicMock()
         classifier.name = "MyClass"
@@ -655,6 +681,28 @@ class TestApplyObjectExtras:
         importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "MyClass"})
 
         assert obj.of_class is classifier
+
+    def test_already_typed_object_skips_rejected_com_write(self) -> None:
+        importer = _make_importer(project=self._project_with_class("SwSubSysName"))
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        obj = self._AlreadyTypedObject("SwSubSysName")
+
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
+
+        assert obj.set_attempts == 0
+        assert importer.exchange_stats is not None
+        assert importer.exchange_stats["warnings"] == []
+
+    def test_different_classifier_still_attempts_write_and_warns(self) -> None:
+        importer = _make_importer(project=self._project_with_class("SwSubSysName"))
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        obj = self._AlreadyTypedObject("OtherClass")
+
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
+
+        assert obj.set_attempts == 1
+        assert importer.exchange_stats is not None
+        assert any("Cannot set classifier" in warning for warning in importer.exchange_stats["warnings"])
 
 
 class TestApplyDependencyExtras:
