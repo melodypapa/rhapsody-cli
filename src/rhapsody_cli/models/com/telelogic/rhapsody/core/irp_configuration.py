@@ -34,7 +34,7 @@ class IRPConfiguration(IRPUnit):
     # [ ] get_initialization_code  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_instrumentation_scope  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_instrumentation_type  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
-    # [x] get_its_component  [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing→IRPComponent]
+    # [x] get_its_component  [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing IRPModelElement|None→IRPComponent]
     # [ ] get_libraries  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_link_switches  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [ ] get_main_name  [x] impl  [x] docstring  [x] unit test  [ ] integration test

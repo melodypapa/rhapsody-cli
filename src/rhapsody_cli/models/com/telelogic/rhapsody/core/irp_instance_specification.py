@@ -24,7 +24,7 @@ class IRPInstanceSpecification(IRPModelElement):
 
     # IRPInstanceSpecification method parity checklist:
     # [x] add_instance_slot                  [x] stub  [x] docstring  [x] unit test  [x] integration test
-    # [x] classifier                         [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
+    # [x] classifier                         [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClassifier]
     # [x] instance_slots                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_root_instance_specification     [x] stub  [x] docstring  [x] unit test  [x] integration test
     # [x] populate_slots                     [x] impl  [x] docstring  [x] unit test  [x] integration test

@@ -21,7 +21,7 @@ class IRPPin(IRPConnector):
     # IRPPin method parity checklist:
     # [x] is_parameter                  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] pin_direction                 [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] pin_type                      [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing→IRPClassifier]
+    # [x] pin_type                      [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing IRPModelElement|None→IRPClassifier]
     # [inherited] irp_connector methods (covered by irp_connector checklist)
     # [inherited] irp_state_vertex methods (covered by irp_state_vertex checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)

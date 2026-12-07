@@ -32,7 +32,7 @@ class IRPType(IRPClassifier):
         super().__init__(_cast_type_dispatch(com_obj))
 
     # IRPType method parity checklist:
-    # [x] add_enumeration_literal        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPEnumerationLiteral]
+    # [x] add_enumeration_literal        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPEnumerationLiteral]
     # [x] declaration                   [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_enumeration_literal     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] enumeration_literals           [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -58,7 +58,7 @@ class IRPType(IRPClassifier):
     # [x] is_typedef_reference          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_union                      [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] kind                          [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] typedef_base_type             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
+    # [x] typedef_base_type             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClassifier]
     # [x] typedef_multiplicity          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_classifier methods (covered by rp_classifier checklist)
     # [inherited] irp_model_element methods (covered by rp_model_element checklist)

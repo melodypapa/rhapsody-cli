@@ -29,7 +29,7 @@ class IRPStatechart(IRPClass):
     """
 
     # IRPStatechart method parity checklist:
-    # [cast] _PYWIN_INTERFACE = "IRPStatechart"
+    # [cast] _PYWIN_INTERFACE = "IRPStatechart"  (original: generic/foreign dispatch)
     # [x] add_free_shape_by_type             [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_image                          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_new_accept_event_action        [x] stub  [x] docstring  [x] unit test  [x] integration test
@@ -50,13 +50,13 @@ class IRPStatechart(IRPClass):
     # [x] get_inherits_from                  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_main_behavior                   [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_overridden                      [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] its_class                          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
+    # [x] its_class                          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClassifier]
     # [x] get_picture                        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_picture_as                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_picture_as_divided_metafiles   [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_pictures_with_image_map        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] root_state                         [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_statechart_diagram             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPStatechartDiagram]
+    # [x] get_statechart_diagram             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPStatechartDiagram]
     # [x] override_inheritance               [x] stub  [x] docstring  [x] unit test  [x] integration test
     # [x] populate_diagram                   [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_as_main_behavior               [x] impl  [x] docstring  [x] unit test  [x] integration test

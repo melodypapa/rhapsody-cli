@@ -21,7 +21,7 @@ class IRPInteractionOccurrence(IRPModelElement):
 
     # IRPInteractionOccurrence method parity checklist:
     # [x] message_points                [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] reference_sequence_diagram    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPSequenceDiagram]
+    # [x] reference_sequence_diagram    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPSequenceDiagram]
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPInteractionOccurrence methods.
 

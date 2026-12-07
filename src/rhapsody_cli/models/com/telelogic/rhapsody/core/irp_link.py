@@ -29,16 +29,16 @@ class IRPLink(IRPUnit):
     # [x] end1_name                      [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] end2_multiplicity              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] end2_name                      [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] from_                          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPInstance]
-    # [x] from_element                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPModelElement]
-    # [x] from_port                      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPPort]
-    # [x] from_sys_ml_port               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPSysMLPort]
-    # [x] instantiates                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPRelation]
-    # [x] other                          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPLink]
-    # [x] to                             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPInstance]
-    # [x] to_element                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPModelElement]
-    # [x] to_port                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPPort]
-    # [x] to_sys_ml_port                 [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPSysMLPort]
+    # [x] from_                          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPInstance]
+    # [x] from_element                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModelElement]
+    # [x] from_port                      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPPort]
+    # [x] from_sys_ml_port               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPSysMLPort]
+    # [x] instantiates                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPRelation]
+    # [x] other                          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPLink]
+    # [x] to                             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPInstance]
+    # [x] to_element                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModelElement]
+    # [x] to_port                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPPort]
+    # [x] to_sys_ml_port                 [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPSysMLPort]
     # [x] set_instantiates               [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_unit methods (covered by irp_unit checklist)

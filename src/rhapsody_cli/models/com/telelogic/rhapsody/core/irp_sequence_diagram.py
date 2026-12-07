@@ -16,8 +16,8 @@ class IRPSequenceDiagram(IRPDiagram):
     _PYWIN_INTERFACE = "IRPSequenceDiagram"
 
     # IRPSequenceDiagram method parity checklist:
-    # [cast] _PYWIN_INTERFACE = "IRPSequenceDiagram"
-    # [x] get_logical_collaboration      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPCollaboration]
+    # [cast] _PYWIN_INTERFACE = "IRPSequenceDiagram"  (original: generic/foreign dispatch)
+    # [x] get_logical_collaboration      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPCollaboration]
     # [x] get_related_use_cases           [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_diagram methods (covered by irp_diagram checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)

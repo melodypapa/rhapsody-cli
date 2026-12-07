@@ -11,7 +11,7 @@ class IRPDependency(IRPModelElement):
     _PYWIN_INTERFACE = "IRPDependency"
 
     # IRPDependency parity checklist (typelib authority 2026-11-26):
-    # [cast] _PYWIN_INTERFACE = "IRPDependency"
+    # [cast] _PYWIN_INTERFACE = "IRPDependency"  (original: generic/foreign dispatch)
     # [x] dependent                          property (read/write)                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] depends_on                         property (read/write)                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_need_to_migrate                 JavaDoc-only, documented unavailable  [x] stub  [x] docstring  [x] unit test  [x] integration test

@@ -21,8 +21,8 @@ class IRPInterfaceItem(IRPClassifier):
     """
 
     # IRPInterfaceItem method parity checklist:
-    # [x] add_argument  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPArgument]
-    # [x] add_argument_before_position  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPArgument]
+    # [x] add_argument  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPArgument]
+    # [x] add_argument_before_position  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPArgument]
     # [x] arguments  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] signature  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_signature_no_arg_names  [x] impl  [x] docstring  [x] unit test  [x] integration test

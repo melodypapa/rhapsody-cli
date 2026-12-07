@@ -52,34 +52,34 @@ class IRPPackage(IRPUnit):
     _PYWIN_INTERFACE = "IRPPackage"
 
     # IRPPackage method parity checklist:
-    # [cast] _PYWIN_INTERFACE = "IRPPackage"
+    # [cast] _PYWIN_INTERFACE = "IRPPackage"  (original: generic/foreign dispatch)
     # [x] add_activity_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_actor  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPActor]
-    # [x] add_class  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClass]
+    # [x] add_actor  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPActor]
+    # [x] add_class  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClass]
     # [ ] add_collaboration_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] add_component_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPComponentDiagram]
-    # [ ] add_deployment_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPDeploymentDiagram]
-    # [ ] add_event  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPEvent]
-    # [x] add_flow_items  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPFlowItem]
-    # [x] add_flows  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPFlow]
-    # [x] add_global_function  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPOperation]
-    # [ ] add_global_object  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPRelation]
-    # [ ] add_global_variable  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPAttribute]
-    # [x] add_implicit_object  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPInstance]
-    # [ ] add_instance_specification  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast runtime→IRPInstanceSpecification]
-    # [ ] add_link  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPLink]
-    # [x] add_link_between_sysml_ports  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPLink]
-    # [ ] add_module  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPModule]
-    # [x] add_nested_package  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPPackage]
-    # [ ] add_node  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPNode]
-    # [ ] add_object_model_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPObjectModelDiagram]
-    # [ ] add_panel_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPPanelDiagram]
-    # [x] add_sequence_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPSequenceDiagram]
-    # [ ] add_statechart  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPStatechart]
-    # [ ] add_timing_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTimingDiagram]
-    # [ ] add_type  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPType]
-    # [x] add_use_case  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPUseCase]
-    # [ ] add_use_case_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPUseCaseDiagram]
+    # [ ] add_component_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPComponentDiagram]
+    # [ ] add_deployment_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPDeploymentDiagram]
+    # [ ] add_event  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPEvent]
+    # [x] add_flow_items  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPFlowItem]
+    # [x] add_flows  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPFlow]
+    # [x] add_global_function  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPOperation]
+    # [ ] add_global_object  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPRelation]
+    # [ ] add_global_variable  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPAttribute]
+    # [x] add_implicit_object  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPInstance]
+    # [ ] add_instance_specification  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast runtime IRPModelElement→IRPInstanceSpecification]
+    # [ ] add_link  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPLink]
+    # [x] add_link_between_sysml_ports  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPLink]
+    # [ ] add_module  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModule]
+    # [x] add_nested_package  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPPackage]
+    # [ ] add_node  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPNode]
+    # [ ] add_object_model_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPObjectModelDiagram]
+    # [ ] add_panel_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPPanelDiagram]
+    # [x] add_sequence_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPSequenceDiagram]
+    # [ ] add_statechart  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPStatechart]
+    # [ ] add_timing_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTimingDiagram]
+    # [ ] add_type  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPType]
+    # [x] add_use_case  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPUseCase]
+    # [ ] add_use_case_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPUseCaseDiagram]
     # [ ] delete_actor  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_class  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] delete_collaboration_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -100,17 +100,17 @@ class IRPPackage(IRPUnit):
     # [ ] delete_type  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] delete_use_case  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] delete_use_case_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] find_actor  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPActor]
-    # [ ] find_all_by_name  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPModelElement]
-    # [x] find_class  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClass]
-    # [ ] find_event  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPEvent]
-    # [ ] find_global_function  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPOperation]
-    # [ ] find_global_object  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPRelation]
-    # [ ] find_global_variable  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPAttribute]
-    # [ ] find_node  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPNode]
-    # [ ] find_type  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPType]
+    # [ ] find_actor  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPActor]
+    # [ ] find_all_by_name  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPModelElement]
+    # [x] find_class  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPClass]
+    # [ ] find_event  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPEvent]
+    # [ ] find_global_function  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPOperation]
+    # [ ] find_global_object  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPRelation]
+    # [ ] find_global_variable  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPAttribute]
+    # [ ] find_node  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPNode]
+    # [ ] find_type  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPType]
     # [ ] find_usage  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] find_use_case  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPUseCase]
+    # [ ] find_use_case  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPUseCase]
     # [x] get_actors  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_all_nested_elements  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] get_behavioral_diagrams  [x] impl  [x] docstring  [ ] unit test  [ ] integration test

@@ -13,7 +13,7 @@ class IRPCollaborationDiagram(IRPDiagram):
     """Wraps ``IRPCollaborationDiagram``: represents collaboration diagrams in a Rhapsody model."""
 
     # IRPCollaborationDiagram method parity checklist:
-    # [x] get_logical_collaboration      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPCollaboration]
+    # [x] get_logical_collaboration      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPCollaboration]
     # [inherited] irp_diagram methods (covered by irp_diagram checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # [inherited] irp_unit methods (covered by irp_unit checklist)

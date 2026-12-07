@@ -24,19 +24,19 @@ class IRPClass(IRPClassifier):
     _PYWIN_INTERFACE = "IRPClass"
 
     # IRPClass method parity checklist:
-    # [cast] _PYWIN_INTERFACE = "IRPClass"
-    # [x] add_class                 [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing→IRPClass]
-    # [x] add_constructor           [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing→IRPOperation]
-    # [x] add_destructor            [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing→IRPOperation]
+    # [cast] _PYWIN_INTERFACE = "IRPClass"  (original: generic/foreign dispatch)
+    # [x] add_class                 [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing IRPModelElement|None→IRPClass]
+    # [x] add_constructor           [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing IRPModelElement|None→IRPOperation]
+    # [x] add_destructor            [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing IRPModelElement|None→IRPOperation]
     # [x] add_superclass            [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
     # [x] is_abstract                [x] impl (property)  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_event_reception        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPEventReception]
+    # [x] add_event_reception        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPEventReception]
     # [x] add_event_reception_with_event [x] impl (raises NotImplementedError) [x] docstring [x] unit test  [x] integration test  (COM method not exposed)
-    # [x] add_link                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPLink]
-    # [x] add_link_to_part_via_port     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPLink]
-    # [x] add_reception             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPEventReception]
-    # [x] add_triggered_operation    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPOperation]
-    # [x] add_type                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPType]
+    # [x] add_link                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPLink]
+    # [x] add_link_to_part_via_port     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPLink]
+    # [x] add_reception             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPEventReception]
+    # [x] add_triggered_operation    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPOperation]
+    # [x] add_type                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPType]
     # [x] delete_class              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_constructor        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_destructor         [x] impl  [x] docstring  [x] unit test  [x] integration test

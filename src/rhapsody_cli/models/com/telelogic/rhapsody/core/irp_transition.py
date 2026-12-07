@@ -27,25 +27,25 @@ class IRPTransition(IRPModelElement):
     """
 
     # IRPTransition method parity checklist:
-    # [x] get_inherits_from             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTransition]
-    # [x] get_its_action                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPAction]
-    # [x] get_its_guard                 [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPGuard]
-    # [x] get_its_trigger               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTrigger]
-    # [x] get_of_state                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPState]
+    # [x] get_inherits_from             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTransition]
+    # [x] get_its_action                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPAction]
+    # [x] get_its_guard                 [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPGuard]
+    # [x] get_its_trigger               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTrigger]
+    # [x] get_of_state                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPState]
     # [x] is_default_transition         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_overridden                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_static_reaction            [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] its_compound_source           [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] its_label                     [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] its_source                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPStateVertex]
-    # [x] its_statechart                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPStatechart]
-    # [x] its_target                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPStateVertex]
+    # [x] its_source                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPStateVertex]
+    # [x] its_statechart                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPStatechart]
+    # [x] its_target                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPStateVertex]
     # [x] override_inheritance          [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] reset_label_inheritance       [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTransition]
-    # [x] set_its_action                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPAction]
-    # [x] set_its_guard                 [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPGuard]
+    # [x] reset_label_inheritance       [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTransition]
+    # [x] set_its_action                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPAction]
+    # [x] set_its_guard                 [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPGuard]
     # [x] set_its_label                 [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] set_its_trigger               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTrigger]
+    # [x] set_its_trigger               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPTrigger]
     # [x] unoverride_inheritance        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
     # No deprecated IRPTransition methods.
