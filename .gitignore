@@ -238,3 +238,4 @@ pytest_html_report.html
 
 .agents/**/*-workspace
 docs/.DS_Store
+.zcode/
