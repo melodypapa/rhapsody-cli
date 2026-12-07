@@ -29,31 +29,31 @@ class IRPClassifier(IRPUnit):
 
     # IRPClassifier method parity checklist:
     # [x] add_activity_diagram              [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_attribute                    [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
-    # [x] add_flow_items                    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_flows                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_attribute                    [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing→IRPAttribute]
+    # [x] add_flow_items                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPFlowItem]
+    # [x] add_flows                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPFlow]
     # [x] add_generalization               [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
-    # [x] add_operation                    [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
-    # [x] add_relation                     [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_relation_to                   [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_statechart                   [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
-    # [x] add_unidirectional_relation       [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_unidirectional_relation_to     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_operation                    [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing→IRPOperation]
+    # [x] add_relation                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPRelation]
+    # [x] add_relation_to                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPRelation]
+    # [x] add_statechart                   [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)  [cast typing→IRPStatechart]
+    # [x] add_unidirectional_relation       [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPRelation]
+    # [x] add_unidirectional_relation_to     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPRelation]
     # [x] delete_attribute                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_flow_items                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_flows                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_generalization            [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_operation                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] delete_relation                  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] find_attribute                   [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] find_base_classifier              [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] find_derived_classifier           [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] find_generalization              [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] find_interface_item               [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] find_nested_classifier            [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_attribute                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPAttribute]
+    # [x] find_base_classifier              [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
+    # [x] find_derived_classifier           [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
+    # [x] find_generalization              [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPGeneralization]
+    # [x] find_interface_item               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPInterfaceItem]
+    # [x] find_nested_classifier            [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
     # [x] find_nested_classifier_recursive   [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] find_relation                    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] find_trigger                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_relation                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPRelation]
+    # [x] find_trigger                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPInterfaceItem]
     # [x] activity_diagram              [x] impl  [x] docstring  [x] unit test  [x] integration test   (doc recommends behavioral_diagrams)
     # [x] attributes                   [x] impl  [x] docstring  [x] unit test  [x] integration test   (already implemented)
     # [x] get_attributes_including_bases     [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -73,7 +73,7 @@ class IRPClassifier(IRPUnit):
     # [x] get_relations_including_bases      [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] sequence_diagrams             [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] source_artifacts              [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] statechart                   [x] impl  [x] docstring  [x] unit test  [x] integration test   (doc recommends behavioral_diagrams)
+    # [x] statechart                   [x] impl  [x] docstring  [x] unit test  [x] integration test   (doc recommends behavioral_diagrams)  [cast typing→IRPStatechart]
     # [inherited] irp_unit / irp_model_element methods (get_name, set_name, get_owner, get_guid,
     #              addDependency, addStereotype, getStereotypes, getNestedElements, save, load, etc.)
     # No deprecated IRPClassifier methods in deprecated-list.html.

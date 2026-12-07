@@ -25,11 +25,11 @@ class IRPConnector(IRPStateVertex):
 
     # IRPConnector method parity checklist:
     # [x] connector_type                [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] create_default_transition     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] create_default_transition     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTransition]
     # [x] get_derived_in_edges          [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_derived_out_edge          [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_its_swimlane              [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_of_state                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_derived_out_edge          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTransition]
+    # [x] get_its_swimlane              [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPSwimlane]
+    # [x] get_of_state                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPState]
     # [x] is_condition_connector        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_diagram_connector          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_fork_connector             [x] impl  [x] docstring  [x] unit test  [x] integration test

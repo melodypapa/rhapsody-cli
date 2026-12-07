@@ -19,7 +19,7 @@ class IRPSwimlane(IRPModelElement):
     # [x] contents                      [x] impl  [x] docstring  [x] unit test  [ ] integration test (live getter remains empty after setItsSwimlane)
     # [x] represents                    [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] swimlanes                     [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_swimlane                  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_swimlane                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPSwimlane]
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)
 
     @property

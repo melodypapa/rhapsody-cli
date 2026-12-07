@@ -20,8 +20,8 @@ class IRPSendAction(IRPAction):
 
     # IRPSendAction method parity checklist:
     # [x] arg_vals                      [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] event                         [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] invoked_operation             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] event                         [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPEvent]
+    # [x] invoked_operation             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPInterfaceItem]
     # [x] target                        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_argument_value            [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_action methods (covered by irp_action checklist)

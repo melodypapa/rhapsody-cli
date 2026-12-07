@@ -19,10 +19,10 @@ class IRPGraphEdge(IRPGraphElement):
     """
 
     # IRPGraphEdge method parity checklist:
-    # [x] source                        [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] target                        [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] embed_flow                    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] embed_new_flow                [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] source                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPGraphElement]
+    # [x] target                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPGraphElement]
+    # [x] embed_flow                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPGraphEdge]
+    # [x] embed_new_flow                [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPGraphEdge]
     # [x] get_containing_arrow          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_graph_element methods (covered by irp_graph_element checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)

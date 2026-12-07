@@ -48,12 +48,12 @@ class IRPTableLayout(IRPUnit):
     # [x] get_columns                   [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_element_types             [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_from_element_types        [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTableLayout]
     # [x] get_from_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_relation_table            [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_result_list               [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_to_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_to_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_to_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTableLayout]
     # [x] get_to_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] remove_column                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_collapse_first_column     [x] impl  [x] docstring  [x] unit test  [x] integration test

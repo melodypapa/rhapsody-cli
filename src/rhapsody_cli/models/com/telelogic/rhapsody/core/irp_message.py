@@ -27,27 +27,27 @@ class IRPMessage(IRPModelElement):
 
     # IRPMessage method parity checklist:
     # [x] actual_parameter_list         [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] communication_connection      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] communication_connection      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPAssociationRole]
     # [x] condition                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] duration_constraint           [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] duration_observation          [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] flow_port                     [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] formal_interface_item         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] flow_port                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPSysMLPort]
+    # [x] formal_interface_item         [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPInterfaceItem]
     # [x] formal_type                   [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] invariant                     [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] message_type                  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] port                          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] port                          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPPort]
     # [x] return_value                  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] sequence_number               [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] source                        [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] source_execution_occurrence   [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] target                        [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] target_execution_occurrence   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] source                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifierRole]
+    # [x] source_execution_occurrence   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPExecutionOccurrence]
+    # [x] target                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifierRole]
+    # [x] target_execution_occurrence   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPExecutionOccurrence]
     # [x] time_constraint               [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] time_observation              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] timer_value                   [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_source_execution_occurrence [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_target_execution_occurrence [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_source_execution_occurrence [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPExecutionOccurrence]
+    # [x] add_target_execution_occurrence [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPExecutionOccurrence]
     # [x] get_signature                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] reroute                       [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_actual_parameter_list     [x] impl  [x] docstring  [x] unit test  [x] integration test

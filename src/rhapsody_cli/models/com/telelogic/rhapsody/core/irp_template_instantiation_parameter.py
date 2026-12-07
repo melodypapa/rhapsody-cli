@@ -18,7 +18,7 @@ class IRPTemplateInstantiationParameter(IRPModelElement):
     # IRPTemplateInstantiationParameter member parity checklist:
     # [cast] _PYWIN_INTERFACE = "IRPTemplateInstantiationParameter"
     # [x] arg_value  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] type       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] type       [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
     # [inherited] irp_model_element members (covered by irp_model_element checklist)
     # No deprecated IRPTemplateInstantiationParameter members.
 

@@ -21,8 +21,8 @@ class IRPEvent(IRPInterfaceItem):
 
     # IRPEvent method parity checklist:
     # [cast] _PYWIN_INTERFACE = "IRPEvent"
-    # [x] base_event                    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] super_event                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] base_event                    [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPEvent]
+    # [x] super_event                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPEvent]
     # [inherited] irp_classifier methods (covered by irp_classifier checklist)
     # [inherited] irp_interface_item methods (covered by irp_interface_item checklist)
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)

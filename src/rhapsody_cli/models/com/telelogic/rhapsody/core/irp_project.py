@@ -28,21 +28,21 @@ class IRPProject(IRPPackage):
 
     # IRPProject method parity checklist:
     # [cast] _PYWIN_INTERFACE = "IRPProject"
-    # [x] add_package                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_package                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPPackage]
     # [x] close                              [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] become_active_project              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] find_component                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] find_component                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPComponent]
     # [x] components                         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] find_element_by_guid               [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_component                      [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_component                      [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPComponent]
     # [x] delete_component                   [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] active_configuration               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] active_configuration               [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing→IRPConfiguration]
     # [x] set_active_configuration           [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] active_component                   [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] active_component                   [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing→IRPComponent]
     # [x] set_active_component               [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] all_stereotypes                    [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_new_collaboration              [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_profile                        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_new_collaboration              [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPCollaboration]
+    # [x] add_profile                        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPProfile]
     # [x] profiles                           [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] save                               [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] save_as                            [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -51,7 +51,7 @@ class IRPProject(IRPPackage):
     # [x] get_code_generated_files           [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] allow_auto_save                    [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] allow_non_unique_names             [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] cg_simplified_model_package        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] cg_simplified_model_package        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPPackage]
     # [x] locate_in_ide                      [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] is_modified_recursive              [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] highlight_from_code                [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -72,13 +72,13 @@ class IRPProject(IRPPackage):
     # [x] enable_rhapsody_model_manager      [x] stub  [x] docstring  [x] unit test  [x] integration test
     # [x] find_elements_with_oslc_link       [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] get_remote_resource_packages       [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_roundtrip_shadow_model         [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_roundtrip_shadow_model         [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing→IRPProject]
     # [x] is_actively_managed                [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] is_resolve_on_demand               [x] stub  [x] docstring  [x] unit test  [x] integration test
     # [x] migrate_design_manager_links       [x] stub  [x] docstring  [x] unit test  [x] integration test
     # [x] move_to_design_manager             [x] stub  [x] docstring  [x] unit test  [x] integration test
     # [x] move_to_design_manager_after_login [x] stub  [x] docstring  [x] unit test  [x] integration test
-    # [x] import_package_from_rose           [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] import_package_from_rose           [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing→IRPPackage]
     # [x] import_project_from_rose           [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] check_events_base_ids_solve_collisions [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] recalculate_events_base_ids        [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -86,7 +86,7 @@ class IRPProject(IRPPackage):
     # [x] clean_unresolved_elements          [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] end_transaction_of_no_cg_interest  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] default_directory_scheme           [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_new_progress_bar               [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_new_progress_bar               [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing→IRPProgressBar]
     # [x] get_notify_plugin_on_elements_changed [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_requirements_by_id             [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] remove                             [x] impl  [x] docstring  [x] unit test  [ ] integration test

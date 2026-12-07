@@ -37,7 +37,7 @@ class IRPMatrixView(IRPUnit):
     # [x] get_from_scope                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_html_content               [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_image_collection           [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_its_matrix_layout          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_its_matrix_layout          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPMatrixLayout]
     # [x] get_row_count                  JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
     # [x] get_to_scope                   [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] include_descendants_from_scope [x] impl  [x] docstring  [x] unit test  [x] integration test

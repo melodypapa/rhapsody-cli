@@ -37,10 +37,10 @@ class IRPCollaboration(IRPUnit):
     # [x] add_classifier_role  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_classifier_role_by_name  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] add_classifier_role_for_instance  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_condition_mark  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_condition_mark  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPMessage]
     # [x] add_ctor  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_data_flow  [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] add_destruction_event  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_destruction_event  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPMessage]
     # [x] add_dtor  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] add_duration_constraint  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] add_duration_observation  [x] impl  [x] docstring  [x] unit test  [ ] integration test

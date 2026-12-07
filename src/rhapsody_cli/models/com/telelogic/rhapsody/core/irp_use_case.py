@@ -31,7 +31,7 @@ class IRPUseCase(IRPClassifier):
     # [ ] delete_extension_point  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] find_entry_point  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] find_extension_point  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] get_describing_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] get_describing_diagram  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPDiagram]
     # [x] describing_diagrams  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] entry_points  [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] extension_points  [x] impl  [x] docstring  [x] unit test  [x] integration test

@@ -222,11 +222,11 @@ class IRPApplication(IRPModelElement):
     # [x] start_undo_transaction             [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] sync_build                         [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] terminate_application              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] get_the_code_generator_interface   [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_the_external_code_generator_invoker [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_the_integrator_interface       [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_the_java_plugins_interface     [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_the_roundtrip_interface        [x] impl  [x] docstring  [x] unit test  [ ] integration test
+    # [x] get_the_code_generator_interface   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPCodeGenerator]
+    # [x] get_the_external_code_generator_invoker [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPExternalCodeGeneratorInvoker]
+    # [x] get_the_integrator_interface       [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPIntegrator]
+    # [x] get_the_java_plugins_interface     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPJavaPlugins]
+    # [x] get_the_roundtrip_interface        [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing→IRPRoundTrip]
     # [x] tool_set                           [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] undo                               [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] unload_from_target                 [x] impl  [x] docstring  [x] unit test  [ ] integration test

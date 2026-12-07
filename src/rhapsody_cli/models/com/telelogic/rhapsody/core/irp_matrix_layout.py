@@ -29,10 +29,10 @@ class IRPMatrixLayout(IRPUnit):
     # [cast] _PYWIN_INTERFACE = "IRPMatrixLayout"
     # [x] get_cell_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_from_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_from_element_types_query_to_use [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTableLayout]
     # [x] get_from_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_to_element_types            [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_to_element_types_query_to_use  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_to_element_types_query_to_use  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTableLayout]
     # [x] get_to_element_types_use_query_or_elements_list [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_cell_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_from_element_types          [x] impl  [x] docstring  [x] unit test  [x] integration test

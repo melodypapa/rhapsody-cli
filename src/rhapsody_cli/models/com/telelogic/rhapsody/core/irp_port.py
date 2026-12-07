@@ -22,7 +22,7 @@ class IRPPort(IRPInstance):
     # [x] add_required_interface      [x] impl  [x] docstring  [x] unit test  [ ] integration test
     # [x] is_behavioral               [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_reversed                 [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] port_contract               [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] port_contract               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClass]
     # [x] provided_interfaces         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] required_interfaces         [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] remove_provided_interface   [x] impl  [x] docstring  [x] unit test  [ ] integration test

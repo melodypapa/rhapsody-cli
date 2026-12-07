@@ -20,9 +20,9 @@ class IRPClassifierRole(IRPModelElement):
     """
 
     # IRPClassifierRole method parity checklist:
-    # [x] formal_classifier               [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] formal_instance                 [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] referenced_sequence_diagram     [x] impl  [x] docstring  [x] unit test  [x] integration test (empty-state only; populated readback blocked in #202)
+    # [x] formal_classifier               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
+    # [x] formal_instance                 [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPInstance]
+    # [x] referenced_sequence_diagram     [x] impl  [x] docstring  [x] unit test  [x] integration test (empty-state only; populated readback blocked in #202)  [cast typing→IRPSequenceDiagram]
     # [x] role_type                       [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_referencing_classifier_roles_recursively [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [inherited] irp_model_element methods (covered by irp_model_element checklist)

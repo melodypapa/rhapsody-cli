@@ -20,12 +20,12 @@ class IRPStateVertex(IRPModelElement):
     """
 
     # IRPStateVertex method parity checklist:
-    # [x] add_flow                           [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_transition                     [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_flow                           [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTransition]
+    # [x] add_transition                     [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTransition]
     # [x] delete_transition                  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_in_transitions                 [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_out_transitions                [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] parent                             [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] parent                             [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPState]
 
     def add_flow(self, type_: str, to: IRPStateVertex) -> IRPTransition:
         """Adds a control flow or object flow from this element to the specified element.

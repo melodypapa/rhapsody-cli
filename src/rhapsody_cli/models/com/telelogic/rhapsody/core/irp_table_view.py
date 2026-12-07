@@ -36,7 +36,7 @@ class IRPTableView(IRPUnit):
     # [x] get_html_content               [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_image_collection           [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] include_descendants            [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_its_table_layout           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_its_table_layout           [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTableLayout]
     # [x] get_row_count                  JavaDoc-only      NotImplementedError stub (documented_unavailable)  [x] unit test  [x] integration test
     # [x] get_scope                      [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_its_table_layout           [x] impl  [x] docstring  [x] unit test  [x] integration test

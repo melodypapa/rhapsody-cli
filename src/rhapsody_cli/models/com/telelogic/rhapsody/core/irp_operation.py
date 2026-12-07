@@ -39,7 +39,7 @@ class IRPOperation(IRPInterfaceItem):
     # [x] create_auto_flow_chart  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] delete_argument  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] delete_flowchart  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [ ] flowchart  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [ ] flowchart  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPFlowchart]
     # [ ] get_implementation_signature  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_return_type_declaration  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] initializer  [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -53,7 +53,7 @@ class IRPOperation(IRPInterfaceItem):
     # [x] is_static  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] is_trigger  [x] impl  [x] docstring  [ ] unit test  [ ] integration test
     # [x] is_virtual  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] returns  [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] returns  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
     # [x] set_return_type_declaration  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] update_contained_diagrams_on_server  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [ ] visibility  [x] impl  [x] docstring  [x] unit test  [x] integration test

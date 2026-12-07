@@ -18,8 +18,8 @@ class IRPComponentInstance(IRPInstance):
     """
 
     # IRPComponentInstance method parity checklist:
-    # [x] component_type               [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] node                         [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] component_type               [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPComponent]
+    # [x] node                         [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPNode]
     # [inherited] irp_instance / irp_relation / irp_unit / irp_model_element methods
 
     @property

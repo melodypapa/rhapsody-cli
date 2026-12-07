@@ -21,8 +21,8 @@ class IRPTag(IRPVariable):
 
     # IRPTag member parity checklist:
     # [cast] _PYWIN_INTERFACE = "IRPTag"
-    # [x] base                  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] from_profile          [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] base                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPTag]
+    # [x] from_profile          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPProfile]
     # [x] multiplicity          [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_tag_context_value [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] tag_meta_class        [x] impl  [x] docstring  [x] unit test  [x] integration test

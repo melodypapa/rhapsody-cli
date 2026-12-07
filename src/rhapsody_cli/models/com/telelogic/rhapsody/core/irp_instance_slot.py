@@ -19,8 +19,8 @@ class IRPInstanceSlot(IRPModelElement):
     """
 
     # IRPInstanceSlot method parity checklist:
-    # [x] add_element_value                  [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] add_string_value                   [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] add_element_value                  [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPInstanceValue]
+    # [x] add_string_value                   [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPLiteralSpecification]
     # [x] slot_property                      [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] values                             [x] impl  [x] docstring  [x] unit test  [x] integration test
 

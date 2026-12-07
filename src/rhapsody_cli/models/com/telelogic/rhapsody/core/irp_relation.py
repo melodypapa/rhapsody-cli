@@ -27,18 +27,18 @@ class IRPRelation(IRPUnit):
     # IRPRelation parity checklist (typelib authority 2026-11-26):
     # [cast] _PYWIN_INTERFACE = "IRPRelation"
     # [x] add_qualifier                 method                       [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_association_class         method                       [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_association_class         method                       [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPAssociationClass]
     # [x] inverse                       property (read)              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] set_inverse                   method (roleName, linkType)  [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_navigable                  property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] is_symmetric                  property (read)              [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] multiplicity                  property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] object_as_object_type         property (read)              [x] impl  [x] docstring  [x] unit test  [ ] integration test
-    # [x] of_class                      property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] other_class                   property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] object_as_object_type         property (read)              [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing→IRPClass]
+    # [x] of_class                      property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
+    # [x] other_class                   property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
     # [x] qualifier                     property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] get_qualifiers                method                       [x] impl  [x] docstring  [x] unit test  [x] integration test
-    # [x] get_qualifier_type / set_qualifier_type  methods           [x] impl  [x] docstring  [x] unit test  [x] integration test
+    # [x] get_qualifier_type / set_qualifier_type  methods           [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing→IRPClassifier]
     # [x] relation_label                property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] relation_link_name            property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
     # [x] relation_role_name            property (read/write)        [x] impl  [x] docstring  [x] unit test  [x] integration test
