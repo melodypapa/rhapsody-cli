@@ -29,7 +29,7 @@ def test_action_listed_in_demo_command() -> None:
 
 def test_build_run_skips_when_jdk_is_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """An empty configured JDK directory skips generation/build/run cleanly."""
-    monkeypatch.setattr("rhapsody_cli.actions.demo.support.DEMO_ROOT", tmp_path)
+    monkeypatch.setattr(DemoRunner, "DEMO_ROOT", tmp_path)
     monkeypatch.setenv("RHAPSODY_DEMO_JDK", str(tmp_path))
     app = MagicMock()
     app.language = "C++"

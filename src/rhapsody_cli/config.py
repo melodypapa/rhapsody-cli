@@ -17,13 +17,13 @@ from rhapsody_cli.exceptions import CliExecutionError
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_TIMEOUT_MINUTES = 0  # 0 means the session never expires
-VALID_FORMATS = ("table", "json", "csv")
-KNOWN_KEYS = ("attach_only", "timeout_minutes", "hidden_ui", "default_format")
-
 
 class ConnectionConfig:
     """Read, resolve and write the connection-default config."""
+
+    DEFAULT_TIMEOUT_MINUTES = 0  # 0 means the session never expires
+    VALID_FORMATS = ("table", "json", "csv")
+    KNOWN_KEYS = ("attach_only", "timeout_minutes", "hidden_ui", "default_format")
 
     @staticmethod
     def path(session_dir: Path) -> Path:
@@ -52,7 +52,7 @@ class ConnectionConfig:
         if not isinstance(data, dict):
             logger.warning("Config file must contain a JSON object; ignoring")
             return {}
-        return {key: value for key, value in data.items() if key in KNOWN_KEYS}
+        return {key: value for key, value in data.items() if key in ConnectionConfig.KNOWN_KEYS}
 
     @staticmethod
     def resolve_timeout(flag_value: Optional[int], config: Dict[str, object], env_value: Optional[str]) -> int:
@@ -74,8 +74,8 @@ class ConnectionConfig:
         # 1. CLI flag
         if flag_value is not None:
             if flag_value < 0:
-                logger.warning("Invalid timeout %d, using default (%d minutes)", flag_value, DEFAULT_TIMEOUT_MINUTES)
-                return DEFAULT_TIMEOUT_MINUTES
+                logger.warning("Invalid timeout %d, using default (%d minutes)", flag_value, ConnectionConfig.DEFAULT_TIMEOUT_MINUTES)
+                return ConnectionConfig.DEFAULT_TIMEOUT_MINUTES
             return int(flag_value)
 
         # 2. Config file
@@ -87,7 +87,7 @@ class ConnectionConfig:
             else:
                 if timeout < 0:
                     logger.warning("Invalid timeout in config, using default")
-                    return DEFAULT_TIMEOUT_MINUTES
+                    return ConnectionConfig.DEFAULT_TIMEOUT_MINUTES
                 return timeout
 
         # 3. Environment variable
@@ -99,11 +99,11 @@ class ConnectionConfig:
             else:
                 if timeout < 0:
                     logger.warning("Invalid RHAPSODY_CLI_TIMEOUT, using default")
-                    return DEFAULT_TIMEOUT_MINUTES
+                    return ConnectionConfig.DEFAULT_TIMEOUT_MINUTES
                 return timeout
 
         # 4. Default
-        return DEFAULT_TIMEOUT_MINUTES
+        return ConnectionConfig.DEFAULT_TIMEOUT_MINUTES
 
     @staticmethod
     def init(
@@ -141,12 +141,12 @@ class ConnectionConfig:
                 category="validation",
                 hint="Re-run with --force to overwrite.",
             )
-        if default_format is not None and default_format not in VALID_FORMATS:
+        if default_format is not None and default_format not in ConnectionConfig.VALID_FORMATS:
             raise CliExecutionError(
                 f"Invalid default_format '{default_format}'",
                 exit_code=2,
                 category="validation",
-                hint=f"Valid values: {', '.join(VALID_FORMATS)}",
+                hint=f"Valid values: {', '.join(ConnectionConfig.VALID_FORMATS)}",
             )
         data: Dict[str, object] = {}
         if attach_only is not None:

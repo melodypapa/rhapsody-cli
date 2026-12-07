@@ -17,8 +17,6 @@ import yaml
 
 from rhapsody_cli.exceptions import CliExecutionError
 
-JSON_SUFFIX = ".json"
-
 
 class RhapsodyYaml:
     """Read/write exchange documents. Translates parse errors to CliExecutionError.
@@ -27,10 +25,12 @@ class RhapsodyYaml:
     safe_dump and ``json`` so callers never see raw parser errors or OSError.
     """
 
+    JSON_SUFFIX = ".json"
+
     @staticmethod
     def format_for_path(path: str) -> str:
         """Return ``json`` for a .json path, otherwise ``yaml``."""
-        return "json" if Path(path).suffix.lower() == JSON_SUFFIX else "yaml"
+        return "json" if Path(path).suffix.lower() == RhapsodyYaml.JSON_SUFFIX else "yaml"
 
     @staticmethod
     def normalize_format(value: Optional[str]) -> Optional[str]:

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from rhapsody_cli.config import DEFAULT_TIMEOUT_MINUTES, ConnectionConfig
+from rhapsody_cli.config import ConnectionConfig
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.session import SessionManager
 
@@ -54,7 +54,7 @@ class TestResolveTimeout:
         assert ConnectionConfig.resolve_timeout(None, {}, "99") == 99
 
     def test_default_is_zero(self) -> None:
-        assert DEFAULT_TIMEOUT_MINUTES == 0
+        assert ConnectionConfig.DEFAULT_TIMEOUT_MINUTES == 0
         assert ConnectionConfig.resolve_timeout(None, {}, None) == 0
 
     def test_negative_flag_falls_to_default(self) -> None:

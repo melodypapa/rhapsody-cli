@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from rhapsody_cli.actions.demo.support import DEMO_ROOT, DemoEnvironment, DemoRunner, DemoSummaryPrinter
+from rhapsody_cli.actions.demo.support import DemoEnvironment, DemoRunner, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
@@ -51,12 +51,12 @@ def test_runner_step_propagates_exceptions_without_recording_success() -> None:
 
 
 def test_demo_root_is_under_system_temp() -> None:
-    assert DEMO_ROOT.name == "rhapsody-cli-demo"
-    assert Path(DEMO_ROOT.anchor) != Path(".")
+    assert DemoRunner.DEMO_ROOT.name == "rhapsody-cli-demo"
+    assert Path(DemoRunner.DEMO_ROOT.anchor) != Path(".")
 
 
 def test_open_and_cleanup_use_an_isolated_run_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("rhapsody_cli.actions.demo.support.DEMO_ROOT", tmp_path)
+    monkeypatch.setattr(DemoRunner, "DEMO_ROOT", tmp_path)
     example_root = tmp_path / "model-elements"
     example_root.mkdir()
     sentinel = example_root / "do-not-delete.txt"
@@ -93,7 +93,7 @@ def test_open_and_cleanup_use_an_isolated_run_directory(tmp_path: Path, monkeypa
 
 
 def test_open_demo_project_sets_language_after_saving_existing_projects(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("rhapsody_cli.actions.demo.support.DEMO_ROOT", tmp_path)
+    monkeypatch.setattr(DemoRunner, "DEMO_ROOT", tmp_path)
     events: list[str] = []
     project = MagicMock()
 
@@ -129,7 +129,7 @@ def test_open_demo_project_sets_language_after_saving_existing_projects(tmp_path
 
 
 def test_cleanup_preserves_run_directory_when_close_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("rhapsody_cli.actions.demo.support.DEMO_ROOT", tmp_path)
+    monkeypatch.setattr(DemoRunner, "DEMO_ROOT", tmp_path)
     app = MagicMock()
     project = MagicMock()
     project.close.side_effect = RuntimeError("close failed")
@@ -145,7 +145,7 @@ def test_cleanup_preserves_run_directory_when_close_fails(tmp_path: Path, monkey
 
 
 def test_cleanup_skips_a_project_already_closed_by_the_demo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("rhapsody_cli.actions.demo.support.DEMO_ROOT", tmp_path)
+    monkeypatch.setattr(DemoRunner, "DEMO_ROOT", tmp_path)
     app = MagicMock()
     project = MagicMock()
     runner = DemoRunner("unit")
@@ -161,7 +161,7 @@ def test_cleanup_skips_a_project_already_closed_by_the_demo(tmp_path: Path, monk
 
 
 def test_cleanup_reports_run_directory_removal_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("rhapsody_cli.actions.demo.support.DEMO_ROOT", tmp_path)
+    monkeypatch.setattr(DemoRunner, "DEMO_ROOT", tmp_path)
     app = MagicMock()
     project = MagicMock()
     runner = DemoRunner("unit")
