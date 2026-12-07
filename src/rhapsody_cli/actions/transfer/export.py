@@ -60,6 +60,8 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
             else:
                 yaml_io.write(args.file, data, document_format)
             stats = exporter.exchange_stats
+            if stats is None:  # export() always assigns; guard keeps the payload shape stable
+                stats = {"elements": 0, "skipped": []}
             payload = {
                 "file": args.file,
                 "scope_path": args.path if args.path else "(project root)",

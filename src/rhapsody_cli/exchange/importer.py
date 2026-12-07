@@ -701,11 +701,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_diagram_extras(self, diagram: IRPModelElement, spec: Dict[str, object]) -> None:
         """Populate a diagram with resolved elements and restore graphics."""
         typed_diagram = cast(IRPDiagram, diagram)
-        resolved = [
-            resolved_element
-            for name in cast(List[str], spec.get("elements", []))
-            if (resolved_element := self.resolve_classifier(name)) is not None
-        ]
+        resolved = [resolved_element for name in cast(List[str], spec.get("elements", [])) if (resolved_element := self.resolve_classifier(name)) is not None]
         if resolved:
             try:
                 elements = self.app.create_new_collection()

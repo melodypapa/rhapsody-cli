@@ -49,6 +49,7 @@ class TestGenericExchange:
             specs = cast(List[Dict[str, object]], data["rhapsody-model"])
             exported = next(spec for spec in specs if spec[TYPE_KEY] == comment.meta_class and spec["name"] == name)
             assert exported["description"] == "Generic exchange note"
+            assert exporter.exchange_stats is not None
             assert exporter.exchange_stats["skipped"] == []
 
             importer = RhapsodyImporter(app=rhapsody_app)
