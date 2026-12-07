@@ -2,14 +2,14 @@
 
 import argparse
 from pathlib import Path
-from typing import cast
+from typing import Optional, cast
 from unittest.mock import MagicMock
 
 import pytest
 
 from rhapsody_cli.actions.demo import DEMO_ACTIONS
 from rhapsody_cli.actions.demo.build_run import BuildRunDemo, BuildRunDemoAction
-from rhapsody_cli.actions.demo.support import DemoRunner
+from rhapsody_cli.actions.demo.support import DemoEnvironment, DemoRunner
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
@@ -67,14 +67,14 @@ def test_build_run_sets_project_language_to_java(tmp_path: Path, monkeypatch: py
     project.active_configuration = configuration
     project.active_component = component
 
-    def fake_open_demo_project(app_arg: RhapsodyApplication, runner: DemoRunner, example_name: str, language: str) -> IRPProject:
+    def fake_open_demo_project(self: DemoRunner, app_arg: RhapsodyApplication, example_name: str, language: Optional[str] = None) -> IRPProject:
         assert language == "Java"
-        runner.step("Set application language to Java", lambda: setattr(app_arg, "language", language))
-        return cast(IRPProject, runner.step("Create and open throwaway project Demo_BuildRun", lambda: project))
+        self.step("Set application language to Java", lambda: setattr(app_arg, "language", language))
+        return cast(IRPProject, self.step("Create and open throwaway project Demo_BuildRun", lambda: project))
 
-    monkeypatch.setattr("rhapsody_cli.actions.demo.build_run.find_java_toolchain", lambda: tmp_path)
-    monkeypatch.setattr("rhapsody_cli.actions.demo.build_run.open_demo_project", fake_open_demo_project)
-    monkeypatch.setattr("rhapsody_cli.actions.demo.build_run.cleanup_demo_project", MagicMock())
+    monkeypatch.setattr(DemoEnvironment, "find_java_toolchain", lambda: tmp_path)
+    monkeypatch.setattr(DemoRunner, "open_project", fake_open_demo_project)
+    monkeypatch.setattr(DemoRunner, "cleanup", MagicMock())
 
     summary = BuildRunDemo(cast(RhapsodyApplication, app)).run()
 
@@ -111,14 +111,14 @@ def test_build_run_restores_open_projects_after_demo(tmp_path: Path, monkeypatch
     demo_project.active_configuration = MagicMock()
     demo_project.active_component = MagicMock()
 
-    def fake_open_demo_project(app_arg: RhapsodyApplication, runner: DemoRunner, example_name: str, language: str) -> IRPProject:
+    def fake_open_demo_project(self: DemoRunner, app_arg: RhapsodyApplication, example_name: str, language: Optional[str] = None) -> IRPProject:
         assert previous_project.close.call_count == 1
-        runner.step("Set application language to Java", lambda: setattr(app_arg, "language", language))
-        return cast(IRPProject, runner.step("Create and open throwaway project Demo_BuildRun", lambda: demo_project))
+        self.step("Set application language to Java", lambda: setattr(app_arg, "language", language))
+        return cast(IRPProject, self.step("Create and open throwaway project Demo_BuildRun", lambda: demo_project))
 
-    monkeypatch.setattr("rhapsody_cli.actions.demo.build_run.find_java_toolchain", lambda: tmp_path)
-    monkeypatch.setattr("rhapsody_cli.actions.demo.build_run.open_demo_project", fake_open_demo_project)
-    monkeypatch.setattr("rhapsody_cli.actions.demo.build_run.cleanup_demo_project", MagicMock())
+    monkeypatch.setattr(DemoEnvironment, "find_java_toolchain", lambda: tmp_path)
+    monkeypatch.setattr(DemoRunner, "open_project", fake_open_demo_project)
+    monkeypatch.setattr(DemoRunner, "cleanup", MagicMock())
 
     BuildRunDemo(cast(RhapsodyApplication, app)).run()
 

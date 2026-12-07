@@ -8,7 +8,7 @@ import argparse
 from typing import Any, Dict
 
 from rhapsody_cli.actions.abstract_action import RootCommandAction
-from rhapsody_cli.cli.schema import build_command_catalog, lookup_member
+from rhapsody_cli.cli.schema import AuthorityCatalog, CommandCatalog
 from rhapsody_cli.exceptions import CliExecutionError
 
 
@@ -28,7 +28,7 @@ class HelpAction(RootCommandAction):
 
         from rhapsody_cli.cli.cli import build_registry
 
-        catalog = build_command_catalog(build_registry())
+        catalog = CommandCatalog.build(build_registry())
         self._print_formatted_output(catalog, ["Command", "Help", "Arguments"], [[entry["name"], entry["help"], ", ".join(entry["arguments"])] for entry in catalog])
 
 
@@ -54,5 +54,5 @@ class SchemaAction(RootCommandAction):
                 category="validation",
                 hint="e.g. rhapsody-cli schema IRPApplication.checkModel",
             )
-        result: Dict[str, Any] = lookup_member(parts[0], parts[1])
+        result: Dict[str, Any] = AuthorityCatalog.lookup_member(parts[0], parts[1])
         self._print_formatted_output(result, ["Field", "Value"], [[key, str(value)] for key, value in result.items()])

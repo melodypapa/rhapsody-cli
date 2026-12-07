@@ -8,7 +8,7 @@ import argparse
 from typing import cast
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -27,7 +27,7 @@ class ModelElementsDemo:
     def run(self) -> DemoSummary:
         """Run the PDF sections 3-6 example and return the summary."""
         self._runner.expect_steps(6)
-        project = open_demo_project(self._app, self._runner, "model-elements")
+        project = self._runner.open_project(self._app, "model-elements")
         try:
             greeter = cast(IRPPackage, self._runner.step("Add package GreeterPackage (PDF: prj.addPackage)", lambda: project.add_package("GreeterPackage")))
             self._runner.record("package_name", greeter.name)
@@ -51,7 +51,7 @@ class ModelElementsDemo:
             self._runner.record("add_new_aggr_meta_class", composer.meta_class)
             return self._runner.summary()
         finally:
-            cleanup_demo_project(self._app, project, self._runner, self._keep)
+            self._runner.cleanup(self._app, project, self._keep)
 
 
 class ModelElementsDemoAction(SessionAwareAction):
@@ -70,4 +70,4 @@ class ModelElementsDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(ModelElementsDemo(app, keep=args.keep).run(), self.output_format)
+        DemoSummaryPrinter(ModelElementsDemo(app, keep=args.keep).run(), self.output_format).print()

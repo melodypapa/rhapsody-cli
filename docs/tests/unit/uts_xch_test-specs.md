@@ -811,7 +811,7 @@ All 7 actions registered.
 
 **ID:** UTS_XCH_00092
 **Traces-To:** SWR_XCH_005, SWR_XCH_014
-**Title:** normalize_exchange_type maps live metaclasses and legacy names onto one dispatch key
+**Title:** ExchangeSchema.normalize_type maps live metaclasses and legacy names onto one dispatch key
 **Type:** Unit
 **Priority:** High
 **Description:**
@@ -821,7 +821,7 @@ Verify `Association`, `AssociationEnd` and `Relation` normalize to `Relation`, `
 
 ---
 
-## UTS_XCH_00093: validate_document counts element types at every depth
+## UTS_XCH_00093: ExchangeDocumentValidator.validate_document counts element types at every depth
 
 **ID:** UTS_XCH_00093
 **Traces-To:** SWR_XCH_014
@@ -829,13 +829,13 @@ Verify `Association`, `AssociationEnd` and `Relation` normalize to `Relation`, `
 **Type:** Unit
 **Priority:** High
 **Description:**
-Verify `validate_document` and `count_elements` count every element document at any depth.
+Verify `ExchangeDocumentValidator.validate_document` and `ExchangeDocumentValidator.count_elements` count every element document at any depth.
 **Test Location:** tests/unit/exchange/test_validation.py
 **Last Changed:** 2026-12-06
 
 ---
 
-## UTS_XCH_00094: validate_document rejects malformed documents
+## UTS_XCH_00094: ExchangeDocumentValidator.validate_document rejects malformed documents
 
 **ID:** UTS_XCH_00094
 **Traces-To:** SWR_XCH_005, SWR_XCH_009

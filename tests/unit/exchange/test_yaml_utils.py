@@ -9,6 +9,7 @@ UTS_XCH_00007: RhapsodyYaml.write failure
 UTS_XCH_00008: RhapsodyYaml round-trip
 """
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,12 @@ import pytest
 
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
+
+SAMPLE = {
+    "version": 2,
+    "project": "Demo",
+    "rhapsody-model": [{"type": "Package", "name": "Vehicles", "children": [{"type": "Class", "name": "Car"}]}],
+}
 
 
 class TestRhapsodyYamlRead:
@@ -172,3 +179,54 @@ class TestNormalizeFormat:
         assert RhapsodyYaml.normalize_format(None) is None
         assert RhapsodyYaml.normalize_format("xml") is None
         assert RhapsodyYaml.normalize_format("") is None
+
+
+class TestFormatForPath:
+    """RhapsodyYaml.format_for_path selects JSON from the extension."""
+
+    @pytest.mark.parametrize(
+        ("filename", "expected"),
+        [
+            ("model.yaml", "yaml"),
+            ("model.yml", "yaml"),
+            ("model.json", "json"),
+            ("model.JSON", "json"),
+            ("model", "yaml"),
+            ("model.rpyx", "yaml"),
+        ],
+    )
+    def test_extension_selects_the_format(self, filename: str, expected: str) -> None:
+        assert RhapsodyYaml.format_for_path(filename) == expected
+
+
+class TestJsonDocuments:
+    """JSON is selected by the extension or by an explicit document_format."""
+
+    def test_json_round_trip(self, tmp_path: Path) -> None:
+        path = tmp_path / "model.json"
+        yaml_io = RhapsodyYaml()
+        yaml_io.write(str(path), SAMPLE)
+
+        assert json.loads(path.read_text(encoding="utf-8")) == SAMPLE
+        assert yaml_io.read(str(path)) == SAMPLE
+
+    def test_forced_format_overrides_extension(self, tmp_path: Path) -> None:
+        path = tmp_path / "document.dat"
+        yaml_io = RhapsodyYaml()
+        yaml_io.write(str(path), SAMPLE, document_format="json")
+
+        assert yaml_io.read(str(path), document_format="json") == SAMPLE
+
+    def test_invalid_json_raises_cli_error(self, tmp_path: Path) -> None:
+        path = tmp_path / "broken.json"
+        path.write_text("{not json", encoding="utf-8")
+
+        with pytest.raises(CliExecutionError, match="Invalid JSON"):
+            RhapsodyYaml().read(str(path))
+
+    def test_non_mapping_json_raises_cli_error(self, tmp_path: Path) -> None:
+        path = tmp_path / "list.json"
+        path.write_text("[1, 2]", encoding="utf-8")
+
+        with pytest.raises(CliExecutionError, match="Expected JSON mapping"):
+            RhapsodyYaml().read(str(path))

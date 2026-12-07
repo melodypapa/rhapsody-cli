@@ -16,7 +16,7 @@ import pytest
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exchange.exporter import RhapsodyExporter
 from rhapsody_cli.exchange.importer import RhapsodyImporter
-from rhapsody_cli.exchange.schema import CHILDREN_KEY, TYPE_KEY, normalize_exchange_type
+from rhapsody_cli.exchange.schema import CHILDREN_KEY, TYPE_KEY, ExchangeSchema
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 
@@ -79,7 +79,7 @@ class TestGenericExchange:
 
             data = RhapsodyExporter(app=rhapsody_app).export(pkg)
             specs = list(_walk(cast(List[Dict[str, object]], data["rhapsody-model"])))
-            relation_specs = [spec for spec in specs if normalize_exchange_type(cast(str, spec[TYPE_KEY])) == "Relation"]
+            relation_specs = [spec for spec in specs if ExchangeSchema.normalize_type(cast(str, spec[TYPE_KEY])) == "Relation"]
 
             assert relation_specs, [spec[TYPE_KEY] for spec in specs]
             assert all("from" in spec and "to" in spec for spec in relation_specs)

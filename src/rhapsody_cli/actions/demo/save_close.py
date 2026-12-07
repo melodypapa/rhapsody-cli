@@ -7,7 +7,7 @@ import argparse
 from typing import cast
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
@@ -32,7 +32,7 @@ class SaveCloseDemo:
         """Run the PDF section 15 example and return the summary."""
         runner = self._runner
         runner.expect_steps(5)
-        project = open_demo_project(self._app, runner, "save-close")
+        project = runner.open_project(self._app, "save-close")
         try:
             vehicles = cast(IRPPackage, runner.step("Add package Vehicles (PDF: prj.addPackage)", lambda: project.add_package("Vehicles")))
             runner.step("Add class Car (PDF: vehiclePackage.addClass)", lambda: vehicles.add_class("Car"))
@@ -43,7 +43,7 @@ class SaveCloseDemo:
             runner.record("closed", True)
             return runner.summary()
         finally:
-            cleanup_demo_project(self._app, project, runner, self._keep)
+            runner.cleanup(self._app, project, self._keep)
 
 
 class SaveCloseDemoAction(SessionAwareAction):
@@ -62,4 +62,4 @@ class SaveCloseDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(SaveCloseDemo(app, keep=args.keep).run(), self.output_format)
+        DemoSummaryPrinter(SaveCloseDemo(app, keep=args.keep).run(), self.output_format).print()

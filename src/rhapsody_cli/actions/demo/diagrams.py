@@ -8,7 +8,7 @@ import argparse
 from typing import cast
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
@@ -55,7 +55,7 @@ class DiagramsDemo:
         """Run both PDF populateDiagram snippets and return the summary."""
         runner = self._runner
         runner.expect_steps(4)
-        project = open_demo_project(self._app, runner, "diagrams")
+        project = runner.open_project(self._app, "diagrams")
         try:
             vehicles = cast(IRPPackage, runner.step("Add package Vehicles", lambda: project.add_package("Vehicles")))
 
@@ -67,7 +67,7 @@ class DiagramsDemo:
             runner.record("scenario_b_graphical_elements", diagram_b.graphical_elements.count)
             return runner.summary()
         finally:
-            cleanup_demo_project(self._app, project, runner, self._keep)
+            runner.cleanup(self._app, project, self._keep)
 
 
 class DiagramsDemoAction(SessionAwareAction):
@@ -86,4 +86,4 @@ class DiagramsDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(DiagramsDemo(app, keep=args.keep).run(), self.output_format)
+        DemoSummaryPrinter(DiagramsDemo(app, keep=args.keep).run(), self.output_format).print()

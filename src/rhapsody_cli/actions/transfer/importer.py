@@ -12,7 +12,7 @@ from rhapsody_cli.actions.package.base import AbstractPackageAction
 from rhapsody_cli.actions.support import confirm_or_dry_run
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
 from rhapsody_cli.exchange.importer import RhapsodyImporter
-from rhapsody_cli.exchange.validation import validate_document
+from rhapsody_cli.exchange.validation import ExchangeDocumentValidator
 from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
 
 
@@ -55,7 +55,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 data = yaml_io.read(args.file, args.file_format)
             # Reject a malformed document before anything is created; the same
             # walk yields the per-type counts --dry-run reports.
-            elements_by_type = validate_document(data)
+            elements_by_type = ExchangeDocumentValidator.validate_document(data)
             target_path = args.path if args.path else "(project root)"
             # Global --format (registered with a default, so always present); a
             # results payload reads badly as a table, so table degrades to plain.

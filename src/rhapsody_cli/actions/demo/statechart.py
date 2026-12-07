@@ -10,7 +10,7 @@ import argparse
 from typing import Tuple, cast
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, cleanup_demo_project, open_demo_project, print_summary
+from rhapsody_cli.actions.demo.support import DemoRunner, DemoSummary, DemoSummaryPrinter
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_action import IRPAction
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
@@ -110,7 +110,7 @@ class StatechartDemo:
         """Run the PDF StatechartDesigner example and return the summary."""
         runner = self._runner
         runner.expect_steps(12)
-        project = open_demo_project(self._app, runner, "statechart")
+        project = runner.open_project(self._app, "statechart")
         try:
             football = cast(IRPPackage, runner.step("Add package FootballTeam", lambda: project.add_package("FootballTeam")))
             coach = cast(IRPClass, runner.step("Add class Coach", lambda: football.add_class("Coach")))
@@ -143,7 +143,7 @@ class StatechartDemo:
             runner.step("Extract info the JOptionPane dialog used to display", lambda: self._extract_statechart_info(root, chart))
             return runner.summary()
         finally:
-            cleanup_demo_project(self._app, project, runner, self._keep)
+            runner.cleanup(self._app, project, self._keep)
 
 
 class StatechartDemoAction(SessionAwareAction):
@@ -162,4 +162,4 @@ class StatechartDemoAction(SessionAwareAction):
         """Check the session, connect, run the example, and print its summary."""
         self.validate_session()
         app = RhapsodyApplication.connect()
-        print_summary(StatechartDemo(app, keep=args.keep).run(), self.output_format)
+        DemoSummaryPrinter(StatechartDemo(app, keep=args.keep).run(), self.output_format).print()
