@@ -147,6 +147,36 @@ class RhapsodyImporter(RhapsodyModelHelper):
             except (AttributeError, RhapsodyRuntimeException) as exc:
                 self._warn("Cannot set tag '%s' on '%s' (%s); skipped", name, element.name, exc)
 
+    def apply_stereotypes(self, element: IRPModelElement, stereotypes: List[str]) -> None:
+        """Apply stereotypes one by one, so one rejection cannot abort the import.
+
+        Rhapsody rejects ``addStereotype`` when the stereotype is not defined
+        for the element's metaclass in the target project (for example a
+        profile that is not applied there). The element stays valid, so warn
+        and keep going; rejections land in the stats ``warnings`` payload.
+        """
+        if not stereotypes:
+            return
+        meta_type = element.meta_class
+        already_applied = set()
+        try:
+            existing = element.stereotypes
+            for st in existing:
+                try:
+                    already_applied.add(st.name)
+                except Exception:
+                    continue
+        except Exception:
+            # Existing stereotypes unreadable: treat as none applied (defensive).
+            already_applied = set()
+        for name in stereotypes:
+            if name in already_applied:
+                continue
+            try:
+                element.add_stereotype(name, meta_type)
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot apply stereotype '%s' on '%s' (%s); skipped", name, element.name, exc)
+
     def _try_call(self, description: str, call: Callable[[], object]) -> None:
         """Run an optional COM call, warning and skipping when the server rejects it."""
         try:
@@ -701,7 +731,13 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_diagram_extras(self, diagram: IRPModelElement, spec: Dict[str, object]) -> None:
         """Populate a diagram with resolved elements and restore graphics."""
         typed_diagram = cast(IRPDiagram, diagram)
-        resolved = [resolved_element for name in cast(List[str], spec.get("elements", [])) if (resolved_element := self.resolve_classifier(name)) is not None]
+        resolved: List[IRPModelElement] = []
+        for name in cast(List[str], spec.get("elements", [])):
+            resolved_element = self.resolve_classifier(name)
+            if resolved_element is None:
+                self._warn("Cannot resolve diagram element '%s' for diagram '%s'; skipped", name, typed_diagram.name)
+                continue
+            resolved.append(resolved_element)
         if resolved:
             try:
                 elements = self.app.create_new_collection()
@@ -721,6 +757,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
             name = str(graphic_name)
             model_element = self.resolve_classifier(name)
             if model_element is None:
+                self._warn("Cannot resolve graphic model element '%s' for diagram '%s'; skipped", name, typed_diagram.name)
                 continue
             self._try_call(
                 f"restore graphic for '{name}'",

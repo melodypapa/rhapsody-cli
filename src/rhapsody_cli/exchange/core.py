@@ -284,7 +284,10 @@ class RhapsodyModelHelper:
         for name in stereotypes:
             if name in already_applied:
                 continue
-            element.add_stereotype(name, meta_type)
+            try:
+                element.add_stereotype(name, meta_type)
+            except RhapsodyRuntimeException:
+                logger.warning("Cannot apply stereotype '%s' on '%s'; skipped", name, element.name)
 
     def apply_tags(self, element: IRPModelElement, tags: Dict[str, str]) -> None:
         """Apply tags to element via set_property_value (idempotent).
@@ -300,18 +303,23 @@ class RhapsodyModelHelper:
     # ------------------------------------------------------------------
 
     def resolve_classifier(self, name: str) -> Optional[IRPModelElement]:
-        """Find a classifier by name anywhere in the project.
+        """Find a classifier by name anywhere in the import root.
 
-        Built-in types (for example ``RhpBoolean``) are not nested under the
-        model root, so fall back to the project's type lookup.
+        Built-in primitive types (``void``, ``int``, ``bool``) are not nested
+        under any package, so fall back to the root's ``findType`` — declared
+        on ``IRPPackage`` and inherited by ``IRPProject``, so the fallback runs
+        for package roots (``import --path <pkg>``) as well as project roots.
         """
         if self.project is None:
             return None
         found = self._find_element_by_name(self.project, name)
         if found is not None:
             return found
-        if isinstance(self.project, IRPProject):
-            return self.project.find_type(name)
+        if isinstance(self.project, IRPPackage):
+            try:
+                return self.project.find_type(name)
+            except RhapsodyRuntimeException:
+                return None
         return None
 
     def get_classifier_name(self, classifier: Optional[IRPModelElement]) -> Optional[str]:

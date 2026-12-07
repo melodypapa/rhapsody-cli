@@ -199,6 +199,74 @@ class TestApplyTagReadOnlyMembers:
         assert any("from_profile" in warning for warning in stats["warnings"])
 
 
+class TestApplyStereotypesGuarded:
+    """A rejected addStereotype warns and continues instead of aborting the import."""
+
+    def test_rejected_stereotype_is_skipped_and_warned(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        element.meta_class = "Package"
+        element.stereotypes = []
+
+        def _add(name: str, meta_type: str) -> None:
+            if name == "SwComponent":
+                raise RhapsodyRuntimeException("stereotype not found")
+
+        element.add_stereotype.side_effect = _add
+
+        importer.apply_stereotypes(element, ["SwSubsystem", "SwComponent", "PkgID"])
+
+        assert element.add_stereotype.call_count == 3  # every stereotype attempted
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("SwComponent" in warning for warning in stats["warnings"])
+        assert not any("SwSubsystem" in warning for warning in stats["warnings"])
+        assert not any("PkgID" in warning for warning in stats["warnings"])
+
+    def test_already_applied_stereotype_is_skipped(self) -> None:
+        importer = _make_importer()
+        element = MagicMock()
+        element.name = "SwSubSysName"
+        element.meta_class = "Package"
+        applied = MagicMock()
+        applied.name = "SwSubsystem"
+        element.stereotypes = [applied]
+
+        importer.apply_stereotypes(element, ["SwSubsystem"])
+
+        element.add_stereotype.assert_not_called()
+
+
+class TestDiagramExtrasWarnOnUnresolvedElements:
+    """Unresolvable diagram element names are reported, not silently dropped."""
+
+    def test_unresolved_element_name_is_warned(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        diagram = MagicMock()
+        diagram.name = "omd"
+
+        importer._apply_diagram_extras(diagram, {"elements": ["Ghost"]})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("Ghost" in warning for warning in stats["warnings"])
+
+    def test_unresolved_graphic_model_element_is_warned(self) -> None:
+        importer = _make_importer()
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        diagram = MagicMock()
+        diagram.name = "seq"
+
+        importer._apply_diagram_extras(diagram, {"elements": [], "graphics": [{"type": "IRPGraphNode", "model_element": "Ghost"}]})
+
+        stats = importer.exchange_stats
+        assert stats is not None
+        assert any("Ghost" in warning for warning in stats["warnings"])
+
+
 class TestImportTemplateVersionCheck:
     """UTS_XCH_00037: import_template version validation."""
 
