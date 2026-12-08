@@ -14,17 +14,17 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCo
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 
 
-def _build_vehicle_model(vehicles: IRPPackage) -> None:
-    """Create Car/Jeep/Convertible with two generalizations."""
-    car = vehicles.add_class("Car")
-    jeep = vehicles.add_class("Jeep")
-    convertible = vehicles.add_class("Convertible")
-    jeep.add_generalization(car)
-    convertible.add_generalization(car)
-
-
 class CodegenDemo:
     """PDF sections 17-18 example: generateElements and generate."""
+
+    @staticmethod
+    def _build_vehicle_model(vehicles: IRPPackage) -> None:
+        """Create Car/Jeep/Convertible with two generalizations."""
+        car = vehicles.add_class("Car")
+        jeep = vehicles.add_class("Jeep")
+        convertible = vehicles.add_class("Convertible")
+        jeep.add_generalization(car)
+        convertible.add_generalization(car)
 
     def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
         """Hold the connected application and the run's keep flag."""
@@ -47,7 +47,7 @@ class CodegenDemo:
         try:
             vehicles = cast(IRPPackage, runner.step("Add package Vehicles", lambda: project.add_package("Vehicles")))
 
-            runner.step("Create Car/Jeep/Convertible with generalizations", lambda: _build_vehicle_model(vehicles))
+            runner.step("Create Car/Jeep/Convertible with generalizations", lambda: CodegenDemo._build_vehicle_model(vehicles))
 
             selection = cast(IRPCollection, runner.step("Collection with Car + Convertible only (no Jeep)", lambda: self._selected_vehicles(vehicles)))
             runner.step("generateElements(selected) (PDF: app.generateElements)", lambda: self._app.generate_elements(selection))

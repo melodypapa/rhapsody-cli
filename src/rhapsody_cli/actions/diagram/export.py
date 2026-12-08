@@ -10,7 +10,7 @@ import argparse
 from typing import Dict, List
 
 from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
-from rhapsody_cli.actions.support import confirm_or_dry_run
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
 
@@ -45,7 +45,7 @@ class DiagramExportAction(SessionAwareAction, ElementManagementAction):
         if args.dry_run:
             self._report(planned)
             return
-        confirm_or_dry_run(args, f"export diagram {args.path} to {args.file}")
+        ActionSupport.confirm_or_dry_run(args, f"export diagram {args.path} to {args.file}")
         root = self._get_active_root()
         element = self._resolve_container_or_element(root, args.path, resolve_element=True, operation="resolve diagram")
         diagram = IRPDiagram(element._com)

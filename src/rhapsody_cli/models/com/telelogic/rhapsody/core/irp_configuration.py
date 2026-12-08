@@ -318,7 +318,10 @@ class IRPConfiguration(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPConfiguration::getItsComponent()
         """
-        return cast("IRPComponent", self.wrap(self.call_com(lambda: self._com.getItsComponent())))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component import IRPComponent
+
+        return cast(IRPComponent, self.wrap(self.call_com(lambda: self._com.getItsComponent())))
 
     @property
     def libraries(self) -> str:

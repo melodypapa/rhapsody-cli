@@ -1,15 +1,12 @@
 """OperationCreateAction — split from operation_action.py."""
 
 import argparse
-import logging
 from typing import Dict, List, Union, cast
 
 from rhapsody_cli.actions.operation.base import AbstractOperationAction
-from rhapsody_cli.actions.support import load_json_data
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-logger = logging.getLogger(__name__)
 
 
 class OperationCreateAction(AbstractOperationAction):
@@ -101,7 +98,7 @@ class OperationCreateAction(AbstractOperationAction):
 
     def _load_json_data(self, attributes_input: str) -> Union[Dict[str, object], List[Dict[str, object]]]:
         """Load JSON data via the shared helper, then apply operation-shape normalization."""
-        return self._normalize_operation_data(load_json_data(attributes_input))
+        return self._normalize_operation_data(ActionSupport.load_json_data(attributes_input))
 
     @staticmethod
     def _normalize_operation_data(data: object) -> Union[Dict[str, object], List[Dict[str, object]]]:

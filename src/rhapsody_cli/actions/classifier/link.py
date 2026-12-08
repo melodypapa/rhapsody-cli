@@ -1,12 +1,9 @@
 """ClassLinkAction — split from class_action.py."""
 
 import argparse
-import logging
 
 from rhapsody_cli.actions.classifier.base import AbstractClassAction
 from rhapsody_cli.exceptions import CliExecutionError
-
-logger = logging.getLogger(__name__)
 
 
 class ClassLinkAction(AbstractClassAction):

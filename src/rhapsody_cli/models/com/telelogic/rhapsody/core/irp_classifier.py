@@ -104,6 +104,7 @@ class IRPClassifier(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::addOperation(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 
         return cast(IRPOperation, self.wrap(self.call_com(lambda: self._com.addOperation(name))))
@@ -149,9 +150,13 @@ class IRPClassifier(IRPUnit):
         Returns:
             The wrapped ``IRPStatechart`` created.
 
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
+
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::addStatechart()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
 
         return cast(IRPStatechart, self.wrap(self.call_com(lambda: self._com.addStatechart())))
@@ -159,18 +164,25 @@ class IRPClassifier(IRPUnit):
     def add_activity_diagram(self) -> IRPFlowchart:
         """Creates a new activity diagram.
 
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flowchart import IRPFlowchart
+
         Returns:
             The wrapped ``IRPFlowchart`` activity diagram that was created.
 
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::addActivityDiagram()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flowchart import IRPFlowchart
 
-        return IRPFlowchart(self.call_com(lambda: self._com.addActivityDiagram()))
+        return cast(IRPFlowchart, self.wrap_as(self.call_com(lambda: self._com.addActivityDiagram()), "IRPFlowchart"))
 
     def add_flow_items(self, name: str) -> IRPFlowItem:
         """Adds a new item flow to the classifier.
+
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flow_item import IRPFlowItem
 
         Args:
             name: The name to use for the new item flow.
@@ -181,6 +193,7 @@ class IRPClassifier(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::addFlowItems(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flow_item import IRPFlowItem
 
         return cast(IRPFlowItem, self.wrap(self.call_com(lambda: self._com.addFlowItems(name))))
@@ -234,6 +247,9 @@ class IRPClassifier(IRPUnit):
         Returns:
             The wrapped ``IRPRelation`` association that was created.
 
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
+
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::addRelation(
                 java.lang.String otherClassName,
@@ -246,6 +262,7 @@ class IRPClassifier(IRPUnit):
                 java.lang.String multiplicity2,
                 java.lang.String linkName)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
         return cast(
@@ -295,6 +312,9 @@ class IRPClassifier(IRPUnit):
                 the current classifier (e.g. ``"1"``, ``"0,1"``, ``"*"``, ``"1..*"``).
             link_name: To create an association class, specify the name of the
                 class. Otherwise, use an empty string.
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
+
 
         Returns:
             The wrapped ``IRPRelation`` association that was created.
@@ -310,6 +330,7 @@ class IRPClassifier(IRPUnit):
                 java.lang.String multiplicity2,
                 java.lang.String linkName)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
         return cast(
@@ -341,6 +362,9 @@ class IRPClassifier(IRPUnit):
             role_name: The role name to use for the association end.
             link_type: Used to determine the type of association to create.
                 Allowed values are ``"Association"``, ``"Aggregation"``, and
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
+
                 ``"Composition"`` (case-sensitive).
             multiplicity: The multiplicity to use for the association end (e.g.
                 ``"1"``, ``"0,1"``, ``"*"``, ``"1..*"``).
@@ -359,6 +383,7 @@ class IRPClassifier(IRPUnit):
                 java.lang.String multiplicity,
                 java.lang.String linkName)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
         return cast(
@@ -382,6 +407,9 @@ class IRPClassifier(IRPUnit):
 
         Args:
             other_classifier: The classifier that the current classifier should
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
+
                 be associated with.
             role_name: The role name to use for the association end.
             link_type: Used to determine the type of association to create.
@@ -403,6 +431,7 @@ class IRPClassifier(IRPUnit):
                 java.lang.String multiplicity,
                 java.lang.String linkName)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
         return cast(
@@ -521,6 +550,9 @@ class IRPClassifier(IRPUnit):
 
         Args:
             new_val: The name of the derived classifier that should be returned.
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
+
 
         Returns:
             The wrapped ``IRPClassifier`` derived classifier with the specified name.
@@ -536,6 +568,9 @@ class IRPClassifier(IRPUnit):
         Args:
             new_val: The name of the classifier whose generalization
                 relationship should be returned.
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
+
 
         Returns:
             The wrapped ``IRPGeneralization`` representing the generalization
@@ -545,6 +580,7 @@ class IRPClassifier(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::findGeneralization(java.lang.String newVal)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
 
         return cast(IRPGeneralization, self.wrap(self.call_com(lambda: self._com.findGeneralization(new_val))))
@@ -564,6 +600,7 @@ class IRPClassifier(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::findInterfaceItem(java.lang.String signature)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
 
         return cast(IRPInterfaceItem, self.wrap(self.call_com(lambda: self._com.findInterfaceItem(signature))))
@@ -587,6 +624,8 @@ class IRPClassifier(IRPUnit):
         return cast(IRPClassifier, self.wrap(self.call_com(lambda: self._com.findNestedClassifier(new_val))))
 
     def find_nested_classifier_recursive(self, new_val: str) -> IRPModelElement | None:
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+
         """Searches recursively for the classifier with the name specified.
 
         This method searches all of the levels below the current classifier. To
@@ -599,6 +638,9 @@ class IRPClassifier(IRPUnit):
         Returns:
             The wrapped classifier that was specified (returned as an
             ``IRPModelElement``).
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
+
 
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::findNestedClassifierRecursive(java.lang.String newVal)
@@ -613,10 +655,14 @@ class IRPClassifier(IRPUnit):
 
         Returns:
             The wrapped ``IRPRelation`` association whose name was specified.
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flowchart import IRPFlowchart
+
 
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::findRelation(java.lang.String newVal)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
 
         return cast(IRPRelation, self.wrap(self.call_com(lambda: self._com.findRelation(new_val))))
@@ -633,6 +679,7 @@ class IRPClassifier(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::findTrigger(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
 
         return cast(IRPInterfaceItem, self.wrap(self.call_com(lambda: self._com.findTrigger(name))))
@@ -651,9 +698,10 @@ class IRPClassifier(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::getActivityDiagram()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_flowchart import IRPFlowchart
 
-        return IRPFlowchart(self.get_com_property(self._com, "activityDiagram"))
+        return cast(IRPFlowchart, self.wrap_as(self.get_com_property(self._com, "activityDiagram"), "IRPFlowchart"))
 
     def get_attributes_including_bases(self) -> IRPCollection:
         """Returns all the classifier's attributes, including inherited ones.
@@ -832,6 +880,7 @@ class IRPClassifier(IRPUnit):
             com.telelogic.rhapsody.core.IRPClassifier::getRelationsIncludingBases()
         """
         return IRPCollection(self.call_com(lambda: self._com.getRelationsIncludingBases()))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
 
     @property
     def sequence_diagrams(self) -> IRPCollection:
@@ -871,6 +920,7 @@ class IRPClassifier(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPClassifier::getStatechart()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
 
         return cast(IRPStatechart, self.wrap(self.get_com_property(self._com, "statechart")))

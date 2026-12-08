@@ -40,6 +40,16 @@ if TYPE_CHECKING:
     )
 
 
+from rhapsody_cli.models.com.telelogic.rhapsody.core.ir_pow_pane_mgr import IRPowPaneMgr
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_code_gen_simplifiers_registry import IRPCodeGenSimplifiersRegistry
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diag_synth_api import IRPDiagSynthAPI
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_external_check_registry import IRPExternalCheckRegistry
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_external_ide_registry import IRPExternalIDERegistry
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_external_roundtrip_invoker import IRPExternalRoundtripInvoker
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_search_manager import IRPSearchManager
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_selection import IRPSelection
+
+
 class IRPApplication(IRPModelElement):
     """Wraps ``IRPApplication``: the Rhapsody application itself.
 
@@ -448,7 +458,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getSearchManager()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPSearchManager
 
         return IRPSearchManager(self.call_com(lambda: self._com.getSearchManager()))
 
@@ -464,7 +473,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getSelection()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPSelection
 
         return IRPSelection(self.call_com(lambda: self._com.getSelection()))
 
@@ -480,7 +488,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getCodeGenSimplifiersRegistry()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPCodeGenSimplifiersRegistry
 
         return IRPCodeGenSimplifiersRegistry(self.call_com(lambda: self._com.getCodeGenSimplifiersRegistry()))
 
@@ -499,7 +506,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getDiagSynthAPI(java.lang.String clientName)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPDiagSynthAPI
 
         return IRPDiagSynthAPI(self.call_com(lambda: self._com.getDiagSynthAPI(client_name)))
 
@@ -515,7 +521,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getExternalCheckerRegistry()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPExternalCheckRegistry
 
         return IRPExternalCheckRegistry(self.call_com(lambda: self._com.getExternalCheckerRegistry()))
 
@@ -534,7 +539,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getExternalIDERegistry(java.lang.String clientID)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPExternalIDERegistry
 
         return IRPExternalIDERegistry(self.call_com(lambda: self._com.getExternalIDERegistry(client_id)))
 
@@ -550,7 +554,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getExternalRoundtripInvoker()
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPExternalRoundtripInvoker
 
         return IRPExternalRoundtripInvoker(self.call_com(lambda: self._com.getExternalRoundtripInvoker()))
 
@@ -569,7 +572,6 @@ class IRPApplication(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPApplication::getOWPaneMgr(java.lang.String clientID)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPowPaneMgr
 
         return IRPowPaneMgr(self.call_com(lambda: self._com.getOWPaneMgr(client_id)))
 

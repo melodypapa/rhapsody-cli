@@ -15,6 +15,9 @@ from rhapsody_cli.exceptions import CliExecutionError
 class HelpAction(RootCommandAction):
     """Action for `rhapsody-cli help` — the command catalog."""
 
+    #: Injected by build_registry() to avoid a circular import back to cli.cli.
+    command_registry: Dict[str, Any] = {}
+
     def __init__(self) -> None:
         super().__init__(command_id="help")
 
@@ -26,9 +29,7 @@ class HelpAction(RootCommandAction):
         """Print the command catalog from the real root parser."""
         self.output_format = args.format
 
-        from rhapsody_cli.cli.cli import build_registry
-
-        catalog = CommandCatalog.build(build_registry())
+        catalog = CommandCatalog.build(type(self).command_registry)
         self._print_formatted_output(catalog, ["Command", "Help", "Arguments"], [[entry["name"], entry["help"], ", ".join(entry["arguments"])] for entry in catalog])
 
 

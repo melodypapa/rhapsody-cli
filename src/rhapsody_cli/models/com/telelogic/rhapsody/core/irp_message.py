@@ -387,6 +387,7 @@ class IRPMessage(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPMessage::getSource()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
 
         return cast(IRPClassifierRole, self.wrap(self.get_com_property(self._com, "source")))
@@ -404,6 +405,7 @@ class IRPMessage(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPMessage::getSourceExecutionOccurrence()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_execution_occurrence import IRPExecutionOccurrence
 
         return cast(IRPExecutionOccurrence, self.wrap(self.get_com_property(self._com, "sourceExecutionOccurrence")))
@@ -421,6 +423,7 @@ class IRPMessage(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPMessage::getTarget()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
 
         return cast(IRPClassifierRole, self.wrap(self.get_com_property(self._com, "target")))
@@ -438,6 +441,7 @@ class IRPMessage(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPMessage::getTargetExecutionOccurrence()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_execution_occurrence import IRPExecutionOccurrence
 
         return cast(IRPExecutionOccurrence, self.wrap(self.get_com_property(self._com, "targetExecutionOccurrence")))
@@ -544,6 +548,7 @@ class IRPMessage(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPMessage::addSourceExecutionOccurrence()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_execution_occurrence import IRPExecutionOccurrence
 
         return cast(IRPExecutionOccurrence, self.wrap(self.call_com(lambda: self._com.addSourceExecutionOccurrence())))
@@ -560,6 +565,7 @@ class IRPMessage(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPMessage::addTargetExecutionOccurrence()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_execution_occurrence import IRPExecutionOccurrence
 
         return cast(IRPExecutionOccurrence, self.wrap(self.call_com(lambda: self._com.addTargetExecutionOccurrence())))

@@ -87,7 +87,10 @@ class IRPMatrixLayout(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPMatrixLayout::getFromElementTypesQueryToUse()
         """
-        return cast("IRPTableLayout", self.wrap(self.call_com(lambda: self._com.GetFromElementTypesQueryToUse())))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_layout import IRPTableLayout
+
+        return cast(IRPTableLayout, self.wrap(self.call_com(lambda: self._com.GetFromElementTypesQueryToUse())))
 
     def get_from_element_types_use_query_or_elements_list(self) -> int:
         """Checks whether a query or collection of element types was used to specify the "from" element types.
@@ -132,7 +135,10 @@ class IRPMatrixLayout(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPMatrixLayout::getToElementTypesQueryToUse()
         """
-        return cast("IRPTableLayout", self.wrap(self.call_com(lambda: self._com.GetToElementTypesQueryToUse())))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_layout import IRPTableLayout
+
+        return cast(IRPTableLayout, self.wrap(self.call_com(lambda: self._com.GetToElementTypesQueryToUse())))
 
     def get_to_element_types_use_query_or_elements_list(self) -> int:
         """Checks whether a query or collection of element types was used to specify the "to" element types.

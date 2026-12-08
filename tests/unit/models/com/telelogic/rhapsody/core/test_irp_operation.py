@@ -1,5 +1,7 @@
 """Tests for rhapsody_cli.elements.operation.IRPOperation."""
 
+from unittest.mock import patch
+
 import pytest
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
@@ -270,10 +272,6 @@ def test_update_contained_diagrams_on_server_raises_not_implemented_without_com_
 
 
 def test_operation_constructor_casts_generic_pywin_dispatch() -> None:
-    import sys
-    from types import ModuleType
-    from unittest.mock import Mock, patch
-
     class RawDispatch:
         pass
 
@@ -282,14 +280,9 @@ def test_operation_constructor_casts_generic_pywin_dispatch() -> None:
 
     raw = RawDispatch()
     typed = TypedDispatch()
-    cast_to = Mock(return_value=typed)
-    client_module = ModuleType("win32com.client")
-    client_module.__dict__.update({"CastTo": cast_to, "DispatchBaseClass": RawDispatch})
-    parent_module = ModuleType("win32com")
-    parent_module.__dict__["client"] = client_module
 
-    with patch.dict(sys.modules, {"win32com": parent_module, "win32com.client": client_module}):
+    with patch.object(IRPModelElement, "cast_to_interface", return_value=typed) as cast_to_interface:
         wrapped = IRPOperation(raw)
 
-    cast_to.assert_called_once_with(raw, "IRPOperation")
+    cast_to_interface.assert_called_once_with(raw, "IRPOperation")
     assert wrapped._com is typed

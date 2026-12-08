@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from rhapsody_cli.actions.demo import DEMO_ACTIONS
-from rhapsody_cli.actions.demo.statechart import StatechartDemoAction
+from rhapsody_cli.actions.demo.statechart import StatechartDemo, StatechartDemoAction
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
 
 
@@ -25,8 +25,6 @@ def test_action_listed_in_demo_command() -> None:
 
 
 def test_touchdown_transition_returns_created_transition_elements(monkeypatch: pytest.MonkeyPatch) -> None:
-    from rhapsody_cli.actions.demo.statechart import _touchdown_transition
-
     transition = MagicMock()
     trigger = MagicMock()
     action = MagicMock()
@@ -39,9 +37,9 @@ def test_touchdown_transition_returns_created_transition_elements(monkeypatch: p
     def fake_find_state(root_state: IRPState, name: str) -> IRPState:
         return cast(IRPState, target)
 
-    monkeypatch.setattr("rhapsody_cli.actions.demo.statechart._find_state", fake_find_state)
+    monkeypatch.setattr(StatechartDemo, "_find_state", staticmethod(fake_find_state))
 
-    result = _touchdown_transition(cast(IRPState, thinking), cast(IRPState, MagicMock()))
+    result = StatechartDemo._touchdown_transition(cast(IRPState, thinking), cast(IRPState, MagicMock()))
 
     assert result == (transition, trigger, action)
     thinking.add_transition.assert_called_once_with(target)

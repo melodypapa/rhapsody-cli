@@ -54,7 +54,7 @@ supported_formats = ("json", "csv")  # ❌ Lowercase for constants
 
 It lets type annotations be written without string quotes, e.g. `-> IRPClass` instead of `-> "IRPClass"`. Place it as the first statement after the module docstring.
 
-- `cast(Type, value)` still evaluates its first argument at runtime, so types used only in `cast()` must be imported at runtime. Import them at module top; fall back to a local import only when a real runtime cycle exists (see [Function-Local Imports](#function-local-imports-exception-only)).
+- `cast(Type, value)` still evaluates its first argument at runtime, so types used only in `cast()` must be imported at runtime. Import them at module top; fall back to a local import only when a real runtime cycle exists (see [Function-Local Imports](#function-local-imports-exception-only)). Do **not** hide that runtime requirement behind `cast("Type", value)` with a `TYPE_CHECKING`-only import: quoted casts are reserved for types that genuinely cannot be written at runtime on the minimum supported Python (for example `list[str]` on 3.8).
 - `TYPE_CHECKING` imports remain valid for names referenced only in annotations.
 
 ### ❌ WRONG:
@@ -140,6 +140,7 @@ from ..models.com.telelogic.rhapsody.core import IRPClass
 - **Circular import (the only exception).** Must be proven with the runtime dependency graph, not guessed. `if TYPE_CHECKING:` blocks are **not** runtime edges, but a module-level `from rhapsody_cli.models.com.telelogic.rhapsody.core import X` **is**: the lazy registry in `core/__init__.py` (`_EXPORT_MODULES`) resolves `X` to its defining submodule when the importing module is loaded. Resolve those names to their submodules when checking whether a hoist would close a cycle. CLI registry late imports (`build_root_parser` / `build_registry`) are this same case.
 - **Platform-only modules are not an exception.** Import `win32com.client` / `pywintypes` at module top inside a guarded `try/except ImportError` and fall back to `None`, so macOS/Linux development and unit tests can still import the package.
 - **Lazy registry packages are not an exception.** `from rhapsody_cli.models.com.telelogic.rhapsody.core import X` at module top is a real runtime edge — `_EXPORT_MODULES` resolves `X` to its defining submodule on load. Account for that edge in cycle checks; a local import of the same name is justified only when the module-top form would close a cycle.
+- **Quoted casts are not a cycle workaround.** `cast("IRPX", value)` avoids the runtime `NameError` by making the first argument a string, but it hides a runtime dependency that the import rule requires you to face. If a module-top import closes a cycle, keep the documented function-local import and write `cast(IRPX, value)`; do not replace it with a quoted cast plus a `TYPE_CHECKING`-only import.
 
 **When hoisting a local import:**
 
@@ -976,6 +977,7 @@ All code reviews must verify:
 - [ ] **`from __future__ import annotations`** present (if forward refs are used), with no quoted type annotations
 - [ ] All imports organized (stdlib → third-party → local)
 - [ ] No unused imports?
+- [ ] No quoted `cast("Type", ...)` used to hide a runtime import; proven cycles use a commented function-local import with unquoted `cast(Type, ...)`
 
 ### TDD Requirements
 - [ ] Tests written BEFORE implementation?

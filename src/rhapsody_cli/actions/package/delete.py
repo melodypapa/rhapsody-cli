@@ -1,12 +1,9 @@
 """PackageDeleteAction — split from package_action.py."""
 
 import argparse
-import logging
 
 from rhapsody_cli.actions.package.base import AbstractPackageAction
-from rhapsody_cli.actions.support import confirm_or_dry_run
-
-logger = logging.getLogger(__name__)
+from rhapsody_cli.actions.support import ActionSupport
 
 
 class PackageDeleteAction(AbstractPackageAction):
@@ -32,7 +29,7 @@ class PackageDeleteAction(AbstractPackageAction):
         self.logger.info("Starting package deletion...")
         self.logger.info("Resolving package path '%s'...", args.path)
         package = self._resolve_and_validate_package(args.path)
-        confirm_or_dry_run(args, f"delete package '{args.path}'")
+        ActionSupport.confirm_or_dry_run(args, f"delete package '{args.path}'")
 
         try:
             self.logger.info("Deleting package '%s'...", args.path)

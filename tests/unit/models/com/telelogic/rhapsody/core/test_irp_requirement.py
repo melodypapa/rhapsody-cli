@@ -1,9 +1,9 @@
 """Tests for rhapsody_cli.models.com.telelogic.rhapsody.core.IRPRequirement."""
 
-import sys
 from types import ModuleType
 from unittest.mock import Mock, patch
 
+import rhapsody_cli.models.core as core_module
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_annotation import IRPAnnotation
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_requirement import IRPRequirement
@@ -33,7 +33,7 @@ def test_requirement_constructor_casts_generic_pywin_dispatch_to_exact_interface
     parent_module = ModuleType("win32com")
     parent_module.__dict__["client"] = client_module
 
-    with patch.dict(sys.modules, {"win32com": parent_module, "win32com.client": client_module}):
+    with patch.object(core_module, "_win32com_client", client_module):
         requirement = IRPRequirement(raw)
 
     cast_to.assert_called_once_with(raw, "IRPRequirement")
@@ -43,7 +43,7 @@ def test_requirement_constructor_casts_generic_pywin_dispatch_to_exact_interface
 def test_requirement_constructor_keeps_fake_dispatch_when_pywin_is_unavailable() -> None:
     fake = make_fake_element("Requirement")
 
-    with patch.dict(sys.modules, {"win32com.client": None}):
+    with patch.object(core_module, "_win32com_client", None):
         requirement = IRPRequirement(fake)
 
     assert requirement._com is fake

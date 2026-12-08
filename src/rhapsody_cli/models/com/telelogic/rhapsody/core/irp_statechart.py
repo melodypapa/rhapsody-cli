@@ -455,6 +455,7 @@ class IRPStatechart(IRPClass):
         Reference:
             com.telelogic.rhapsody.core.IRPStatechart::getItsClass()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 
         return cast(IRPClassifier, self.wrap(self.get_com_property(self._com, "itsClass")))
@@ -534,6 +535,7 @@ class IRPStatechart(IRPClass):
         Reference:
             com.telelogic.rhapsody.core.IRPStatechart::getRootState()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
 
         return cast(Optional[IRPState], self.wrap(self.get_com_property(self._com, "rootState")))

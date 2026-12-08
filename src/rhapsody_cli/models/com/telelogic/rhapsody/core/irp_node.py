@@ -66,6 +66,7 @@ class IRPNode(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPNode::addComponentInstance(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component_instance import IRPComponentInstance
 
         return cast(IRPComponentInstance, self.wrap(self.call_com(lambda: self._com.addComponentInstance(name))))
@@ -93,6 +94,7 @@ class IRPNode(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPNode::findComponentInstance(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_component_instance import IRPComponentInstance
 
         result = self.call_com(lambda: self._com.findComponentInstance(name))

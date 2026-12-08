@@ -1,16 +1,13 @@
 """PackageCreateAction — split from package_action.py."""
 
 import argparse
-import logging
 from typing import Dict, List, cast
 
 from rhapsody_cli.actions.package.base import AbstractPackageAction
-from rhapsody_cli.actions.support import apply_stereotypes, apply_tags, load_json_data
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
-
-logger = logging.getLogger(__name__)
 
 
 class PackageCreateAction(AbstractPackageAction):
@@ -183,7 +180,7 @@ class PackageCreateAction(AbstractPackageAction):
 
     def _load_json_data(self, attributes_input: str) -> Dict[str, object]:
         """Load JSON data via the shared helper (see actions.support)."""
-        return cast(Dict[str, object], load_json_data(attributes_input))
+        return cast(Dict[str, object], ActionSupport.load_json_data(attributes_input))
 
     def _set_attributes(self, package: IRPModelElement, attrs: Dict[str, object]) -> None:
         """Set validated attributes on package."""
@@ -213,8 +210,8 @@ class PackageCreateAction(AbstractPackageAction):
 
     def _set_stereotypes(self, package: IRPModelElement, attrs: Dict[str, object]) -> None:
         """Apply stereotypes via the shared applier (see actions.support)."""
-        apply_stereotypes(package, attrs, "Package")
+        ActionSupport.apply_stereotypes(package, attrs, "Package")
 
     def _set_tags(self, package: IRPModelElement, attrs: Dict[str, object]) -> None:
         """Set tags via the shared applier (see actions.support)."""
-        apply_tags(package, attrs)
+        ActionSupport.apply_tags(package, attrs)

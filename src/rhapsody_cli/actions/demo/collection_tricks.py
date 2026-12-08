@@ -17,33 +17,33 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPacka
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
 
-def _populate_vehicle_model(project: IRPProject, vehicles: IRPPackage) -> None:
-    """Create the vehicle classes, the Air_Vehicles sibling package, and one generalization."""
-    for class_name in ("Car", "Jeep", "Convertible", "Bus", "Truck"):
-        vehicles.add_class(class_name)
-    air_vehicles = project.add_package("Air_Vehicles")
-    air_vehicles.add_class("Helicopter")
-    convertible = vehicles.find_class("Convertible")
-    car = vehicles.find_class("Car")
-    convertible.add_generalization(car)
-
-
-def _add_car_and_jeep(class_collection: IRPCollection, vehicles: IRPPackage) -> None:
-    """Re-add Car and Jeep to the emptied collection."""
-    class_collection.add_item(vehicles.find_class("Car"))
-    class_collection.add_item(vehicles.find_class("Jeep"))
-
-
-def _extend_collection(class_collection: IRPCollection, vehicles: IRPPackage) -> None:
-    """Grow the collection to five positions and fill slots 3-5 by index."""
-    class_collection.set_size(5)
-    class_collection.set_model_element(3, vehicles.find_class("Bus"))
-    class_collection.set_model_element(4, vehicles.find_class("Convertible"))
-    class_collection.set_model_element(5, vehicles.find_class("Truck"))
-
-
 class CollectionTricksDemo:
     """PDF sections 10-13 example: full IRPCollection walkthrough."""
+
+    @staticmethod
+    def _populate_vehicle_model(project: IRPProject, vehicles: IRPPackage) -> None:
+        """Create the vehicle classes, the Air_Vehicles sibling package, and one generalization."""
+        for class_name in ("Car", "Jeep", "Convertible", "Bus", "Truck"):
+            vehicles.add_class(class_name)
+        air_vehicles = project.add_package("Air_Vehicles")
+        air_vehicles.add_class("Helicopter")
+        convertible = vehicles.find_class("Convertible")
+        car = vehicles.find_class("Car")
+        convertible.add_generalization(car)
+
+    @staticmethod
+    def _add_car_and_jeep(class_collection: IRPCollection, vehicles: IRPPackage) -> None:
+        """Re-add Car and Jeep to the emptied collection."""
+        class_collection.add_item(vehicles.find_class("Car"))
+        class_collection.add_item(vehicles.find_class("Jeep"))
+
+    @staticmethod
+    def _extend_collection(class_collection: IRPCollection, vehicles: IRPPackage) -> None:
+        """Grow the collection to five positions and fill slots 3-5 by index."""
+        class_collection.set_size(5)
+        class_collection.set_model_element(3, vehicles.find_class("Bus"))
+        class_collection.set_model_element(4, vehicles.find_class("Convertible"))
+        class_collection.set_model_element(5, vehicles.find_class("Truck"))
 
     def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
         """Hold the connected application and the run's keep flag."""
@@ -67,7 +67,7 @@ class CollectionTricksDemo:
         try:
             vehicles = cast(IRPPackage, runner.step("Add package Vehicles", lambda: project.add_package("Vehicles")))
 
-            runner.step("Create vehicle classes and Convertible generalization", lambda: _populate_vehicle_model(project, vehicles))
+            runner.step("Create vehicle classes and Convertible generalization", lambda: CollectionTricksDemo._populate_vehicle_model(project, vehicles))
             runner.step("Save project (PDF: prj.save)", lambda: project.save())
 
             class_collection = cast(IRPCollection, runner.step("Get Vehicles classes collection (PDF: vehiclePackage.getClasses)", lambda: vehicles.classes))
@@ -78,12 +78,12 @@ class CollectionTricksDemo:
             runner.step("Empty the collection (PDF: classCollection.empty)", lambda: class_collection.empty())
             runner.record("after_empty_count", class_collection.count)
 
-            runner.step("addItem Car + Jeep", lambda: _add_car_and_jeep(class_collection, vehicles))
+            runner.step("addItem Car + Jeep", lambda: CollectionTricksDemo._add_car_and_jeep(class_collection, vehicles))
             runner.record("after_add_count", class_collection.count)
             runner.record("item_1", cast(IRPClass, class_collection.get_item(1)).display_name)
             runner.record("item_2", cast(IRPClass, class_collection.get_item(2)).display_name)
 
-            runner.step("setSize(5) + setModelElement positions 3-5", lambda: _extend_collection(class_collection, vehicles))
+            runner.step("setSize(5) + setModelElement positions 3-5", lambda: CollectionTricksDemo._extend_collection(class_collection, vehicles))
             runner.record("after_extend_count", class_collection.count)
             position_names = [cast(IRPClass, class_collection.get_item(index)).display_name for index in range(1, class_collection.count + 1)]
             runner.record("position_names", ",".join(position_names))

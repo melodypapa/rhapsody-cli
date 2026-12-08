@@ -204,7 +204,10 @@ class IRPTableView(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPTableView::getItsTableLayout()
         """
-        return cast("IRPTableLayout", self.wrap(self.call_com(lambda: self._com.GetItsTableLayout())))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_layout import IRPTableLayout
+
+        return cast(IRPTableLayout, self.wrap(self.call_com(lambda: self._com.GetItsTableLayout())))
 
     def get_row_count(self) -> int:
         """Returns the number of rows in the table.

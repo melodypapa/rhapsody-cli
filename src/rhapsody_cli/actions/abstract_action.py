@@ -24,8 +24,10 @@ class AbstractAction:
 
     Instance Attributes:
       command_id (str): Subcommand identifier used for CLI dispatch (e.g., "add" for "element add")
-      logger (logging.Logger): Instance-specific logger using the class name
+      logger (logging.Logger): Shared logger declared on this class
     """
+
+    logger: logging.Logger = logging.getLogger(__name__)
 
     def __init__(self, command_id: str = "") -> None:
         """Initialize the action with a command identifier.
@@ -34,7 +36,6 @@ class AbstractAction:
             command_id: The subcommand identifier (e.g., "add", "open", "import")
         """
         self.command_id = command_id
-        self.logger = logging.getLogger(self.__class__.__name__)
         self.output_format: str = "table"
 
     def init_arguments(self, sub_parser: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:

@@ -1,15 +1,12 @@
 """PortListAction — split from port_action.py."""
 
 import argparse
-import logging
 from typing import List, cast
 
 from rhapsody_cli.actions.port.base import AbstractPortAction
-from rhapsody_cli.actions.support import write_text_file
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-logger = logging.getLogger(__name__)
 
 
 class PortListAction(AbstractPortAction):
@@ -61,4 +58,4 @@ class PortListAction(AbstractPortAction):
 
     def _write_to_file(self, file_path: str, content: str) -> None:
         """Write content via the shared helper (see actions.support)."""
-        write_text_file(file_path, content)
+        ActionSupport.write_text_file(file_path, content)

@@ -75,7 +75,10 @@ class IRPConnector(IRPStateVertex):
         Reference:
             com.telelogic.rhapsody.core.IRPConnector::createDefaultTransition(com.telelogic.rhapsody.core.IRPState from)
         """
-        return cast("IRPTransition", self.wrap(self.call_com(lambda: self._com.createDefaultTransition(from_._com))))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
+
+        return cast(IRPTransition, self.wrap(self.call_com(lambda: self._com.createDefaultTransition(from_._com))))
 
     def get_derived_in_edges(self) -> IRPCollection:
         """Returns a collection of the transitions coming into the connector.
@@ -101,10 +104,16 @@ class IRPConnector(IRPStateVertex):
         Raises:
             RhapsodyRuntimeException: If the operation fails.
 
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
+
         Reference:
             com.telelogic.rhapsody.core.IRPConnector::getDerivedOutEdge()
         """
-        return cast("IRPTransition", self.wrap(self.call_com(lambda: self._com.getDerivedOutEdge())))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_transition import IRPTransition
+
+        return cast(IRPTransition, self.wrap(self.call_com(lambda: self._com.getDerivedOutEdge())))
 
     def get_its_swimlane(self) -> IRPSwimlane:
         """For connectors in a swimlane, returns the swimlane that contains the connector.
@@ -112,16 +121,25 @@ class IRPConnector(IRPStateVertex):
         Returns:
             The swimlane that contains the connector.
 
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_swimlane import IRPSwimlane
+
         Raises:
             RhapsodyRuntimeException: If the operation fails.
 
         Reference:
             com.telelogic.rhapsody.core.IRPConnector::getItsSwimlane()
         """
-        return cast("IRPSwimlane", self.wrap(self.call_com(lambda: self._com.getItsSwimlane())))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_swimlane import IRPSwimlane
+
+        return cast(IRPSwimlane, self.wrap(self.call_com(lambda: self._com.getItsSwimlane())))
 
     def get_of_state(self) -> IRPState:
         """For history connectors, returns the state that the history connector belongs to.
+
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
 
         Returns:
             The state that this history connector belongs to.
@@ -132,7 +150,10 @@ class IRPConnector(IRPStateVertex):
         Reference:
             com.telelogic.rhapsody.core.IRPConnector::getOfState()
         """
-        return cast("IRPState", self.wrap(self.call_com(lambda: self._com.getOfState())))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
+
+        return cast(IRPState, self.wrap(self.call_com(lambda: self._com.getOfState())))
 
     def is_condition_connector(self) -> int:
         """Checks whether the connector is a condition connector.

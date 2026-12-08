@@ -152,11 +152,11 @@ class TestConnectAction:
         mock_app.connected_via_attach = True
 
         with patch("rhapsody_cli.actions.session.connect.RhapsodyApplication.connect", return_value=mock_app):
-            with patch("rhapsody_cli.actions.session.connect.logger.info") as mock_info:
+            with patch.object(ConnectAction, "logger") as mock_logger:
                 ConnectAction().execute(argparse.Namespace(connect_as=None, format="table", timeout=None, attach_only=False, no_gui=False))
 
         assert capsys.readouterr().out == ""
-        mock_info.assert_called_once()
+        mock_logger.info.assert_called_once()
 
     def test_connect_with_custom_timeout(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """Connect uses custom timeout when provided."""

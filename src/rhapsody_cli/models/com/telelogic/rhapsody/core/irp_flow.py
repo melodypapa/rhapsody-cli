@@ -108,6 +108,7 @@ class IRPFlow(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPFlow::getEnd1Port()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
 
         return cast(IRPPort, self.wrap(self.get_com_property(self._com, "end1Port")))
@@ -122,6 +123,7 @@ class IRPFlow(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPFlow::getEnd1SysMLPort()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sysml_port import IRPSysMLPort
 
         return cast(IRPSysMLPort, self.wrap(self.get_com_property(self._com, "end1SysMLPort")))
@@ -160,6 +162,7 @@ class IRPFlow(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPFlow::getEnd2Port()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
 
         return cast(IRPPort, self.wrap(self.get_com_property(self._com, "end2Port")))
@@ -174,6 +177,7 @@ class IRPFlow(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPFlow::getEnd2SysMLPort()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sysml_port import IRPSysMLPort
 
         return cast(IRPSysMLPort, self.wrap(self.get_com_property(self._com, "end2SysMLPort")))

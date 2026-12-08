@@ -1,7 +1,6 @@
 """VersionAction — split from session_action.py."""
 
 import argparse
-import logging
 from typing import Optional
 
 from rhapsody_cli import __version__
@@ -9,8 +8,6 @@ from rhapsody_cli.actions.abstract_action import RootCommandAction
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exceptions import RhapsodyConnectionError
 from rhapsody_cli.session import SessionManager
-
-logger = logging.getLogger(__name__)
 
 
 class VersionAction(RootCommandAction):

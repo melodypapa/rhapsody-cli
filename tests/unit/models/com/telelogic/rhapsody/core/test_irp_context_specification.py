@@ -1,8 +1,6 @@
 """Tests for the IRPContextSpecification wrapper in the canonical ``com.telelogic.rhapsody.core`` package."""
 
-import sys
-from types import ModuleType
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_context_specification import IRPContextSpecification
@@ -56,21 +54,16 @@ def test_constructor_casts_generic_pywin_dispatch_to_context_specification_inter
 
     raw = RawDispatch()
     typed = ContextSpecificationDispatch()
-    cast_to = Mock(return_value=typed)
-    client_module = ModuleType("win32com.client")
-    client_module.__dict__.update({"CastTo": cast_to, "DispatchBaseClass": RawDispatch})
-    parent_module = ModuleType("win32com")
-    parent_module.__dict__["client"] = client_module
 
-    with patch.dict(sys.modules, {"win32com": parent_module, "win32com.client": client_module}):
+    with patch.object(IRPModelElement, "cast_to_interface", return_value=typed) as cast_to_interface:
         context = IRPContextSpecification(raw)
 
-    cast_to.assert_called_once_with(raw, "IRPContextSpecification")
+    cast_to_interface.assert_called_once_with(raw, "IRPContextSpecification")
     assert context._com is typed
 
 
-def test_constructor_keeps_com_object_when_pywin32_is_unavailable() -> None:
+def test_constructor_keeps_com_object_when_cast_is_noop() -> None:
     raw = make_fake_element("ContextSpecification", properties={"name": "CS2"})
-    with patch.dict(sys.modules, {"win32com.client": None}):
+    with patch.object(IRPModelElement, "cast_to_interface", side_effect=lambda com_obj, _: com_obj):
         context = IRPContextSpecification(raw)
     assert context._com is raw

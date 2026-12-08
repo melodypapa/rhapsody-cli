@@ -1,15 +1,12 @@
 """AttributeCreateAction — split from attribute_action.py."""
 
 import argparse
-import logging
 from typing import Dict, List, cast
 
 from rhapsody_cli.actions.attribute.base import AbstractAttributeAction
-from rhapsody_cli.actions.support import load_json_data
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-logger = logging.getLogger(__name__)
 
 
 class AttributeCreateAction(AbstractAttributeAction):
@@ -100,7 +97,7 @@ class AttributeCreateAction(AbstractAttributeAction):
 
     def _load_json_data(self, attributes_input: str) -> Dict[str, object]:
         """Load JSON data via the shared helper (see actions.support)."""
-        return cast(Dict[str, object], load_json_data(attributes_input))
+        return cast(Dict[str, object], ActionSupport.load_json_data(attributes_input))
 
     def _set_attributes(self, classifier: IRPModelElement, attribute: IRPModelElement, attrs: Dict[str, object]) -> None:
         """Set validated attributes on attribute."""

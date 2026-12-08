@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
@@ -70,9 +70,10 @@ class IRPStatechartDiagram(IRPDiagram):
         Reference:
             com.telelogic.rhapsody.core.IRPStatechartDiagram::getStatechart()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPStatechart
 
-        return IRPStatechart(self.call_com(lambda: self._com.getStatechart()))
+        return cast(IRPStatechart, self.wrap_as(self.call_com(lambda: self._com.getStatechart()), "IRPStatechart"))
 
 
 IRPModelElement.register_wrapper("StatechartDiagram", IRPStatechartDiagram)

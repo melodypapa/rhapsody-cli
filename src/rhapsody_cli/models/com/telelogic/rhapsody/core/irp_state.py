@@ -486,6 +486,7 @@ class IRPState(IRPStateVertex):
         Reference:
             com.telelogic.rhapsody.core.IRPState::getSendAction()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_send_action import IRPSendAction
 
         return cast(IRPSendAction, self.wrap(self.call_com(lambda: self._com.getSendAction())))

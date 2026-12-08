@@ -1,13 +1,10 @@
 """PortDeleteAction — split from port_action.py."""
 
 import argparse
-import logging
 
 from rhapsody_cli.actions.port.base import AbstractPortAction
-from rhapsody_cli.actions.support import confirm_or_dry_run
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
-
-logger = logging.getLogger(__name__)
 
 
 class PortDeleteAction(AbstractPortAction):
@@ -49,7 +46,7 @@ class PortDeleteAction(AbstractPortAction):
             port = self._resolve_port(classifier, args.name)
             label = args.name
 
-        confirm_or_dry_run(args, f"delete port {label}")
+        ActionSupport.confirm_or_dry_run(args, f"delete port {label}")
 
         try:
             port.delete_from_project()

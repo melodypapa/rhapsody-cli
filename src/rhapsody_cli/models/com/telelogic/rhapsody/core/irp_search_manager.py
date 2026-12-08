@@ -7,22 +7,11 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_search_query import IRPSearchQuery
 
 
-def _cast_search_manager_dispatch(com_obj: object) -> object:
-    """Cast a generic pywin dispatch to the concrete search-manager interface."""
-    try:
-        from win32com.client import CastTo, DispatchBaseClass
-    except ImportError:
-        return com_obj
-    if isinstance(com_obj, DispatchBaseClass):
-        return CastTo(com_obj, "IRPSearchManager")
-    return com_obj
-
-
 class IRPSearchManager(IRPModelElement):
     """Wraps ``IRPSearchManager``: used to carry out a search in a Rhapsody model."""
 
     def __init__(self, com_obj: object) -> None:
-        super().__init__(_cast_search_manager_dispatch(com_obj))
+        super().__init__(self.cast_to_interface(com_obj, "IRPSearchManager"))
 
     # IRPSearchManager method parity checklist:
     # [x] create_search_query            [x] impl  [x] docstring  [x] unit test  [x] integration test

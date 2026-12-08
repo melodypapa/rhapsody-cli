@@ -6,8 +6,6 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional, TypedDict, cast
 
-logger = logging.getLogger(__name__)
-
 
 class _SessionRequired(TypedDict):
     """Required session keys (see :class:`Session`)."""
@@ -40,6 +38,8 @@ class Session(_SessionRequired, total=False):
 class SessionManager:
     """Manages session file I/O and validation."""
 
+    logger: logging.Logger = logging.getLogger(__name__)
+
     SESSION_DIR: Path = Path.home() / ".rhapsody-cli"
     SESSION_FILE: str = "session.json"
 
@@ -62,14 +62,14 @@ class SessionManager:
             # Validate required fields
             required = ["connected", "instance_type", "connected_at", "last_activity", "timeout_minutes"]
             if not all(key in data for key in required):
-                logger.warning("Session file missing required fields")
+                self.logger.warning("Session file missing required fields")
                 return None
             return cast(Session, data)
         except json.JSONDecodeError:
-            logger.warning("Session file contains invalid JSON")
+            self.logger.warning("Session file contains invalid JSON")
             return None
         except Exception as e:
-            logger.warning("Failed to load session file: %s", e)
+            self.logger.warning("Failed to load session file: %s", e)
             return None
 
     def save(self, session: Session) -> None:
@@ -81,14 +81,14 @@ class SessionManager:
         self.SESSION_DIR.mkdir(parents=True, exist_ok=True)
         session_file = self._session_path()
         session_file.write_text(json.dumps(session, indent=2))
-        logger.debug("Saved session to %s", session_file)
+        self.logger.debug("Saved session to %s", session_file)
 
     def clear(self) -> None:
         """Clear session file if it exists."""
         session_file = self._session_path()
         if session_file.exists():
             session_file.unlink()
-            logger.debug("Cleared session file")
+            self.logger.debug("Cleared session file")
 
     def is_valid(self, session: Session) -> bool:
         """Check if session is valid (connected and not timed out).
@@ -116,7 +116,7 @@ class SessionManager:
             elapsed = now - last_activity
             return elapsed < timedelta(minutes=timeout_minutes)
         except (KeyError, ValueError) as e:
-            logger.warning("Failed to parse session timestamps: %s", e)
+            self.logger.warning("Failed to parse session timestamps: %s", e)
             return False
 
     def update_activity(self, session: Session) -> None:

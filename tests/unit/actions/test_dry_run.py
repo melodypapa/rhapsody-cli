@@ -1,6 +1,6 @@
 """Task 10: --dry-run / --yes on destructive commands via the shared helper.
 
-`confirm_or_dry_run(args, description, *, dry_run attr, yes attr)`:
+`ActionSupport.confirm_or_dry_run(args, description, *, dry_run attr, yes attr)`:
 - --dry-run → print the plan, return "dry"
 - --yes → proceed, return "confirmed"
 - neither, interactive TTY → prompt "Proceed? [y/N]" (stdin patched)
@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from rhapsody_cli.actions.support import confirm_or_dry_run
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
 
 
@@ -22,7 +22,7 @@ def _args(dry_run: bool = False, yes: bool = False) -> MagicMock:
 
 class TestConfirmOrDryRun:
     def test_dry_run_prints_plan_and_returns_dry(self, capsys: pytest.CaptureFixture) -> None:
-        result = confirm_or_dry_run(_args(dry_run=True), "delete Package 'X'")
+        result = ActionSupport.confirm_or_dry_run(_args(dry_run=True), "delete Package 'X'")
         assert result == "dry"
         out = capsys.readouterr().out
         assert "delete Package 'X'" in out
@@ -30,7 +30,7 @@ class TestConfirmOrDryRun:
     def test_yes_proceeds_without_prompt(self) -> None:
         args = _args(yes=True)
         with patch("builtins.input") as mock_input:
-            result = confirm_or_dry_run(args, "delete Package 'X'")
+            result = ActionSupport.confirm_or_dry_run(args, "delete Package 'X'")
         mock_input.assert_not_called()
         assert result == "confirmed"
 
@@ -39,7 +39,7 @@ class TestConfirmOrDryRun:
         with patch("sys.stdin") as mock_stdin:
             mock_stdin.isatty.return_value = True
             with patch("builtins.input", return_value="y"):
-                result = confirm_or_dry_run(args, "delete Package 'X'")
+                result = ActionSupport.confirm_or_dry_run(args, "delete Package 'X'")
         assert result == "confirmed"
 
     def test_interactive_prompt_default_no_aborts(self) -> None:
@@ -48,7 +48,7 @@ class TestConfirmOrDryRun:
             mock_stdin.isatty.return_value = True
             with patch("builtins.input", return_value="n"):
                 with pytest.raises(CliExecutionError) as exc_info:
-                    confirm_or_dry_run(args, "delete Package 'X'")
+                    ActionSupport.confirm_or_dry_run(args, "delete Package 'X'")
         assert exc_info.value.exit_code == 2
         assert exc_info.value.category == "validation"
 
@@ -58,7 +58,7 @@ class TestConfirmOrDryRun:
             mock_stdin.isatty.return_value = False
             with patch("builtins.input") as mock_input:
                 with pytest.raises(CliExecutionError) as exc_info:
-                    confirm_or_dry_run(args, "delete Package 'X'")
+                    ActionSupport.confirm_or_dry_run(args, "delete Package 'X'")
         mock_input.assert_not_called()
         assert exc_info.value.exit_code == 2
         assert exc_info.value.category == "validation"

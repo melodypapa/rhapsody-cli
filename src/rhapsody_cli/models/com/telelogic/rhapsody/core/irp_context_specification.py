@@ -7,17 +7,6 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_value_specification import IRPValueSpecification
 
 
-def _cast_context_specification_dispatch(com_obj: object) -> object:
-    """Cast a generic pywin model-element dispatch to IRPContextSpecification."""
-    try:
-        from win32com.client import CastTo, DispatchBaseClass
-    except ImportError:
-        return com_obj
-    if isinstance(com_obj, DispatchBaseClass):
-        return CastTo(com_obj, "IRPContextSpecification")
-    return com_obj
-
-
 class IRPContextSpecification(IRPValueSpecification):
     """Wraps ``IRPContextSpecification``: the exact context of an object.
 
@@ -33,7 +22,7 @@ class IRPContextSpecification(IRPValueSpecification):
     # [inherited] irp_value_specification methods (covered by irp_value_specification checklist)
 
     def __init__(self, com_obj: object) -> None:
-        super().__init__(_cast_context_specification_dispatch(com_obj))
+        super().__init__(self.cast_to_interface(com_obj, "IRPContextSpecification"))
 
     @property
     def multiplicities(self) -> IRPCollection:

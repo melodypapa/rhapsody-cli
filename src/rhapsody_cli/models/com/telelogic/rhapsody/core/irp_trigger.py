@@ -68,6 +68,7 @@ class IRPTrigger(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPTrigger::getItsOperation()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
 
         return cast(IRPInterfaceItem, self.wrap(self.call_com(lambda: self._com.getItsOperation())))

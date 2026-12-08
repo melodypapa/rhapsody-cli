@@ -12,7 +12,6 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCo
 from rhapsody_cli.models.core import ComHelper
 
 if TYPE_CHECKING:
-    from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPTag
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_association_class import IRPAssociationClass
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
@@ -20,6 +19,7 @@ if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_stereotype import IRPStereotype
+    from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_template_instantiation import IRPTemplateInstantiation
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_unit import IRPUnit
 
@@ -38,6 +38,11 @@ class IRPModelElement(ComHelper):
     :meth:`set_com_property` — with no runtime name probing or Java-name
     fallback.
     """
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        """Register every wrapper subclass by its Python name for wrap_as()."""
+        super().__init_subclass__(**kwargs)
+        ComHelper.register_wrapper_class(cls.__name__, cls)
 
     # IRPModelElement method parity checklist:
     # [x] add_association                  [x] impl  [x] docstring  [x] unit test  [x] integration test
@@ -255,10 +260,9 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::addAssociation(com.telelogic.rhapsody.core.IRPRelation end1, com.telelogic.rhapsody.core.IRPRelation end2, java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_association_class import IRPAssociationClass
 
         association_class_com = self.call_com(lambda: self._com.addAssociation(end1._com, end2._com, name))
-        return IRPAssociationClass(association_class_com)
+        return self.wrap_as(association_class_com, "IRPAssociationClass")  # type: ignore[return-value]
 
     def add_dependency(self, depends_on_name: str, depends_on_type: str) -> IRPDependency:
         """Adds a dependency from the model element to the model element specified by the parameters.
@@ -281,6 +285,7 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::addDependency(java.lang.String dependsOnName, java.lang.String dependsOnType)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
 
         return cast(IRPDependency, ComHelper.wrap(ComHelper.call_com(lambda: self._com.addDependency(depends_on_name, depends_on_type))))
@@ -305,6 +310,7 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::addDependencyBetween(com.telelogic.rhapsody.core.IRPModelElement dependent, com.telelogic.rhapsody.core.IRPModelElement dependsOn)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
 
         return cast(IRPDependency, ComHelper.wrap(ComHelper.call_com(lambda: self._com.addDependencyBetween(dependent._com, depends_on._com))))
@@ -321,6 +327,7 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::addDependencyTo(com.telelogic.rhapsody.core.IRPModelElement element)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
 
         return cast(IRPDependency, ComHelper.wrap(ComHelper.call_com(lambda: self._com.addDependencyTo(element._com))))
@@ -349,6 +356,7 @@ class IRPModelElement(ComHelper):
                 com.telelogic.rhapsody.core.IRPModelElement fromPort,
                 com.telelogic.rhapsody.core.IRPModelElement toPort)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_link import IRPLink
 
         from_port_com = from_port._com if from_port is not None else None
@@ -410,6 +418,7 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::addRemoteDependencyTo(com.telelogic.rhapsody.core.IRPModelElement element, java.lang.String linkType)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
 
         return cast(IRPDependency, ComHelper.wrap(ComHelper.call_com(lambda: self._com.addRemoteDependencyTo(element._com, link_type))))
@@ -443,6 +452,7 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::addStereotype(java.lang.String name, java.lang.String metaType)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_stereotype import IRPStereotype
 
         return cast(IRPStereotype, ComHelper.wrap(ComHelper.call_com(lambda: self._com.addStereotype(name, meta_type))))
@@ -1008,6 +1018,7 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::getMainDiagram()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
 
         return cast(IRPDiagram, ComHelper.wrap(ComHelper.get_com_property(self._com, "mainDiagram")))
@@ -1076,6 +1087,7 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::getNewTermStereotype()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_stereotype import IRPStereotype
 
         return cast(IRPStereotype, ComHelper.wrap(ComHelper.call_com(lambda: self._com.getNewTermStereotype())))
@@ -1217,6 +1229,7 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::getProject()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
         return cast(IRPProject, ComHelper.wrap(ComHelper.get_com_property(self._com, "project")))
@@ -1400,6 +1413,7 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::getSaveUnit()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_unit import IRPUnit
 
         return cast(IRPUnit, ComHelper.wrap(ComHelper.call_com(lambda: self._com.getSaveUnit())))
@@ -1414,6 +1428,7 @@ class IRPModelElement(ComHelper):
         Returns:
             The applied single stereotype, or ``None`` if no stereotype is set.
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_stereotype import IRPStereotype
 
         raw_stereotype = ComHelper.get_com_property(self._com, "stereotype")
@@ -1451,7 +1466,8 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::getTag(java.lang.String name)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPTag
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 
         return cast(IRPTag, ComHelper.wrap(ComHelper.call_com(lambda: self._com.getTag(name))))
 
@@ -1477,6 +1493,7 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::getTi()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_template_instantiation import IRPTemplateInstantiation
 
         return cast(IRPTemplateInstantiation, ComHelper.wrap(ComHelper.get_com_property(self._com, "ti")))
@@ -1767,7 +1784,8 @@ class IRPModelElement(ComHelper):
                 com.telelogic.rhapsody.core.IRPCollection elements,
                 com.telelogic.rhapsody.core.IRPCollection multiplicities)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPTag
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 
         return cast(IRPTag, ComHelper.wrap(ComHelper.call_com(lambda: self._com.setTagContextValue(tag._com, elements._com, multiplicities._com))))
 
@@ -1787,7 +1805,8 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::setTagElementValue(com.telelogic.rhapsody.core.IRPTag tag, com.telelogic.rhapsody.core.IRPModelElement val)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPTag
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 
         return cast(IRPTag, ComHelper.wrap(ComHelper.call_com(lambda: self._com.setTagElementValue(tag._com, val._com))))
 
@@ -1807,7 +1826,8 @@ class IRPModelElement(ComHelper):
         Reference:
             com.telelogic.rhapsody.core.IRPModelElement::setTagValue(com.telelogic.rhapsody.core.IRPTag tag, java.lang.String val)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPTag
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 
         return cast(IRPTag, ComHelper.wrap(ComHelper.call_com(lambda: self._com.setTagValue(tag._com, val))))
 
@@ -1833,3 +1853,6 @@ class IRPModelElement(ComHelper):
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(name={self.name!r})"
+
+
+ComHelper.register_wrapper_class("IRPModelElement", IRPModelElement)

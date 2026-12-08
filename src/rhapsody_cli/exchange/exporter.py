@@ -5,7 +5,6 @@ SWR_XCH_014: Generic Element Exchange
 SWR_XCH_015: Diagram exchange order and graphical geometry
 """
 
-import logging
 from typing import Callable, Dict, List, Optional, Protocol, TypedDict, TypeVar, cast
 
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
@@ -30,8 +29,6 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPSt
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_view import IRPTableView
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
-
-_LOGGER = logging.getLogger(__name__)
 
 _T = TypeVar("_T")
 
@@ -120,7 +117,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
             spec[ExchangeSchema.TYPE_KEY] = meta_class
             self._attach_common_fields(spec, wrapped)
         except Exception as exc:
-            _LOGGER.warning("Skipping %s '%s': %s", meta_class, self._safe_name(wrapped), exc)
+            self.logger.warning("Skipping %s '%s': %s", meta_class, self._safe_name(wrapped), exc)
             self._record_skipped(wrapped, meta_class, exc)
             return None
         return spec

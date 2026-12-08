@@ -9,7 +9,7 @@ from typing import Dict, List, cast
 
 from rhapsody_cli.actions.abstract_action import RootCommandAction
 from rhapsody_cli.actions.package.base import AbstractPackageAction
-from rhapsody_cli.actions.support import confirm_or_dry_run
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
 from rhapsody_cli.exchange.importer import RhapsodyImporter
 from rhapsody_cli.exchange.validation import ExchangeDocumentValidator
@@ -70,7 +70,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 }
                 self._print_formatted_output(payload, ["Type", "Count"], [[t, str(c)] for t, c in elements_by_type.items()])
                 return
-            confirm_or_dry_run(args, f"import '{args.file}' into package")
+            ActionSupport.confirm_or_dry_run(args, f"import '{args.file}' into package")
             importer = RhapsodyImporter(app=app)
             # No undo transaction here: Rhapsody 10.03 faults endUndoTransaction
             # with -2147221498 when an import creates nothing (e.g. re-importing
