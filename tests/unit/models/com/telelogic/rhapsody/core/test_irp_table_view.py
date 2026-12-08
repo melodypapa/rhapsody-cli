@@ -1,11 +1,11 @@
 """Unit tests for IRPTableView."""
 
-import sys
 from types import ModuleType
 from unittest.mock import Mock
 
 import pytest
 
+import rhapsody_cli.models.core as core_module
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_layout import IRPTableLayout
@@ -176,9 +176,7 @@ class TestIRPTableView:
         client_module.__dict__.update({"CastTo": cast_to, "DispatchBaseClass": RawDispatch})
         parent_module = ModuleType("win32com")
         parent_module.__dict__["client"] = client_module
-        monkeypatch.setitem(sys.modules, "win32com", parent_module)
-        monkeypatch.setitem(sys.modules, "win32com.client", client_module)
-
+        monkeypatch.setattr(core_module, "_win32com_client", client_module)
         view = IRPTableView(raw)
 
         cast_to.assert_called_once_with(raw, "IRPTableView")

@@ -1,7 +1,6 @@
 """DoctorAction — environment diagnostics for rhapsody-cli (agent-UX Task 3)."""
 
 import argparse
-import logging
 import platform
 from typing import Any, Dict, Optional, Tuple
 
@@ -9,8 +8,6 @@ from rhapsody_cli.actions.abstract_action import RootCommandAction
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
 from rhapsody_cli.session import SessionManager
-
-logger = logging.getLogger(__name__)
 
 
 class DoctorAction(RootCommandAction):

@@ -3,7 +3,7 @@
 import argparse
 
 from rhapsody_cli.actions.abstract_action import RhapsodyContextAction
-from rhapsody_cli.actions.support import confirm_or_dry_run
+from rhapsody_cli.actions.support import ActionSupport
 
 
 class ProjectCloseAction(RhapsodyContextAction):
@@ -21,7 +21,7 @@ class ProjectCloseAction(RhapsodyContextAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Close active project."""
-        confirm_or_dry_run(args, "close the active project")
+        ActionSupport.confirm_or_dry_run(args, "close the active project")
         try:
             if self._project is None:
                 self.emit_result("No active project", {"closed": False})

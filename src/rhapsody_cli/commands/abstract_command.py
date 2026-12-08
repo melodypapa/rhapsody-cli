@@ -7,8 +7,6 @@ from typing import Dict, List
 from rhapsody_cli.actions.abstract_action import AbstractAction
 from rhapsody_cli.exceptions import CliExecutionError
 
-logger = logging.getLogger(__name__)
-
 
 class AbstractCommand:
     """Base class for all CLI command groups.
@@ -17,6 +15,8 @@ class AbstractCommand:
     Each group registers a subparser into the root parser (register) and
     dispatches to the action selected by the parsed namespace (run).
     """
+
+    logger: logging.Logger = logging.getLogger(__name__)
 
     def __init__(self) -> None:
         """Initialize the group with an empty subcommand map (filled by register)."""
@@ -55,7 +55,7 @@ class AbstractCommand:
         """
         action = self._sub_commands.get(namespace.subcommand)
         if action is None:
-            logger.error("Unknown subcommand '%s'", namespace.subcommand)
+            self.logger.error("Unknown subcommand '%s'", namespace.subcommand)
             raise CliExecutionError(f"Unknown subcommand '{namespace.subcommand}'", exit_code=2)
         action.output_format = namespace.format
         action.execute(namespace)

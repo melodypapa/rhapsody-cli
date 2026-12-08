@@ -116,6 +116,7 @@ class IRPVariable(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPVariable::getType()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 
         return cast(IRPClassifier, self.wrap(self.get_com_property(self._com, "type")))

@@ -11,7 +11,7 @@ authoring copy.
 import argparse
 import json
 import pkgutil
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 from rhapsody_cli.exceptions import CliExecutionError
 
@@ -83,6 +83,9 @@ class AuthorityCatalog:
 class CommandCatalog:
     """Builds the command catalog from the real root parser."""
 
+    #: Injected by the CLI bootstrap to avoid a circular import back to cli.cli.
+    parser_factory: Optional[Callable[[Dict[str, Any]], argparse.ArgumentParser]] = None
+
     @classmethod
     def build(cls, registry: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Build the sorted command catalog from the real root parser.
@@ -95,9 +98,9 @@ class CommandCatalog:
             option strings and positional destinations of each command parser
             (help flags excluded).
         """
-        from rhapsody_cli.cli.cli import build_root_parser
-
-        parser = build_root_parser(registry)
+        if cls.parser_factory is None:
+            raise CliExecutionError("Command catalog requires the CLI bootstrap to be imported first")
+        parser = cls.parser_factory(registry)
         subparsers = next(action for action in parser._actions if isinstance(action, argparse._SubParsersAction))
         helps = {action.dest: action.help for action in subparsers._choices_actions}
         catalog: List[Dict[str, Any]] = []

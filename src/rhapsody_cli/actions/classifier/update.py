@@ -2,14 +2,11 @@
 
 import argparse
 import json
-import logging
 from typing import Dict, List, cast
 
 from rhapsody_cli.actions.classifier.base import AbstractClassAction
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
-logger = logging.getLogger(__name__)
 
 
 class ClassUpdateAction(AbstractClassAction):

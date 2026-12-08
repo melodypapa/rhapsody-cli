@@ -177,7 +177,10 @@ class IRPLink(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPLink::getFrom()
         """
-        return cast("IRPInstance", self.wrap(self.get_com_property(self._com, "From")))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
+
+        return cast(IRPInstance, self.wrap(self.get_com_property(self._com, "From")))
 
     @property
     def from_element(self) -> IRPModelElement:
@@ -207,7 +210,10 @@ class IRPLink(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPLink::getFromPort()
         """
-        return cast("IRPPort", self.wrap(self.get_com_property(self._com, "fromPort")))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
+
+        return cast(IRPPort, self.wrap(self.get_com_property(self._com, "fromPort")))
 
     @property
     def from_sys_ml_port(self) -> IRPSysMLPort:
@@ -222,7 +228,10 @@ class IRPLink(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPLink::getFromSysMLPort()
         """
-        return cast("IRPSysMLPort", self.wrap(self.get_com_property(self._com, "fromSysMLPort")))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sysml_port import IRPSysMLPort
+
+        return cast(IRPSysMLPort, self.wrap(self.get_com_property(self._com, "fromSysMLPort")))
 
     @property
     def instantiates(self) -> IRPRelation:
@@ -237,7 +246,10 @@ class IRPLink(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPLink::getInstantiates()
         """
-        return cast("IRPRelation", self.wrap(self.get_com_property(self._com, "instantiates")))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_relation import IRPRelation
+
+        return cast(IRPRelation, self.wrap(self.get_com_property(self._com, "instantiates")))
 
     @property
     def other(self) -> IRPLink:
@@ -271,7 +283,10 @@ class IRPLink(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPLink::getTo()
         """
-        return cast("IRPInstance", self.wrap(self.get_com_property(self._com, "to")))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
+
+        return cast(IRPInstance, self.wrap(self.get_com_property(self._com, "to")))
 
     @property
     def to_element(self) -> IRPModelElement:
@@ -303,7 +318,10 @@ class IRPLink(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPLink::getToPort()
         """
-        return cast("IRPPort", self.wrap(self.get_com_property(self._com, "toPort")))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_port import IRPPort
+
+        return cast(IRPPort, self.wrap(self.get_com_property(self._com, "toPort")))
 
     @property
     def to_sys_ml_port(self) -> IRPSysMLPort:
@@ -318,7 +336,10 @@ class IRPLink(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPLink::getToSysMLPort()
         """
-        return cast("IRPSysMLPort", self.wrap(self.get_com_property(self._com, "toSysMLPort")))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sysml_port import IRPSysMLPort
+
+        return cast(IRPSysMLPort, self.wrap(self.get_com_property(self._com, "toSysMLPort")))
 
     def set_instantiates(self, p_val: IRPRelation) -> None:
         """Sets the relation that this link instantiates.

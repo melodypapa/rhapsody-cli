@@ -93,6 +93,7 @@ class IRPTransition(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPTransition::getItsSource()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state_vertex import IRPStateVertex
 
         return cast(IRPStateVertex, self.wrap(self.get_com_property(self._com, "itsSource")))
@@ -156,6 +157,7 @@ class IRPTransition(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPTransition::getItsTarget()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state_vertex import IRPStateVertex
 
         return cast(IRPStateVertex, self.wrap(self.get_com_property(self._com, "itsTarget")))
@@ -246,6 +248,7 @@ class IRPTransition(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPTransition::getOfState()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
 
         return cast(IRPState, self.wrap(self.call_com(lambda: self._com.getOfState())))

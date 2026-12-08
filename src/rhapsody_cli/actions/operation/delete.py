@@ -1,13 +1,10 @@
 """OperationDeleteAction — split from operation_action.py."""
 
 import argparse
-import logging
 
 from rhapsody_cli.actions.operation.base import AbstractOperationAction
-from rhapsody_cli.actions.support import confirm_or_dry_run
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
-
-logger = logging.getLogger(__name__)
 
 
 class OperationDeleteAction(AbstractOperationAction):
@@ -50,7 +47,7 @@ class OperationDeleteAction(AbstractOperationAction):
             operation = self._resolve_operation(classifier, args.name)
             label = args.name
 
-        confirm_or_dry_run(args, f"delete operation {label}")
+        ActionSupport.confirm_or_dry_run(args, f"delete operation {label}")
 
         try:
             classifier.delete_operation(operation)  # type: ignore[attr-defined]

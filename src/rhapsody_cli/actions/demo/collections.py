@@ -14,18 +14,18 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IR
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
 
-def _walk_meta_classes(project: IRPProject) -> Dict[str, str]:
-    """Walk the recursive collection and map each metaclass to its interface name."""
-    meta_map: Dict[str, str] = {}
-    elements = project.get_nested_elements_recursive()
-    for index in range(1, elements.count + 1):
-        element = cast(IRPModelElement, elements.get_item(index))
-        meta_map[element.meta_class] = element.interface_name
-    return meta_map
-
-
 class CollectionsDemo:
     """PDF section 7 example: iterate a recursive collection."""
+
+    @staticmethod
+    def _walk_meta_classes(project: IRPProject) -> Dict[str, str]:
+        """Walk the recursive collection and map each metaclass to its interface name."""
+        meta_map: Dict[str, str] = {}
+        elements = project.get_nested_elements_recursive()
+        for index in range(1, elements.count + 1):
+            element = cast(IRPModelElement, elements.get_item(index))
+            meta_map[element.meta_class] = element.interface_name
+        return meta_map
 
     def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
         """Hold the connected application and the run's keep flag."""
@@ -41,7 +41,7 @@ class CollectionsDemo:
         try:
             runner.step("Add package GreeterPackage so the model is not empty", lambda: project.add_package("GreeterPackage"))
 
-            meta_map = cast(Dict[str, str], runner.step("Walk get_nested_elements_recursive (PDF: prj.getNestedElementsRecursive)", lambda: _walk_meta_classes(project)))
+            meta_map = cast(Dict[str, str], runner.step("Walk get_nested_elements_recursive (PDF: prj.getNestedElementsRecursive)", lambda: CollectionsDemo._walk_meta_classes(project)))
             runner.record("meta_class_count", len(meta_map))
             runner.record("has_package_meta_class", "Package" in meta_map)
             return runner.summary()

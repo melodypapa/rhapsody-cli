@@ -119,9 +119,10 @@ class IRPCollaboration(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPCollaboration::addClassifierRole(java.lang.String newVal, com.telelogic.rhapsody.core.IRPClassifier cls)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
 
-        return IRPClassifierRole(self.call_com(lambda: self._com.addClassifierRole(name, classifier._com)))
+        return cast(IRPClassifierRole, self.wrap_as(self.call_com(lambda: self._com.addClassifierRole(name, classifier._com)), "IRPClassifierRole"))
 
     def add_classifier_role_by_name(self, name: str, class_full_path: str) -> IRPClassifierRole:
         """Adds an instance line based on the classifier with the given full path.
@@ -134,12 +135,16 @@ class IRPCollaboration(IRPUnit):
             The new classifier role.
 
         Reference:
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
+
             com.telelogic.rhapsody.core.IRPCollaboration::addClassifierRoleByName(
                 java.lang.String newVal, java.lang.String classFullPath)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
 
-        return IRPClassifierRole(self.call_com(lambda: self._com.addClassifierRoleByName(name, class_full_path)))
+        return cast(IRPClassifierRole, self.wrap_as(self.call_com(lambda: self._com.addClassifierRoleByName(name, class_full_path)), "IRPClassifierRole"))
 
     def add_classifier_role_for_instance(self, instance: IRPInstance) -> IRPClassifierRole:
         """Adds an instance line for the specified instance.
@@ -148,15 +153,19 @@ class IRPCollaboration(IRPUnit):
             instance: The instance to create an instance line for.
 
         Returns:
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
+
             The new classifier role.
 
         Reference:
             com.telelogic.rhapsody.core.IRPCollaboration::addClassifierRoleForInstance(
                 com.telelogic.rhapsody.core.IRPInstance inst)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
 
-        return IRPClassifierRole(self.call_com(lambda: self._com.addClassifierRoleForInstance(instance._com)))
+        return cast(IRPClassifierRole, self.wrap_as(self.call_com(lambda: self._com.addClassifierRoleForInstance(instance._com)), "IRPClassifierRole"))
 
     def add_condition_mark(self, classifier: IRPClassifierRole) -> IRPMessage:
         """Adds a condition mark to the collaboration.
@@ -416,6 +425,8 @@ class IRPCollaboration(IRPUnit):
 
         return IRPMessage(self.call_com(lambda: self._com.addStateInvariant(invariant, classifier._com)))
 
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+
     def add_system_border(self) -> IRPClassifierRole:
         """Adds a system border element to the collaboration.
 
@@ -425,9 +436,10 @@ class IRPCollaboration(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPCollaboration::addSystemBorder()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
 
-        return IRPClassifierRole(self.call_com(lambda: self._com.addSystemBorder()))
+        return cast(IRPClassifierRole, self.wrap_as(self.call_com(lambda: self._com.addSystemBorder()), "IRPClassifierRole"))
 
     def add_time_constraint(self, time_constraint: str, state: IRPMessage) -> IRPMessage:
         """Adds a time constraint to the specified state invariant.
@@ -502,6 +514,9 @@ class IRPCollaboration(IRPUnit):
         return IRPMessage(self.call_com(lambda: self._com.addTimeout(inter_item._com, actual_param_list, sender._com, receiver._com)))
 
     def generate_sequence(self, name: str, owner: IRPPackage) -> IRPSequenceDiagram:
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
+
         """Generates a sequence diagram from the collaboration content.
 
         Args:
@@ -514,9 +529,8 @@ class IRPCollaboration(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPCollaboration::generateSequence(java.lang.String newVal, com.telelogic.rhapsody.core.IRPPackage owner)
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
 
-        return IRPSequenceDiagram(self.call_com(lambda: self._com.generateSequence(name, owner._com)))
+        return cast(IRPSequenceDiagram, self.wrap_as(self.call_com(lambda: self._com.generateSequence(name, owner._com)), "IRPSequenceDiagram"))
 
     @property
     def activation_condition(self) -> str:

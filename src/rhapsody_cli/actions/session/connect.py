@@ -1,7 +1,6 @@
 """ConnectAction — split from session_action.py."""
 
 import argparse
-import logging
 import os
 from datetime import datetime
 from typing import Dict, Optional
@@ -11,8 +10,6 @@ from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.config import ConnectionConfig
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
 from rhapsody_cli.session import Session, SessionManager
-
-logger = logging.getLogger(__name__)
 
 
 class ConnectAction(RootCommandAction):
@@ -39,7 +36,7 @@ class ConnectAction(RootCommandAction):
         output; structured forms go to stdout so they can be piped.
         """
         if self.output_format == "table":
-            logger.info(message)
+            self.logger.info(message)
             return
         rows = [[key, str(value)] for key, value in payload.items()]
         print(self._render_output(payload, ["Field", "Value"], rows))

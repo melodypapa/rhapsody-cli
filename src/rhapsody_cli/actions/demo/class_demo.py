@@ -16,19 +16,19 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOpe
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 
 
-def _create_camera_inheritance(cameras: IRPPackage) -> None:
-    """Create the four camera classes and wire both inheritance API styles."""
-    camera = cameras.add_class("Camera")
-    stills = cameras.add_class("StillsCamera")
-    video = cameras.add_class("VideoCamera")
-    combo = cameras.add_class("ComboCamera")
-    stills.add_generalization(camera)
-    video.add_generalization(camera)
-    combo.add_superclass(camera)
-
-
 class ClassDemo:
     """PDF sections 22-39 example: classes, attributes, operations."""
+
+    @staticmethod
+    def _create_camera_inheritance(cameras: IRPPackage) -> None:
+        """Create the four camera classes and wire both inheritance API styles."""
+        camera = cameras.add_class("Camera")
+        stills = cameras.add_class("StillsCamera")
+        video = cameras.add_class("VideoCamera")
+        combo = cameras.add_class("ComboCamera")
+        stills.add_generalization(camera)
+        video.add_generalization(camera)
+        combo.add_superclass(camera)
 
     def __init__(self, app: RhapsodyApplication, keep: bool = False) -> None:
         """Hold the connected application and the run's keep flag."""
@@ -139,7 +139,7 @@ class ClassDemo:
 
             runner.step(
                 "Create Camera/StillsCamera/VideoCamera/ComboCamera with inheritance (both API styles)",
-                lambda: _create_camera_inheritance(cameras),
+                lambda: ClassDemo._create_camera_inheritance(cameras),
             )
 
             runner.step(

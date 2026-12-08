@@ -118,6 +118,8 @@ class IRPStateVertex(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPStateVertex::getParent()
         """
+        # Exception: a module-level import of IRPState closes a real cycle
+        # (irp_state imports irp_state_vertex).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_state import IRPState
 
         return cast(IRPState, self.wrap(self.get_com_property(self._com, "parent")))

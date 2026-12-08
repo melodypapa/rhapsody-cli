@@ -8,15 +8,15 @@ from typing import List, Optional, cast
 from tabulate import tabulate  # type: ignore[import-untyped]
 
 
-def _plain_scalar(value: object) -> str:
-    """Render a scalar for plain-text output (JSON-style booleans)."""
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    return str(value)
-
-
 class OutputFormatter:
     """Handles formatting output in table, JSON, CSV, tree, or plain formats."""
+
+    @staticmethod
+    def _plain_scalar(value: object) -> str:
+        """Render a scalar for plain-text output (JSON-style booleans)."""
+        if isinstance(value, bool):
+            return "true" if value else "false"
+        return str(value)
 
     @staticmethod
     def plain_format(data: object, indent: int = 0) -> str:
@@ -29,7 +29,7 @@ class OutputFormatter:
                     lines.append(f"{prefix}{key}:")
                     lines.append(OutputFormatter.plain_format(value, indent + 1))
                 else:
-                    lines.append(f"{prefix}{key}: {_plain_scalar(value)}")
+                    lines.append(f"{prefix}{key}: {OutputFormatter._plain_scalar(value)}")
             return "\n".join(lines)
         if isinstance(data, list):
             if not data:
@@ -38,13 +38,13 @@ class OutputFormatter:
             for item in data:
                 if isinstance(item, dict):
                     for key, value in item.items():
-                        lines.append(f"{prefix}- {key}: {_plain_scalar(value)}")
+                        lines.append(f"{prefix}- {key}: {OutputFormatter._plain_scalar(value)}")
                 elif isinstance(item, list):
                     lines.append(OutputFormatter.plain_format(item, indent + 1))
                 else:
-                    lines.append(f"{prefix}- {_plain_scalar(item)}")
+                    lines.append(f"{prefix}- {OutputFormatter._plain_scalar(item)}")
             return "\n".join(lines)
-        return f"{prefix}{_plain_scalar(data)}"
+        return f"{prefix}{OutputFormatter._plain_scalar(data)}"
 
     @staticmethod
     def table(headers: List[str], rows: List[List[str]]) -> str:

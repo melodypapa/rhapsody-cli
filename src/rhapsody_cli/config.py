@@ -15,11 +15,11 @@ from typing import Dict, Optional
 
 from rhapsody_cli.exceptions import CliExecutionError
 
-logger = logging.getLogger(__name__)
-
 
 class ConnectionConfig:
     """Read, resolve and write the connection-default config."""
+
+    logger: logging.Logger = logging.getLogger(__name__)
 
     DEFAULT_TIMEOUT_MINUTES = 0  # 0 means the session never expires
     VALID_FORMATS = ("table", "json", "csv")
@@ -47,10 +47,10 @@ class ConnectionConfig:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as e:
-            logger.warning("Failed to read config file: %s", e)
+            ConnectionConfig.logger.warning("Failed to read config file: %s", e)
             return {}
         if not isinstance(data, dict):
-            logger.warning("Config file must contain a JSON object; ignoring")
+            ConnectionConfig.logger.warning("Config file must contain a JSON object; ignoring")
             return {}
         return {key: value for key, value in data.items() if key in ConnectionConfig.KNOWN_KEYS}
 
@@ -74,7 +74,7 @@ class ConnectionConfig:
         # 1. CLI flag
         if flag_value is not None:
             if flag_value < 0:
-                logger.warning("Invalid timeout %d, using default (%d minutes)", flag_value, ConnectionConfig.DEFAULT_TIMEOUT_MINUTES)
+                ConnectionConfig.logger.warning("Invalid timeout %d, using default (%d minutes)", flag_value, ConnectionConfig.DEFAULT_TIMEOUT_MINUTES)
                 return ConnectionConfig.DEFAULT_TIMEOUT_MINUTES
             return int(flag_value)
 
@@ -83,10 +83,10 @@ class ConnectionConfig:
             try:
                 timeout = int(str(config["timeout_minutes"]))
             except (TypeError, ValueError):
-                logger.warning("Invalid timeout_minutes in config; trying environment")
+                ConnectionConfig.logger.warning("Invalid timeout_minutes in config; trying environment")
             else:
                 if timeout < 0:
-                    logger.warning("Invalid timeout in config, using default")
+                    ConnectionConfig.logger.warning("Invalid timeout in config, using default")
                     return ConnectionConfig.DEFAULT_TIMEOUT_MINUTES
                 return timeout
 
@@ -95,10 +95,10 @@ class ConnectionConfig:
             try:
                 timeout = int(env_value)
             except ValueError:
-                logger.warning("Invalid RHAPSODY_CLI_TIMEOUT, using default")
+                ConnectionConfig.logger.warning("Invalid RHAPSODY_CLI_TIMEOUT, using default")
             else:
                 if timeout < 0:
-                    logger.warning("Invalid RHAPSODY_CLI_TIMEOUT, using default")
+                    ConnectionConfig.logger.warning("Invalid RHAPSODY_CLI_TIMEOUT, using default")
                     return ConnectionConfig.DEFAULT_TIMEOUT_MINUTES
                 return timeout
 

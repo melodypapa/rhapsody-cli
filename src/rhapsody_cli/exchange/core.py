@@ -35,8 +35,6 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPSt
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_use_case import IRPUseCase
 
-logger = logging.getLogger(__name__)
-
 
 class RhapsodyModelHelper:
     """Reusable model manipulation utilities.
@@ -51,6 +49,8 @@ class RhapsodyModelHelper:
         app: RhapsodyApplication instance (lazily connected if not provided).
         project: Active IRPProject, or None until set by caller.
     """
+
+    logger: logging.Logger = logging.getLogger(__name__)
 
     def __init__(self, app: Optional["RhapsodyApplication"] = None) -> None:
         """Initialize with optional app; connect lazily if not provided.
@@ -313,7 +313,7 @@ class RhapsodyModelHelper:
             try:
                 element.add_stereotype(name, meta_type)
             except RhapsodyRuntimeException:
-                logger.warning("Cannot apply stereotype '%s' on '%s'; skipped", name, element.name)
+                self.logger.warning("Cannot apply stereotype '%s' on '%s'; skipped", name, element.name)
 
     def apply_tags(self, element: IRPModelElement, tags: Dict[str, str]) -> None:
         """Apply tags to element via set_property_value (idempotent).

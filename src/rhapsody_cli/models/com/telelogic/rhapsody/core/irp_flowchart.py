@@ -82,6 +82,7 @@ class IRPFlowchart(IRPStatechart):
         Reference:
             com.telelogic.rhapsody.core.IRPFlowchart::getItsOwner()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_operation import IRPOperation
 
         return cast(IRPOperation, self.wrap(self.get_com_property(self._com, "itsOwner")))
@@ -127,6 +128,7 @@ class IRPFlowchart(IRPStatechart):
         Reference:
             com.telelogic.rhapsody.core.IRPFlowchart::addAcceptEventAction(java.lang.String name, com.telelogic.rhapsody.core.IRPState parent)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_accept_event_action import IRPAcceptEventAction
 
         return cast(IRPAcceptEventAction, self.wrap(self.call_com(lambda: self._com.addAcceptEventAction(name, parent._com))))
@@ -193,6 +195,7 @@ class IRPFlowchart(IRPStatechart):
         Reference:
             com.telelogic.rhapsody.core.IRPFlowchart::addCallOperation(java.lang.String name, com.telelogic.rhapsody.core.IRPState parent)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_call_operation import IRPCallOperation
 
         return cast(IRPCallOperation, self.wrap(self.call_com(lambda: self._com.addCallOperation(name, parent._com))))
@@ -253,9 +256,10 @@ class IRPFlowchart(IRPStatechart):
         Reference:
             com.telelogic.rhapsody.core.IRPFlowchart::getFlowchartDiagram()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_activity_diagram import IRPActivityDiagram
 
-        return IRPActivityDiagram(self.call_com(lambda: self._com.getFlowchartDiagram()))
+        return cast(IRPActivityDiagram, self.wrap_as(self.call_com(lambda: self._com.getFlowchartDiagram()), "IRPActivityDiagram"))
 
 
 IRPModelElement.register_wrapper("Flowchart", IRPFlowchart)

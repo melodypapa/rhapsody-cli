@@ -1,13 +1,10 @@
 """AttributeDeleteAction — split from attribute_action.py."""
 
 import argparse
-import logging
 
 from rhapsody_cli.actions.attribute.base import AbstractAttributeAction
-from rhapsody_cli.actions.support import confirm_or_dry_run
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
-
-logger = logging.getLogger(__name__)
 
 
 class AttributeDeleteAction(AbstractAttributeAction):
@@ -50,7 +47,7 @@ class AttributeDeleteAction(AbstractAttributeAction):
             attribute = self._resolve_attribute(classifier, args.name)
             label = args.name
 
-        confirm_or_dry_run(args, f"delete attribute {label}")
+        ActionSupport.confirm_or_dry_run(args, f"delete attribute {label}")
 
         try:
             classifier.delete_attribute(attribute)  # type: ignore[attr-defined]

@@ -1,13 +1,10 @@
 """ClassDeleteAction — split from class_action.py."""
 
 import argparse
-import logging
 
 from rhapsody_cli.actions.classifier.base import AbstractClassAction
-from rhapsody_cli.actions.support import confirm_or_dry_run
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
-
-logger = logging.getLogger(__name__)
 
 
 class ClassDeleteAction(AbstractClassAction):
@@ -44,7 +41,7 @@ class ClassDeleteAction(AbstractClassAction):
             cls = self._resolve_and_validate_class(args.path)
             label = args.path
 
-        confirm_or_dry_run(args, f"delete class {label}")
+        ActionSupport.confirm_or_dry_run(args, f"delete class {label}")
 
         try:
             cls.delete_from_project()

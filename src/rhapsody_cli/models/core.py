@@ -19,6 +19,11 @@ try:
 except ImportError:  # pragma: no cover - pywintypes is Windows-only
     pywintypes = None
 
+try:
+    import win32com.client as _win32com_client
+except ImportError:  # pragma: no cover - pywin32 is Windows-only
+    _win32com_client = None
+
 if TYPE_CHECKING:
     from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 
@@ -44,6 +49,23 @@ class ComHelper:
     def register_wrapper(cls, meta_class: str, wrapper_cls: type[IRPModelElement]) -> None:
         """Register ``wrapper_cls`` as the wrapper for COM objects of ``meta_class``."""
         cls._WRAPPER_REGISTRY[meta_class] = wrapper_cls
+
+    #: Resolves wrapper classes by their Python name without a runtime import,
+    #: breaking cycles between wrapper modules that construct each other.
+    _WRAPPER_BY_NAME: dict[str, type[IRPModelElement]] = {}
+
+    @classmethod
+    def register_wrapper_class(cls, name: str, wrapper_cls: type[IRPModelElement]) -> None:
+        """Register ``wrapper_cls`` under its Python class name."""
+        cls._WRAPPER_BY_NAME[name] = wrapper_cls
+
+    @classmethod
+    def wrap_as(cls, com_obj: object, wrapper_name: str) -> IRPModelElement | None:
+        """Wrap ``com_obj`` with the named wrapper class, falling back to meta-class dispatch."""
+        wrapper_cls = cls._WRAPPER_BY_NAME.get(wrapper_name)
+        if wrapper_cls is None:
+            return cls.wrap(com_obj)
+        return wrapper_cls(com_obj)
 
     @classmethod
     def call_com(cls, func: Callable[[], T]) -> T:
@@ -112,8 +134,6 @@ class ComHelper:
           keys, while their ``interfaceName`` maps by dropping the ``IRP``
           prefix (``IRPConnector`` -> ``Connector``).
         """
-        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
-
         try:
             meta_class = str(cls.get_com_property(com_obj, "metaClass"))
         except (AttributeError, RhapsodyRuntimeException):
@@ -123,9 +143,9 @@ class ComHelper:
         try:
             interface_name = str(cls.get_com_property(com_obj, "interfaceName"))
         except (AttributeError, RhapsodyRuntimeException):
-            return IRPModelElement
+            return cls._WRAPPER_BY_NAME["IRPModelElement"]
         key = interface_name[3:] if interface_name.startswith("IRP") else interface_name
-        return cls._WRAPPER_REGISTRY.get(key, IRPModelElement)
+        return cls._WRAPPER_REGISTRY.get(key, cls._WRAPPER_BY_NAME["IRPModelElement"])
 
     @classmethod
     def cast_to_interface(cls, com_obj: object, interface_name: str) -> object:
@@ -140,12 +160,10 @@ class ComHelper:
         generated dispatch (fakes and dynamic proxies resolve members at call
         time already).
         """
-        try:
-            from win32com.client import CastTo, DispatchBaseClass
-        except ImportError:
+        if _win32com_client is None:
             return com_obj
-        if isinstance(com_obj, DispatchBaseClass):
-            return CastTo(com_obj, interface_name)
+        if isinstance(com_obj, _win32com_client.DispatchBaseClass):
+            return _win32com_client.CastTo(com_obj, interface_name)
         return com_obj
 
     @classmethod

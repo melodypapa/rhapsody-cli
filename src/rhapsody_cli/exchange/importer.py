@@ -1,4 +1,5 @@
 """RhapsodyImporter: YAML dict -> Rhapsody model.
+from typing import Optional
 
 SWR_XCH_002: Import Command (root ``import``)
 SWR_XCH_006: Element Find-or-Create (uses RhapsodyModelHelper)
@@ -8,7 +9,6 @@ SWR_XCH_014: Generic Element Exchange
 SWR_XCH_015: Diagram exchange order and graphical geometry
 """
 
-import logging
 from functools import partial
 from typing import Callable, Dict, List, Optional, Tuple, TypedDict, Union, cast
 
@@ -35,8 +35,6 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_statechart import IRPSt
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_view import IRPTableView
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
-
-logger = logging.getLogger(__name__)
 
 # (owning container, element document, found/created element — None when skipped)
 _Triple = Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement]]
@@ -119,7 +117,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
         Degrades to log-only when called outside a full import (no stats).
         """
-        logger.warning(message, *args)
+        self.logger.warning(message, *args)
         if self.exchange_stats is not None:
             self.exchange_stats["warnings"].append(str(message) % args if args else str(message))
 

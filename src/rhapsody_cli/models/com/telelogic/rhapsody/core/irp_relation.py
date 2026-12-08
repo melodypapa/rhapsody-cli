@@ -90,6 +90,7 @@ class IRPRelation(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPRelation::getAssociationClass()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_association_class import IRPAssociationClass
 
         raw = self.call_com(lambda: self._com.getAssociationClass())

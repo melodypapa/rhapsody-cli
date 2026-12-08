@@ -239,3 +239,5 @@ pytest_html_report.html
 .agents/**/*-workspace
 .DS_Store
 .zcode/
+.opencode
+.venv-ci

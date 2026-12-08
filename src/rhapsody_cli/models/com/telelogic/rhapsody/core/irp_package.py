@@ -168,6 +168,7 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addClass(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPClass
 
         return cast(IRPClass, self.wrap(self.call_com(lambda: self._com.addClass(name))))
@@ -331,6 +332,7 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addSequenceDiagram(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPSequenceDiagram
 
         return cast(IRPSequenceDiagram, self.wrap(self.call_com(lambda: self._com.addSequenceDiagram(name))))
@@ -347,6 +349,7 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addUseCaseDiagram(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPUseCaseDiagram
 
         return cast(IRPUseCaseDiagram, self.wrap(self.call_com(lambda: self._com.addUseCaseDiagram(name))))
@@ -363,9 +366,10 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addCollaborationDiagram(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPCollaborationDiagram
 
-        return IRPCollaborationDiagram(self.call_com(lambda: self._com.addCollaborationDiagram(name)))
+        return cast(IRPCollaborationDiagram, self.wrap_as(self.call_com(lambda: self._com.addCollaborationDiagram(name)), "IRPCollaborationDiagram"))
 
     def add_component_diagram(self, name: str) -> IRPComponentDiagram:
         """Adds a new component diagram to the package.
@@ -379,6 +383,7 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addComponentDiagram(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPComponentDiagram
 
         return cast(IRPComponentDiagram, self.wrap(self.call_com(lambda: self._com.addComponentDiagram(name))))
@@ -395,6 +400,7 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addDeploymentDiagram(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPDeploymentDiagram
 
         return cast(IRPDeploymentDiagram, self.wrap(self.call_com(lambda: self._com.addDeploymentDiagram(name))))
@@ -411,6 +417,7 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addObjectModelDiagram(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPObjectModelDiagram
 
         return cast(IRPObjectModelDiagram, self.wrap(self.call_com(lambda: self._com.addObjectModelDiagram(name))))
@@ -439,6 +446,7 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::addTimingDiagram(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPTimingDiagram
 
         return cast(IRPTimingDiagram, self.wrap(self.call_com(lambda: self._com.addTimingDiagram(name))))
@@ -721,6 +729,7 @@ class IRPPackage(IRPUnit):
         Reference:
             com.telelogic.rhapsody.core.IRPPackage::findClass(java.lang.String name)
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core import IRPClass
 
         return cast(IRPClass, self.wrap(self.call_com(lambda: self._com.findClass(name))))

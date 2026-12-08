@@ -4,7 +4,7 @@ import argparse
 from typing import Dict
 
 from rhapsody_cli.actions.abstract_action import SessionAwareAction
-from rhapsody_cli.actions.support import confirm_or_dry_run
+from rhapsody_cli.actions.support import ActionSupport
 
 
 class ReportGenerateAction(SessionAwareAction):
@@ -39,7 +39,7 @@ class ReportGenerateAction(SessionAwareAction):
         if args.dry_run:
             self._report(planned)
             return
-        confirm_or_dry_run(args, f"generate report {args.file}")
+        ActionSupport.confirm_or_dry_run(args, f"generate report {args.file}")
         project = self._get_active_project()
         scope = args.scope or project.name
         show_document = 1 if args.show else 0

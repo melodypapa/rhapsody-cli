@@ -248,7 +248,10 @@ class IRPGraphElement(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPGraphElement::getDiagram()
         """
-        return cast("IRPDiagram", self.wrap(self.call_com(lambda: self._com.getDiagram())))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
+
+        return cast(IRPDiagram, self.wrap(self.call_com(lambda: self._com.getDiagram())))
 
     def get_graphical_property(self, name: str) -> IRPGraphicalProperty:
         """Returns the specified graphical property of this graph element.
@@ -265,7 +268,10 @@ class IRPGraphElement(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPGraphElement::getGraphicalProperty(java.lang.String name)
         """
-        return cast("IRPGraphicalProperty", self.wrap(self.call_com(lambda: self._com.getGraphicalProperty(name))))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graphical_property import IRPGraphicalProperty
+
+        return cast(IRPGraphicalProperty, self.wrap(self.call_com(lambda: self._com.getGraphicalProperty(name))))
 
     def get_graphical_property_of_text(self, text_name: str, name: str) -> IRPGraphicalProperty:
         """Returns the specified graphical property for a textual element associated with the graphic element.
@@ -286,7 +292,10 @@ class IRPGraphElement(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPGraphElement::getGraphicalPropertyOfText(java.lang.String textName, java.lang.String name)
         """
-        return cast("IRPGraphicalProperty", self.wrap(self.call_com(lambda: self._com.getGraphicalPropertyOfText(text_name, name))))
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
+        from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graphical_property import IRPGraphicalProperty
+
+        return cast(IRPGraphicalProperty, self.wrap(self.call_com(lambda: self._com.getGraphicalPropertyOfText(text_name, name))))
 
     def get_local_properties(self) -> IRPCollection:
         """Returns the local properties of this graph element.

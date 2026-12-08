@@ -53,6 +53,7 @@ class IRPInteractionOccurrence(IRPModelElement):
         Reference:
             com.telelogic.rhapsody.core.IRPInteractionOccurrence::getReferenceSequenceDiagram()
         """
+        # Exception: module-top import closes a runtime cycle (CODE_GUIDELINES.md).
         from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
 
         return cast(IRPSequenceDiagram, self.wrap(self.get_com_property(self._com, "referenceSequenceDiagram")))
