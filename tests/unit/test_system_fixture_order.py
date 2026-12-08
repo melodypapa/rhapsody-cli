@@ -3,8 +3,32 @@
 import inspect
 from unittest.mock import MagicMock
 
+import pytest
+
+from tests.conftest import rhapsody_instance
 from tests.integration.conftest import reopen_project
 from tests.system.cli.conftest import cli_connection
+
+
+def test_rhapsody_instance_launches_fresh_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Attaching to a stale Rhapsody crashes later COM calls with 0x800706be."""
+    from rhapsody_cli.application import RhapsodyApplication
+
+    app = MagicMock()
+    calls: dict[str, object] = {}
+
+    def fake_connect(**kwargs: object) -> MagicMock:
+        calls.update(kwargs)
+        return app
+
+    monkeypatch.setattr(RhapsodyApplication, "connect", fake_connect)
+    request = MagicMock()
+    request.config.getoption.return_value = False  # hidden UI
+
+    generator = rhapsody_instance.__wrapped__(request)
+    assert next(generator) is app
+    assert calls.get("launch_only") is True
+    generator.close()
 
 
 def test_cli_connection_depends_on_rhapsody_owner() -> None:

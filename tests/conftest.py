@@ -59,17 +59,19 @@ def ui_is_hidden(config: Config) -> bool:
 def rhapsody_instance(request: FixtureRequest) -> Generator[Optional[RhapsodyApplication], None, None]:
     """Single owner of the Rhapsody process lifecycle.
 
-    Launches (or attaches to) one Rhapsody instance for the whole test session
-    and quits it on teardown. The UI is hidden by default for stability;
+    Launches one fresh Rhapsody instance for the whole test session and quits
+    it on teardown. It never attaches to a pre-existing instance: a stale
+    server fails later COM calls with RPC_E_SERVER_UNAVAILABLE (0x800706be)
+    and RPC_E_SERVERFAULT. The UI is hidden by default for stability;
     ``--rhapsody-visible-ui`` opts into the visible GUI. Yields ``None`` when
-    Rhapsody cannot be reached so dependent fixtures can skip gracefully.
+    Rhapsody cannot be launched so dependent fixtures can skip gracefully.
 
     Finalized last because it is the root dependency of every Rhapsody fixture,
     so ``app.quit()`` runs only after all other teardown has finished.
     """
     hidden_ui = ui_is_hidden(request.config)
     try:
-        app = RhapsodyApplication.connect(attach_only=False, show_gui=not hidden_ui)
+        app = RhapsodyApplication.connect(launch_only=True, show_gui=not hidden_ui)
         if hidden_ui:
             app.set_hidden_ui(True)
     except Exception:
