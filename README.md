@@ -1,6 +1,6 @@
 # rhapsody-cli
 
-[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](https://github.com/user/rhapsody-cli)
+[![Version](https://img.shields.io/badge/version-0.3.1-blue.svg)](https://github.com/user/rhapsody-cli)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://www.microsoft.com/windows)
@@ -501,6 +501,16 @@ See [Contributing Guide](docs/contributing.rst) for:
 MIT License - see [LICENSE](LICENSE) file for details.
 
 ## Changelog
+
+### v0.3.1 (2026-12-08)
+
+- **Fixed**: import now defers classifier references and port-contract writes to a final pass so forward references bind without warnings; typed composition objects use `other_class` instead of reassigning `of_class`
+- **Fixed**: live tests always launch a fresh Rhapsody instance instead of attaching to a stale one, which caused RPC `0x800706be` failures during COM calls and project cleanup
+- **Fixed**: escaped `%TEMP%` in the demo `--keep` help string so argparse no longer raises a formatting error
+- **Added**: `demo classifier` and `demo set-tag` walkthroughs with dedicated documentation pages
+- **Changed**: enforced class-based architecture across `src/` — moved module-level behavior, constants and loggers onto owning classes and removed `getattr` fallbacks from CLI actions
+- **Changed**: exchange exporters read `Argument` / `Generalization` members through typed handlers; documented the two sanctioned dynamic-attribute waivers in the coding guidelines
+- **Updated**: wrapper parity checklists record cast targets; coding guidelines cover function-local imports and dynamic attribute access
 
 ### v0.3.0 (2026-12-07)
 
