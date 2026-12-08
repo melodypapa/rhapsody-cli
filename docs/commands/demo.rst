@@ -83,3 +83,5 @@ Subcommands
    demo_statechart
    demo_reports
    demo_class_demo
+   demo_classifier
+   demo_set_tag

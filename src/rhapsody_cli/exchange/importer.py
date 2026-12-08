@@ -39,6 +39,8 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 # (owning container, element document, found/created element — None when skipped)
 _Triple = Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement]]
 _DeferredInterface = Tuple[IRPPort, IRPClass, str, bool]
+_DeferredClassifier = Tuple[IRPInstance, IRPClassifier, str]
+_DeferredContract = Tuple[IRPPort, IRPClass, str]
 _DiagramTask = Tuple[IRPModelElement, Dict[str, object]]
 
 
@@ -65,6 +67,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
     #: Interface adds Rhapsody rejects until the wiring pass ends are retried there.
     _deferred_interfaces: List[_DeferredInterface] = []
+    #: Classifier/contract writes rejected during wiring are retried in the final pass.
+    _deferred_classifiers: List[_DeferredClassifier] = []
+    _deferred_contracts: List[_DeferredContract] = []
 
     #: Document project name; references to it are container metadata, not elements.
     _document_project_name: str = ""
@@ -98,6 +103,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
         self._document_project_name = str(project_name) if isinstance(project_name, str) else ""
         self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
         self._deferred_interfaces = []
+        self._deferred_classifiers = []
+        self._deferred_contracts = []
         self.project = root_element  # type: ignore[assignment]
         triples: List[_Triple] = []
         diagrams: List[_DiagramTask] = []
@@ -108,8 +115,14 @@ class RhapsodyImporter(RhapsodyModelHelper):
         for port, iface, name, provided in self._deferred_interfaces:
             call = partial(port.add_provided_interface if provided else port.add_required_interface, iface)
             self._try_call(f"add {'provided' if provided else 'required'} interface '{name}'", call)
+        for obj, classifier, name in self._deferred_classifiers:
+            self._try_call(f"set classifier '{name}' on '{obj.name}'", partial(self._assign_classifier, obj, classifier))
+        for port, classifier, name in self._deferred_contracts:
+            self._try_call(f"set contract '{name}' on '{port.name}'", partial(self._assign_contract, port, classifier))
         self._flush_diagrams(diagrams, triples)
         self._deferred_interfaces = []
+        self._deferred_classifiers = []
+        self._deferred_contracts = []
         return self.exchange_stats
 
     def _warn(self, message: str, *args: object) -> None:
@@ -212,6 +225,16 @@ class RhapsodyImporter(RhapsodyModelHelper):
             call()
         except (AttributeError, RhapsodyRuntimeException) as exc:
             self._warn("Cannot %s (%s); skipped", description, exc)
+
+    @staticmethod
+    def _assign_classifier(obj: IRPInstance, classifier: IRPClassifier) -> None:
+        """Write the Object's other-class reference used for composition parts."""
+        obj.other_class = classifier
+
+    @staticmethod
+    def _assign_contract(port: IRPPort, classifier: IRPClass) -> None:
+        """Write a Port contract (kept as a method for the deferred pass)."""
+        port.port_contract = classifier
 
     def _defer_interface_add(self, port: IRPPort, iface: IRPClass, name: str, provided: bool) -> None:
         """Add an interface now, or defer it to the retry pass after wiring.
@@ -539,21 +562,21 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_object_extras(self, obj: IRPInstance, spec: Dict[str, object]) -> None:
         """Apply Object-specific fields: classifier.
 
-        Rhapsody types an Object from its owning Class when the Object is
-        created and rejects a second write of the same classifier with
-        0x80040001. Skip the COM write when the Object is already typed to the
-        resolved Class; a genuinely different classifier is still assigned.
+        The Java tool models a typed composition Object with ``setOtherClass``:
+        ``ofClass`` is fixed by the owning Class at creation and cannot be
+        reassigned, while ``otherClass`` is the reference to the component's
+        Class. Apply it in the final pass, after every Class exists.
         """
         if "classifier" in spec:
             classifier_name = cast(str, spec["classifier"])
             classifier = self.resolve_classifier(classifier_name, "Class")
             if classifier is not None:
                 try:
-                    current = obj.of_class
+                    current = obj.other_class
                     if current is None or current.name != classifier.name:
-                        obj.of_class = cast(IRPClassifier, classifier)
+                        self._deferred_classifiers.append((obj, cast(IRPClassifier, classifier), classifier_name))
                 except (AttributeError, RhapsodyRuntimeException) as exc:
-                    self._warn("Cannot set classifier on '%s' (%s); skipped", obj.name, exc)
+                    self._warn("Cannot read other class on '%s' (%s); skipped", obj.name, exc)
             else:
                 self._warn(
                     "Cannot resolve classifier '%s' for object '%s'",
@@ -677,8 +700,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
             if classifier is not None:
                 try:
                     port.port_contract = cast(IRPClass, classifier)
-                except (AttributeError, RhapsodyRuntimeException) as exc:
-                    self._warn("Cannot set contract on '%s' (%s); skipped", port.name, exc)
+                except (AttributeError, RhapsodyRuntimeException):
+                    # The contract Class may still be mid-wiring; retry at the end.
+                    self._deferred_contracts.append((port, cast(IRPClass, classifier), contract_name))
             else:
                 self._warn(
                     "Cannot resolve contract '%s' for port '%s'",

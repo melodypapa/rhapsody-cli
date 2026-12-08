@@ -37,7 +37,7 @@ UTS_XCH_00102: a malformed document is rejected before anything is created
 """
 
 from typing import Dict, List, Optional, Tuple, cast
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
@@ -47,6 +47,7 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgu
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_association_class import IRPAssociationClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDependency
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
@@ -310,10 +311,11 @@ class TestObjectClassifierPrefersClass:
         importer = _make_importer(project=root)
         obj = MagicMock()
         obj.name = "itsSwComponentName"
+        importer._deferred_classifiers = []
 
         importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
 
-        assert obj.of_class is cls
+        assert importer._deferred_classifiers == [(obj, cls, "SwSubSysName")]
 
 
 class TestResolveClassifierByPath:
@@ -921,20 +923,20 @@ class TestApplyObjectExtras:
     """UTS_XCH_00056: _apply_object_extras."""
 
     class _AlreadyTypedObject:
-        """Object Rhapsody already typed from its owning Class; re-typing is rejected."""
+        """Object whose other-class reference is already the target Class."""
 
         def __init__(self, classifier_name: str) -> None:
-            self.name = "itsSwComponentName"
+            self.name = "itsVoltageModeMngt"
             self.classifier = MagicMock()
             self.classifier.name = classifier_name
             self.set_attempts = 0
 
         @property
-        def of_class(self) -> MagicMock:
+        def other_class(self) -> MagicMock:
             return self.classifier
 
-        @of_class.setter
-        def of_class(self, value: object) -> None:
+        @other_class.setter
+        def other_class(self, value: object) -> None:
             self.set_attempts += 1
             raise RhapsodyRuntimeException("0x80040001")
 
@@ -954,10 +956,11 @@ class TestApplyObjectExtras:
         importer = _make_importer(project=project)
         obj = MagicMock()
         obj.name = "myObj"
+        importer._deferred_classifiers = []
 
         importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "MyClass"})
 
-        assert obj.of_class is classifier
+        assert importer._deferred_classifiers == [(obj, classifier, "MyClass")]
 
     def test_already_typed_object_skips_rejected_com_write(self) -> None:
         importer = _make_importer(project=self._project_with_class("SwSubSysName"))
@@ -970,16 +973,26 @@ class TestApplyObjectExtras:
         assert importer.exchange_stats is not None
         assert importer.exchange_stats["warnings"] == []
 
-    def test_different_classifier_still_attempts_write_and_warns(self) -> None:
+    def test_final_pass_writes_other_class(self) -> None:
+        obj = MagicMock()
+        classifier = MagicMock()
+
+        RhapsodyImporter._assign_classifier(cast("IRPInstance", obj), cast("IRPClassifier", classifier))
+
+        assert obj.other_class is classifier
+
+    def test_different_classifier_is_deferred_until_the_final_pass(self) -> None:
         importer = _make_importer(project=self._project_with_class("SwSubSysName"))
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer._deferred_classifiers = []
         obj = self._AlreadyTypedObject("OtherClass")
 
         importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
 
-        assert obj.set_attempts == 1
+        assert obj.set_attempts == 0
+        assert len(importer._deferred_classifiers) == 1
         assert importer.exchange_stats is not None
-        assert any("Cannot set classifier" in warning for warning in importer.exchange_stats["warnings"])
+        assert importer.exchange_stats["warnings"] == []
 
 
 class TestApplyDependencyExtras:
@@ -1157,6 +1170,26 @@ class TestApplyPortExtras:
         assert port.is_behavioral is True
         assert port.is_reversed is False
         assert port.port_contract is contract
+
+    def test_rejected_contract_is_deferred_until_the_final_pass(self) -> None:
+        contract = MagicMock()
+        contract.name = "IFoo"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [contract]
+        importer = _make_importer(project=project)
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer._deferred_contracts = []
+        port = MagicMock()
+        port.name = "p1"
+        type(port).port_contract = property(lambda self: self._contract, lambda self, value: self._reject(value))
+        port._contract = None
+        port._reject = Mock(side_effect=RhapsodyRuntimeException("E_FAIL"))
+
+        importer._apply_port_extras(cast("IRPPort", port), {"contract": "IFoo"})
+
+        assert len(importer._deferred_contracts) == 1
+        assert importer.exchange_stats is not None
+        assert importer.exchange_stats["warnings"] == []
 
     def test_adds_provided_and_required_interfaces(self) -> None:
         iface1 = MagicMock()
