@@ -57,3 +57,5 @@ def test_summary_reports_other_class_roundtrip() -> None:
     assert summary["results"]["of_class"] == "Owner"
     assert summary["results"]["other_class_before"] == "unset"
     assert summary["results"]["other_class_after"] == "Target"
+    # open_project contributes one step, so the declared total must cover it.
+    assert summary["steps"][-1] == "OK   [6/6] Set other_class to Target (Java setOtherClass)"

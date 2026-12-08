@@ -41,7 +41,7 @@ class ClassifierDemo:
     def run(self) -> DemoSummary:
         """Create an Owner Object and point its other-class reference at Target."""
         runner = self._runner
-        runner.expect_steps(5)
+        runner.expect_steps(6)
         project = runner.open_project(self._app, "classifier")
         try:
             package = cast(IRPPackage, runner.step("Add package ClassifierPkg", lambda: project.add_package("ClassifierPkg")))
