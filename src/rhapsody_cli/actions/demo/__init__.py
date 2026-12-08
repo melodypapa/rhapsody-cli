@@ -14,6 +14,7 @@ from rhapsody_cli.actions.demo.model_elements import ModelElementsDemoAction
 from rhapsody_cli.actions.demo.properties import PropertiesDemoAction
 from rhapsody_cli.actions.demo.reports import ReportsDemoAction
 from rhapsody_cli.actions.demo.save_close import SaveCloseDemoAction
+from rhapsody_cli.actions.demo.set_tag import SetTagDemoAction
 from rhapsody_cli.actions.demo.statechart import StatechartDemoAction
 
 DEMO_ACTIONS: List[AbstractAction] = [
@@ -29,6 +30,7 @@ DEMO_ACTIONS: List[AbstractAction] = [
     ReportsDemoAction(),
     ClassDemoDemoAction(),
     ClassifierDemoAction(),
+    SetTagDemoAction(),
 ]
 
 __all__ = [
@@ -44,5 +46,6 @@ __all__ = [
     "PropertiesDemoAction",
     "ReportsDemoAction",
     "SaveCloseDemoAction",
+    "SetTagDemoAction",
     "StatechartDemoAction",
 ]

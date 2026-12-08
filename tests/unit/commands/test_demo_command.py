@@ -12,7 +12,7 @@ def test_registry_contains_demo() -> None:
     assert "demo" in build_registry()
 
 
-def test_demo_command_lists_all_twelve_examples() -> None:
+def test_demo_command_lists_all_thirteen_examples() -> None:
     command_ids = [action.command_id for action in DemoCommand().get_actions()]
     assert command_ids == [
         "model-elements",
@@ -27,11 +27,12 @@ def test_demo_command_lists_all_twelve_examples() -> None:
         "reports",
         "class-demo",
         "classifier",
+        "set-tag",
     ]
 
 
 def test_demo_actions_module_exports_match_command() -> None:
-    assert len(DEMO_ACTIONS) == 12
+    assert len(DEMO_ACTIONS) == 13
     assert set(demo_actions.__all__) == {
         "BuildRunDemoAction",
         "ClassDemoDemoAction",
@@ -45,6 +46,7 @@ def test_demo_actions_module_exports_match_command() -> None:
         "PropertiesDemoAction",
         "ReportsDemoAction",
         "SaveCloseDemoAction",
+        "SetTagDemoAction",
         "StatechartDemoAction",
     }
 

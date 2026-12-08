@@ -18,7 +18,22 @@ def _cli_executable() -> str:
 @pytest.mark.integration
 def test_demo_help_lists_examples() -> None:
     result = subprocess.run([_cli_executable(), "demo", "--help"], capture_output=True, text=True, check=True)
-    for example in ("model-elements", "collections", "properties", "collection-tricks", "diagrams", "codegen", "build-run", "save-close", "statechart", "reports", "class-demo"):
+    examples = (
+        "model-elements",
+        "collections",
+        "properties",
+        "collection-tricks",
+        "diagrams",
+        "codegen",
+        "build-run",
+        "save-close",
+        "statechart",
+        "reports",
+        "class-demo",
+        "classifier",
+        "set-tag",
+    )
+    for example in examples:
         assert example in result.stdout
 
 
