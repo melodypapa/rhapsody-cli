@@ -20,7 +20,7 @@ class IRPMessagePoint(IRPModelElement):
     """
 
     # IRPMessagePoint method parity checklist:
-    # [x] classifier_role               [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing IRPModelElement|None→IRPClassifierRole]
+    # [x] get_classifier_role           [x] impl  [x] docstring  [x] unit test  [ ] integration test  [cast typing IRPModelElement|None→IRPClassifierRole]
     # [x] interaction_occurrence        [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPInteractionOccurrence]
     # [x] interaction_operator          [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPInteractionOperator]
     # [x] message                       [x] impl  [x] docstring  [x] unit test  [x] integration test  [cast typing IRPModelElement|None→IRPMessage]
