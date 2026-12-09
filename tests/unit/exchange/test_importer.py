@@ -1056,7 +1056,7 @@ class TestApplyGeneralizationExtras:
         assert generalization.derived_class is parent
         assert generalization.base_class is base
         assert generalization.visibility == "public"
-        assert generalization.is_virtual is True
+        assert generalization.is_virtual == True  # noqa: E712 - wrapper stores int(0/1)
 
     def test_unsupported_fields_are_skipped(self) -> None:
         """A COM build without these members must not abort the import."""
@@ -1918,3 +1918,146 @@ class TestMergeGates:
         importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._wire_element(MagicMock(), {"name": "X", "type": "Class", "tags": {"status": "yaml"}}, element, False)
         element.set_tag_value.assert_not_called()
+
+
+class TestMergeStructuralAppliers:
+    """Merge gates on Operation/Attribute/Argument/Type/Object fields."""
+
+    def _merge_importer(self) -> RhapsodyImporter:
+        importer = _make_importer(MagicMock())
+        importer.import_mode = "merge"
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wiring_created = False
+        return importer
+
+    def test_operation_is_static_upgrade_only(self) -> None:
+        importer = self._merge_importer()
+        operation = MagicMock()
+        operation.name = "run"
+        operation.is_static = 0
+        importer._apply_operation_extras(operation, {"is_static": True})
+        assert operation.is_static == True  # noqa: E712 - gate opened for the upgrade
+
+    def test_operation_is_static_never_downgrades(self) -> None:
+        importer = self._merge_importer()
+        operation = MagicMock()
+        operation.name = "run"
+        operation.is_static = 1
+        importer._apply_operation_extras(operation, {"is_static": False})
+        assert operation.is_static == 1
+
+    def test_attribute_multiplicity_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer()
+        attribute = MagicMock()
+        attribute.name = "speed"
+        attribute.multiplicity = ""
+        importer._apply_attribute_extras(attribute, {"multiplicity": "0..*"})
+        assert attribute.multiplicity == "0..*"
+        assert importer.exchange_stats["filled"] == 1
+
+    def test_attribute_multiplicity_kept_when_live_set(self) -> None:
+        importer = self._merge_importer()
+        attribute = MagicMock()
+        attribute.name = "speed"
+        attribute.multiplicity = "1"
+        importer._apply_attribute_extras(attribute, {"multiplicity": "0..*"})
+        assert attribute.multiplicity == "1"
+        assert importer.exchange_stats["filled"] == 0
+
+    def test_type_kind_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer()
+        type_element = MagicMock()
+        type_element.name = "Colors"
+        type_element.kind = ""
+        importer._apply_type_extras(type_element, {"kind": "Enumeration"})
+        assert type_element.kind == "Enumeration"
+
+    def test_type_kind_kept_when_live_set(self) -> None:
+        importer = self._merge_importer()
+        type_element = MagicMock()
+        type_element.name = "Colors"
+        type_element.kind = "Structure"
+        importer._apply_type_extras(type_element, {"kind": "Enumeration"})
+        assert type_element.kind == "Structure"
+
+    def test_object_classifier_kept_when_live_has_one(self) -> None:
+        importer = self._merge_importer()
+        obj = MagicMock()
+        obj.name = "part"
+        live_class = MagicMock()
+        live_class.name = "LiveClass"
+        obj.other_class = live_class
+        yaml_class = MagicMock()
+        yaml_class.name = "YamlClass"
+        importer.resolve_classifier = MagicMock(return_value=yaml_class)  # type: ignore[assignment]
+        importer._apply_object_extras(obj, {"classifier": "YamlClass"})
+        assert importer._deferred_classifiers == []
+
+
+class TestMergeReferenceAppliers:
+    """Merge gates on reference and scalar appliers."""
+
+    def _merge_importer(self) -> RhapsodyImporter:
+        importer = _make_importer(MagicMock())
+        importer.import_mode = "merge"
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wiring_created = False
+        return importer
+
+    def test_dependency_depends_on_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer()
+        dependency = MagicMock()
+        dependency.name = "dep"
+        dependency.depends_on = None
+        target = MagicMock()
+        target.name = "Target"
+        importer.resolve_classifier = MagicMock(return_value=target)  # type: ignore[assignment]
+        importer._apply_dependency_extras(dependency, {"depends_on": "Target"}, MagicMock())
+        assert dependency.depends_on == target
+
+    def test_dependency_depends_on_kept_when_live_set(self) -> None:
+        importer = self._merge_importer()
+        dependency = MagicMock()
+        dependency.name = "dep"
+        live = MagicMock()
+        live.name = "Live"
+        dependency.depends_on = live
+        importer.resolve_classifier = MagicMock(return_value=MagicMock())  # type: ignore[assignment]
+        importer._apply_dependency_extras(dependency, {"depends_on": "Other"}, MagicMock())
+        assert dependency.depends_on == live
+
+    def test_generalization_visibility_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer()
+        generalization = MagicMock()
+        generalization.name = "gen"
+        generalization.visibility = ""
+        generalization.base_class = None
+        generalization.is_virtual = 0
+        importer.resolve_classifier = MagicMock(return_value=MagicMock())  # type: ignore[assignment]
+        importer._apply_generalization_extras(generalization, {"visibility": "public", "base_class": "Base"}, MagicMock())
+        assert generalization.visibility == "public"
+
+    def test_relation_is_navigable_upgrade_only(self) -> None:
+        importer = self._merge_importer()
+        relation = MagicMock()
+        relation.name = "rel"
+        relation.is_navigable = 0
+        importer._apply_relation_extras(relation, {"is_navigable": True}, MagicMock())
+        assert relation.is_navigable == True  # noqa: E712
+
+    def test_hyperlink_url_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer()
+        link = MagicMock()
+        link.name = "link"
+        link.url = ""
+        link.target = None
+        importer._apply_hyperlink_extras(link, {"url": "https://example.com", "target": "T"})
+        assert link.url == "https://example.com"
+
+    def test_requirement_id_kept_when_live_set(self) -> None:
+        importer = self._merge_importer()
+        requirement = MagicMock()
+        requirement.name = "req"
+        requirement.requirement_id = "REQ-1"
+        importer._apply_requirement_extras(requirement, {"requirement_id": "REQ-2"})
+        assert requirement.requirement_id == "REQ-1"
