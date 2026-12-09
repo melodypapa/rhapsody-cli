@@ -1858,3 +1858,63 @@ class TestAssociationEndCreationMetaclass:
         importer._process_element(parent, {"name": "link", "type": "Association"})
 
         parent.add_new_aggr.assert_called_once_with("Association", "link")
+
+
+class TestMergeGates:
+    """Merge mode fills gaps only; apply mode writes unconditionally."""
+
+    def _merge_importer(self, project: Optional[IRPModelElement] = None) -> RhapsodyImporter:
+        importer = _make_importer(project)
+        importer.import_mode = "merge"
+        return importer
+
+    def test_should_fill_lets_empty_values_through(self) -> None:
+        assert self._merge_importer()._should_fill(None) is True
+        assert self._merge_importer()._should_fill("") is True
+
+    def test_should_fill_blocks_set_values_in_merge_mode(self) -> None:
+        importer = self._merge_importer()
+        assert importer._should_fill("public") is False
+
+    def test_apply_mode_always_fills(self) -> None:
+        importer = _make_importer()
+        importer.import_mode = "apply"
+        assert importer._should_fill("public") is True
+
+    def test_bool_gate_is_upgrade_only(self) -> None:
+        importer = self._merge_importer()
+        assert importer._should_fill_bool(False, True) is True
+        assert importer._should_fill_bool(0, True) is True
+        assert importer._should_fill_bool(True, False) is False
+        assert importer._should_fill_bool(False, False) is False
+
+    def test_description_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer(project=MagicMock())
+        element = MagicMock()
+        element.name = "X"
+        element.description = ""
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wire_element(MagicMock(), {"name": "X", "type": "Class", "description": "from yaml"}, element, False)
+        assert element.description == "from yaml"
+        assert importer.exchange_stats["filled"] == 1
+
+    def test_description_kept_when_live_set(self) -> None:
+        importer = self._merge_importer(project=MagicMock())
+        element = MagicMock()
+        element.name = "X"
+        element.description = "live text"
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wire_element(MagicMock(), {"name": "X", "type": "Class", "description": "from yaml"}, element, False)
+        assert element.description == "live text"
+        assert importer.exchange_stats["filled"] == 0
+
+    def test_tags_keep_nonempty_live_values_in_merge(self) -> None:
+        importer = self._merge_importer(project=MagicMock())
+        element = MagicMock()
+        element.name = "X"
+        live_tag = MagicMock()
+        live_tag.value = "live"
+        element.get_tag.return_value = live_tag
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wire_element(MagicMock(), {"name": "X", "type": "Class", "tags": {"status": "yaml"}}, element, False)
+        element.set_tag_value.assert_not_called()

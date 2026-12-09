@@ -10,7 +10,7 @@ SWR_XCH_015: Diagram exchange order and graphical geometry
 """
 
 from functools import partial
-from typing import Callable, Dict, List, Optional, Tuple, TypedDict, Union, cast
+from typing import Callable, Dict, List, Optional, Tuple, TypedDict, TypeVar, Union, cast
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
@@ -36,12 +36,15 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_view import IRPTa
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
-# (owning container, element document, found/created element — None when skipped)
-_Triple = Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement]]
+# (owning container, element document, found/created element — None when skipped,
+# created flag — False when the element already existed)
+_Triple = Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement], bool]
 _DeferredInterface = Tuple[IRPPort, IRPClass, str, bool]
 _DeferredClassifier = Tuple[IRPInstance, IRPClassifier, str]
 _DeferredContract = Tuple[IRPPort, IRPClass, str]
 _DiagramTask = Tuple[IRPModelElement, Dict[str, object]]
+
+_T = TypeVar("_T")
 
 
 class _ImportStats(TypedDict):
@@ -50,6 +53,7 @@ class _ImportStats(TypedDict):
     created: int
     found: int
     skipped: int
+    filled: int
     warnings: List[str]
     unresolved: List[Dict[str, str]]
 
@@ -73,6 +77,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
     #: Document project name; references to it are container metadata, not elements.
     _document_project_name: str = ""
+
+    #: Set by _wire_element; merge tallies only fill writes on pre-existing elements.
+    _wiring_created: bool = True
 
     #: Wiring semantics: "apply" overwrites fields and replaces matching diagrams
     #: (legacy behavior); "merge" keeps live values and only fills gaps.
@@ -107,7 +114,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         ExchangeDocumentValidator.validate_document(data)
         project_name = data.get(ExchangeSchema.PROJECT_KEY)
         self._document_project_name = str(project_name) if isinstance(project_name, str) else ""
-        self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         self._deferred_interfaces = []
         self._deferred_classifiers = []
         self._deferred_contracts = []
@@ -116,8 +123,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
         diagrams: List[_DiagramTask] = []
         for spec in cast(List[Dict[str, object]], data.get(ExchangeSchema.RHAPSODY_MODEL_KEY, [])):
             self._create_tree(root_element, spec, triples, diagrams)
-        for parent, spec, element in triples:
-            self._wire_element(parent, spec, element)
+        for parent, spec, element, created in triples:
+            self._wire_element(parent, spec, element, created)
         for port, iface, name, provided in self._deferred_interfaces:
             call = partial(port.add_provided_interface if provided else port.add_required_interface, iface)
             self._try_call(f"add {'provided' if provided else 'required'} interface '{name}'", call)
@@ -144,6 +151,38 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Count created-vs-found for the exchange stats (importer hook)."""
         if self.exchange_stats is not None:
             self.exchange_stats["created" if created else "found"] += 1
+
+    def _read_current(self, read: Callable[[], "_T"]) -> Optional["_T"]:
+        """Read one live value for the merge gate; unreadable counts as unset."""
+        try:
+            return read()
+        except (AttributeError, RhapsodyRuntimeException):
+            return None
+
+    def _should_fill(self, current: object) -> bool:
+        """Merge gate for plain fields: apply always writes; merge writes only when live is unset."""
+        if self.import_mode != "merge":
+            return True
+        if current is None or current == "":
+            self._tally_fill()
+            return True
+        return False
+
+    def _should_fill_bool(self, current: object, value: object) -> bool:
+        """Merge gate for bool fields: upgrade-only (False is the unset state)."""
+        if self.import_mode != "merge":
+            return True
+        if value is not True:
+            return False
+        if not current:
+            self._tally_fill()
+            return True
+        return False
+
+    def _tally_fill(self) -> None:
+        """Count one gate-opened write on a pre-existing element (merge mode only)."""
+        if self.import_mode == "merge" and not self._wiring_created and self.exchange_stats is not None:
+            self.exchange_stats["filled"] += 1
 
     def _set_field(self, element: IRPModelElement, field: str, value: Union[str, bool, int, IRPModelElement], description: str) -> None:
         """Assign an optional COM field with explicit named access; skip rejections.
@@ -190,6 +229,13 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 continue
             if tag is None:
                 continue
+            if self.import_mode == "merge":
+                try:
+                    current_value = tag.value
+                except (AttributeError, RhapsodyRuntimeException):
+                    current_value = None
+                if current_value not in (None, ""):
+                    continue  # live tag value wins (spec §3)
             try:
                 element.set_tag_value(tag, str(value))
             except (AttributeError, RhapsodyRuntimeException) as exc:
@@ -291,15 +337,18 @@ class RhapsodyImporter(RhapsodyModelHelper):
         if ExchangeSchema.is_diagram_type(cast(str, spec.get(ExchangeSchema.TYPE_KEY, ""))):
             diagrams.append((parent, spec))
             return
+        created_before = self.exchange_stats["created"] if self.exchange_stats is not None else 0
+        found_before = self.exchange_stats["found"] if self.exchange_stats is not None else 0
         try:
             element = self._create_element(parent, spec)
         except RhapsodyRuntimeException as exc:
             # Rhapsody refused this type under this container: report it, drop
             # its subtree and keep importing the siblings.
             self._skip(parent, spec, exc)
-            triples.append((parent, spec, None))
+            triples.append((parent, spec, None, False))
             return
-        triples.append((parent, spec, element))
+        created = not (self.exchange_stats is not None and self.exchange_stats["found"] > found_before and self.exchange_stats["created"] == created_before)
+        triples.append((parent, spec, element, created))
         for child_spec in cast(List[Dict[str, object]], spec.get(ExchangeSchema.CHILDREN_KEY, [])):
             self._create_tree(element, child_spec, triples, diagrams)
 
@@ -320,10 +369,10 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 element = self._create_element(parent, spec)
             except RhapsodyRuntimeException as exc:
                 self._skip(parent, spec, exc)
-                triples.append((parent, spec, None))
+                triples.append((parent, spec, None, False))
                 continue
             start = len(triples)
-            triples.append((parent, spec, element))
+            triples.append((parent, spec, element, True))
             for child_spec in cast(List[Dict[str, object]], spec.get(ExchangeSchema.CHILDREN_KEY, [])):
                 self._create_tree(element, child_spec, triples, diagrams)
             for triple in triples[start:]:
@@ -415,20 +464,23 @@ class RhapsodyImporter(RhapsodyModelHelper):
             return self.find_or_create_constraint(parent, name)
         return self._create_generic(parent, element_type, name)
 
-    def _wire_element(self, parent: IRPModelElement, spec: Dict[str, object], element: Optional[IRPModelElement]) -> None:
+    def _wire_element(self, parent: IRPModelElement, spec: Dict[str, object], element: Optional[IRPModelElement], created: bool = True) -> None:
         """Phase 2: apply common properties and type-specific reference wiring."""
         if element is None:
             return
+        self._wiring_created = created
         element_type = ExchangeSchema.normalize_type(cast(str, spec[ExchangeSchema.TYPE_KEY]))
 
         # Common properties
         self.apply_stereotypes(element, cast(List[str], spec.get("stereotypes", [])))
         self.apply_tags(element, cast(Dict[str, str], spec.get("tags", {})))
         if ExchangeSchema.DESCRIPTION_KEY in spec:
-            try:
-                element.description = cast(str, spec[ExchangeSchema.DESCRIPTION_KEY])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set description on '%s' (%s); skipped", element.name, exc)
+            current_description = self._read_current(lambda: element.description)
+            if self._should_fill(current_description):
+                try:
+                    element.description = cast(str, spec[ExchangeSchema.DESCRIPTION_KEY])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set description on '%s' (%s); skipped", element.name, exc)
 
         # Type-specific extras
         if element_type == "Operation":
@@ -476,8 +528,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
         triples: List[_Triple] = []
         diagrams: List[_DiagramTask] = []
         self._create_tree(parent, spec, triples, diagrams)
-        for triple_parent, triple_spec, element in triples:
-            self._wire_element(triple_parent, triple_spec, element)
+        for triple_parent, triple_spec, element, created in triples:
+            self._wire_element(triple_parent, triple_spec, element, created)
         self._flush_diagrams(diagrams, triples)
         return triples[0][2] if triples else None
 
