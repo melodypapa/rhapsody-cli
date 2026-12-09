@@ -62,7 +62,7 @@ def test_export_json_payload_default_scope(capsys: MagicMock) -> None:
 
 def test_import_json_payload(capsys: MagicMock) -> None:
     action = ImportAction()
-    args = MagicMock(path="Target", file="in.yaml", format="json", dry_run=False, no_save=False, strict=False)
+    args = MagicMock(path="Target", file=["in.yaml"], format="json", dry_run=False, no_save=False, strict=False)
     stats = {"created": 2, "found": 1, "skipped": 0, "warnings": ["Cannot resolve return_type 'Missing'"], "unresolved": []}
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
@@ -89,7 +89,7 @@ def test_import_json_payload(capsys: MagicMock) -> None:
 def test_import_json_payload_reports_skipped_elements(capsys: MagicMock) -> None:
     """An element Rhapsody refused is visible in the payload, not only in the log."""
     action = ImportAction()
-    args = MagicMock(path=None, file="in.yaml", format="json", dry_run=False, no_save=True, strict=False)
+    args = MagicMock(path=None, file=["in.yaml"], format="json", dry_run=False, no_save=True, strict=False)
     stats = {"created": 1, "found": 0, "skipped": 2, "warnings": ["Cannot create NotAMetaclass 'Weird' under 'P' (x); skipped with 1 nested element(s)"], "unresolved": []}
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
@@ -123,7 +123,7 @@ def test_dry_run_counts_nested_elements(tmp_path: Path, capsys: MagicMock) -> No
         "  - {name: Note, type: Comment}\n",
         encoding="utf-8",
     )
-    args = MagicMock(path=None, file=str(plan), dry_run=True, no_save=False, strict=False, format="json")
+    args = MagicMock(path=None, file=[str(plan)], dry_run=True, no_save=False, strict=False, format="json")
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
         with patch.object(action, "_get_active_root", return_value=MagicMock()):
@@ -142,7 +142,7 @@ def test_dry_run_rejects_a_malformed_document(tmp_path: Path) -> None:
     action = ImportAction()
     plan = tmp_path / "plan.yaml"
     plan.write_text("version: 3\nrhapsody-model:\n  - {name: Cls1}\n", encoding="utf-8")
-    args = MagicMock(path=None, file=str(plan), dry_run=True, no_save=False, strict=False, format="json")
+    args = MagicMock(path=None, file=[str(plan)], dry_run=True, no_save=False, strict=False, format="json")
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
         with patch.object(action, "_get_active_root", return_value=MagicMock()):
@@ -158,7 +158,7 @@ def test_import_rejects_a_malformed_document_before_importing(tmp_path: Path) ->
     action = ImportAction()
     plan = tmp_path / "plan.yaml"
     plan.write_text("version: 3\nrhapsody-model:\n  - {name: Cls1, type: Class, children: not-a-list}\n", encoding="utf-8")
-    args = MagicMock(path=None, file=str(plan), dry_run=False, no_save=False, strict=False, format="json")
+    args = MagicMock(path=None, file=[str(plan)], dry_run=False, no_save=False, strict=False, format="json")
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
         with patch.object(action, "_get_active_root", return_value=MagicMock()):
@@ -171,7 +171,7 @@ def test_import_rejects_a_malformed_document_before_importing(tmp_path: Path) ->
 
 def test_import_table_mode_prints_summary(capsys: MagicMock) -> None:
     action = ImportAction()
-    args = MagicMock(path=None, file="in.yaml", format="table", dry_run=False, no_save=False, strict=False)
+    args = MagicMock(path=None, file=["in.yaml"], format="table", dry_run=False, no_save=False, strict=False)
     stats = {"created": 2, "found": 1, "skipped": 0, "warnings": [], "unresolved": []}
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):

@@ -5,12 +5,13 @@ SWR_XCH_001: Import/Export CLI Actions
 
 import argparse
 import sys
-from typing import Dict, List, cast
+from typing import Dict, List, Optional, Tuple, cast
 
 from rhapsody_cli.actions.abstract_action import RootCommandAction
 from rhapsody_cli.actions.package.base import AbstractPackageAction
 from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
+from rhapsody_cli.exchange.document_union import DocumentUnion
 from rhapsody_cli.exchange.importer import RhapsodyImporter
 from rhapsody_cli.exchange.validation import ExchangeDocumentValidator
 from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
@@ -26,7 +27,13 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
         """Register the 'import' subcommand and its arguments."""
         parser = sub_parser.add_parser(self.command_id, help="Import a YAML file into a package")
         self.add_path_argument(parser, required=False, help_text="Path to target package (defaults to root)")
-        parser.add_argument("--file", required=True, help="Input YAML/JSON file path (use '-' for stdin; format inferred from the extension)")
+        parser.add_argument(
+            "--file",
+            required=True,
+            nargs="+",
+            action="extend",
+            help="Input YAML/JSON file path(s); repeat --file or list several (use '-' once for stdin; format inferred from each extension)",
+        )
         parser.add_argument("--file-format", choices=["yaml", "json"], help="Exchange file format (default: inferred from --file extension)")
         parser.add_argument("--dry-run", action="store_true", help="Validate the YAML and summarize without importing")
         parser.add_argument("--no-save", action="store_true", help="Import without saving the project")
@@ -45,32 +52,70 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             # With no --path the importer targets the project root, which is an
             # IRPProject rather than an IRPPackage. The importer supports both.
             package = self._get_active_root() if not args.path else self._resolve_and_validate_package(args.path)
+            sources: List[str] = list(args.file)
+            if sources.count("-") > 1:
+                raise CliExecutionError(
+                    "stdin ('-') may appear at most once among --file values",
+                    exit_code=2,
+                    category="validation",
+                )
             yaml_io = RhapsodyYaml()
-            if args.file == "-":
-                # loads() normalizes the raw --file-format; unrecognizable → YAML.
-                data = yaml_io.loads(sys.stdin.read(), "<stdin>", args.file_format)
-            else:
-                # read() normalizes the raw --file-format; unrecognizable → infer
-                # from the extension.
-                data = yaml_io.read(args.file, args.file_format)
-            # Reject a malformed document before anything is created; the same
+            documents: List[Tuple[str, Dict[str, object]]] = []
+            stdin_text: Optional[str] = None
+            for source in sources:
+                if source == "-":
+                    if stdin_text is None:
+                        stdin_text = sys.stdin.read()
+                    data = yaml_io.loads(stdin_text, "<stdin>", args.file_format)
+                else:
+                    data = yaml_io.read(source, args.file_format)
+                try:
+                    counts = ExchangeDocumentValidator.validate_document(data)
+                except CliExecutionError as exc:
+                    raise CliExecutionError(f"{source}: {exc}") from exc
+                documents.append((source, data))
+                self.logger.info("Reading %s (%d elements)", "<stdin>" if source == "-" else source, sum(counts.values()))
+            union = DocumentUnion()
+            data = union.merge(documents)
+            if union.conflicts:
+                lines = [
+                    f"Conflicting definitions for {conflict['context']} field '{conflict['field']}': "
+                    f"{conflict['first_source']}={conflict['first_value']!r} vs {conflict['second_source']}={conflict['second_value']!r}"
+                    for conflict in union.conflicts
+                ]
+                raise CliExecutionError(
+                    f"{len(lines)} conflicting definition(s) across input files:\n" + "\n".join(lines),
+                    exit_code=2,
+                    category="validation",
+                    hint="Align the conflicting fields across the files (or import them one at a time).",
+                )
+            # Reject a malformed union before anything is created; the same
             # walk yields the per-type counts --dry-run reports.
             elements_by_type = ExchangeDocumentValidator.validate_document(data)
+            self.logger.info(
+                "Merged %d document(s): %d element(s) (%d overlap(s) merged, %d conflict(s))",
+                len(documents),
+                sum(elements_by_type.values()),
+                union.overlaps,
+                len(union.conflicts),
+            )
             target_path = args.path if args.path else "(project root)"
             # Global --format (registered with a default, so always present); a
             # results payload reads badly as a table, so table degrades to plain.
             self.output_format = "plain" if args.format == "table" else args.format
+            source_payload: Dict[str, object] = {"file": args.file[0]} if len(args.file) == 1 else {"files": list(args.file)}
+            files_label = args.file[0] if len(args.file) == 1 else f"{len(args.file)} files"
             if args.dry_run:
                 payload = {
                     "dry_run": True,
-                    "file": args.file,
+                    **source_payload,
                     "target_path": target_path,
                     "total": sum(elements_by_type.values()),
                     "elements_by_type": elements_by_type,
                 }
                 self._print_formatted_output(payload, ["Type", "Count"], [[t, str(c)] for t, c in elements_by_type.items()])
                 return
-            ActionSupport.confirm_or_dry_run(args, f"import '{args.file}' into package")
+            ActionSupport.confirm_or_dry_run(args, f"import {files_label} into package")
             importer = RhapsodyImporter(app=app)
             # No undo transaction here: Rhapsody 10.03 faults endUndoTransaction
             # with -2147221498 when an import creates nothing (e.g. re-importing
@@ -81,7 +126,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 app.save_all()
                 saved = True
             payload = {
-                "file": args.file,
+                **source_payload,
                 "target_path": target_path,
                 "created": stats["created"],
                 "found": stats["found"],
@@ -99,7 +144,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                     category="validation",
                     hint="Fix the references in the YAML (or drop --strict); see the 'unresolved' list.",
                 )
-            self.logger.info("Imported %s into package", args.file)
+            self.logger.info("Imported %s into package", files_label)
         except RhapsodyConnectionError as e:
             self._handle_connection_error(e, "import package")
         except CliExecutionError:
