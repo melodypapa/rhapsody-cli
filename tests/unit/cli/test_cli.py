@@ -190,3 +190,16 @@ def test_every_command_and_subcommand_accepts_global_flags() -> None:
             if isinstance(action, argparse._SubParsersAction):
                 pending.extend(action.choices.values())
     assert len(visited) > 60
+
+
+def test_import_mode_defaults_to_merge() -> None:
+    """The import command defaults to merge mode (spec §2)."""
+    parser = build_root_parser(build_registry())
+    namespace = parser.parse_args(["import", "--file", "model.yaml"])
+    assert namespace.mode == "merge"
+
+
+def test_import_mode_apply_is_explicit() -> None:
+    parser = build_root_parser(build_registry())
+    namespace = parser.parse_args(["import", "--file", "model.yaml", "--mode", "apply"])
+    assert namespace.mode == "apply"

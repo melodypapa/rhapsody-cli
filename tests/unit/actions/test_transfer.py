@@ -431,3 +431,21 @@ class TestMultiFileImport:
                 action.execute(args)
 
         assert "at most once" in str(exc_info.value)
+
+    def test_payload_reports_mode(self, tmp_path: Any, capsys: pytest.CaptureFixture) -> None:
+        import json as _json
+
+        action = ImportAction()
+        self._write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model: []\n")
+        args = self._args(tmp_path, ["a.yaml"])
+        args.mode = "merge"
+
+        with patch.object(action, "_connect_app", return_value=MagicMock()):
+            with patch.object(action, "_get_active_root", return_value=MagicMock()):
+                with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
+                    mock_importer_cls.return_value.import_template.return_value = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+                    with patch("rhapsody_cli.actions.transfer.importer.ActionSupport.confirm_or_dry_run", return_value="confirmed"):
+                        action.execute(args)
+
+        payload = _json.loads(capsys.readouterr().out)
+        assert payload["mode"] == "merge"

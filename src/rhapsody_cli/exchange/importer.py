@@ -74,6 +74,12 @@ class RhapsodyImporter(RhapsodyModelHelper):
     #: Document project name; references to it are container metadata, not elements.
     _document_project_name: str = ""
 
+    #: Wiring semantics: "apply" overwrites fields and replaces matching diagrams
+    #: (legacy behavior); "merge" keeps live values and only fills gaps.
+    #: Class default is "apply" so direct API users keep legacy semantics; the
+    #: CLI forwards its own --mode default (merge) explicitly on every run.
+    import_mode: str = "apply"
+
     def import_template(self, data: Dict[str, object], root_element: IRPModelElement) -> _ImportStats:
         """Import elements from data['rhapsody-model'] as children of root_element.
 

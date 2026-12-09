@@ -35,6 +35,12 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             help="Input YAML/JSON file path(s); repeat --file or list several (use '-' once for stdin; format inferred from each extension)",
         )
         parser.add_argument("--file-format", choices=["yaml", "json"], help="Exchange file format (default: inferred from --file extension)")
+        parser.add_argument(
+            "--mode",
+            choices=["apply", "merge"],
+            default="merge",
+            help="apply: overwrite fields and replace matching diagrams (legacy behavior); merge (default): live wins, YAML fills gaps, diagrams merged additively",
+        )
         parser.add_argument("--dry-run", action="store_true", help="Validate the YAML and summarize without importing")
         parser.add_argument("--no-save", action="store_true", help="Import without saving the project")
         parser.add_argument("--strict", action="store_true", help="Fail when any reference cannot be resolved")
@@ -108,6 +114,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             if args.dry_run:
                 payload = {
                     "dry_run": True,
+                    "mode": args.mode,
                     **source_payload,
                     "target_path": target_path,
                     "total": sum(elements_by_type.values()),
@@ -117,6 +124,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 return
             ActionSupport.confirm_or_dry_run(args, f"import {files_label} into package")
             importer = RhapsodyImporter(app=app)
+            importer.import_mode = args.mode
             # No undo transaction here: Rhapsody 10.03 faults endUndoTransaction
             # with -2147221498 when an import creates nothing (e.g. re-importing
             # the same package), so the transaction wrapper is not reliable.
@@ -128,6 +136,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             payload = {
                 **source_payload,
                 "target_path": target_path,
+                "mode": args.mode,
                 "created": stats["created"],
                 "found": stats["found"],
                 "skipped": stats["skipped"],
