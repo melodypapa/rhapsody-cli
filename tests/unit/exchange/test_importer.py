@@ -109,7 +109,7 @@ class TestGuardedOperationExtras:
         project = MagicMock()
         project.get_nested_elements.return_value = [classifier]
         importer = _make_importer(project=project)
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         operation = _UnsupportedFieldElement()
 
         # return_type resolves; the assignment itself must not raise out of here.
@@ -121,7 +121,7 @@ class TestGuardedOperationExtras:
 
     def test_rejected_is_static_warns_and_continues(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         operation = _UnsupportedFieldElement()
 
         importer._apply_operation_extras(cast("IRPOperation", operation), {"is_static": True})
@@ -158,7 +158,7 @@ class TestApplyRequirementExtrasGuarded:
 
     def test_body_warns_without_crashing(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         requirement = MagicMock()
         requirement.name = "swconfigreq_0"
 
@@ -175,7 +175,7 @@ class TestApplyTableViewUseOwnerScope:
 
     def test_use_owner_scope_warns_and_never_calls_the_stub(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         view = MagicMock()
         view.name = "SwPV09"
         view.set_use_owner_scope.side_effect = NotImplementedError("setUseOwnerScope is not exposed")
@@ -217,7 +217,7 @@ class TestApplyTagReadOnlyMembers:
 
     def test_base_and_from_profile_are_ignored_without_warning(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         tag = MagicMock()
         tag.name = "InputPackage"
 
@@ -247,7 +247,7 @@ class TestApplyTagsUsesTagValue:
     def test_missing_local_tag_is_skipped_silently(self) -> None:
         """Mirrors Java setModelElementTagVaue: no getTag result means no write."""
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         element = MagicMock()
         element.name = "SwSubSysName"
         element.get_tag.return_value = None
@@ -274,7 +274,7 @@ class TestApplyTagsUsesTagValue:
 
     def test_tag_rejection_is_warned_and_skipped(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         element = MagicMock()
         element.name = "SwSubSysName"
         tag = MagicMock()
@@ -344,7 +344,7 @@ class TestResolveClassifierByPath:
         importer = _make_importer(project=MagicMock())
         port = MagicMock()
         port.name = "p1"
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
 
         importer._apply_port_extras(cast("IRPPort", port), {"provided_interfaces": ["Missing::Iface"]})
 
@@ -355,7 +355,7 @@ class TestResolveClassifierByPath:
 
     def test_document_project_name_is_not_recorded_as_unresolved(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._document_project_name = "SomeProject"
 
         assert importer.resolve_classifier("SomeProject") is None
@@ -424,7 +424,7 @@ class TestApplyStereotypesGuarded:
 
     def test_rejected_stereotype_is_skipped_and_warned(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         element = MagicMock()
         element.name = "SwSubSysName"
         element.meta_class = "Package"
@@ -464,7 +464,7 @@ class TestDiagramExtrasWarnOnUnresolvedElements:
 
     def test_unresolved_element_name_is_warned(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         diagram = MagicMock()
         diagram.name = "omd"
 
@@ -476,7 +476,7 @@ class TestDiagramExtrasWarnOnUnresolvedElements:
 
     def test_unresolved_graphic_model_element_is_warned(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         diagram = MagicMock()
         diagram.name = "seq"
 
@@ -492,7 +492,7 @@ class TestDiagramGeometryImport:
 
     def _diagram_with_target(self) -> Tuple[MagicMock, MagicMock, RhapsodyImporter]:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         diagram = MagicMock()
         diagram.name = "omd"
         target = MagicMock()
@@ -565,7 +565,7 @@ class TestDiagramImportOrder:
 
     def _importer_with_root(self) -> Tuple[RhapsodyImporter, MagicMock]:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         root = MagicMock()
         root.get_nested_elements.return_value = []
         return importer, root
@@ -964,7 +964,7 @@ class TestApplyObjectExtras:
 
     def test_already_typed_object_skips_rejected_com_write(self) -> None:
         importer = _make_importer(project=self._project_with_class("SwSubSysName"))
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         obj = self._AlreadyTypedObject("SwSubSysName")
 
         importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
@@ -983,7 +983,7 @@ class TestApplyObjectExtras:
 
     def test_different_classifier_is_deferred_until_the_final_pass(self) -> None:
         importer = _make_importer(project=self._project_with_class("SwSubSysName"))
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._deferred_classifiers = []
         obj = self._AlreadyTypedObject("OtherClass")
 
@@ -1177,7 +1177,7 @@ class TestApplyPortExtras:
         project = MagicMock()
         project.get_nested_elements.return_value = [contract]
         importer = _make_importer(project=project)
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._deferred_contracts = []
         port = MagicMock()
         port.name = "p1"
@@ -1218,7 +1218,7 @@ class TestApplyPortExtras:
         project = MagicMock()
         project.get_nested_elements.return_value = [iface]
         importer = _make_importer(project=project)
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._deferred_interfaces = []
         port = MagicMock()
         port.name = "p1"
@@ -1521,7 +1521,7 @@ class TestNewMetaclasses:
     def test_requirement_extras_set_id_and_warn_on_body(self) -> None:
         """requirement_id is written; body warns (pywin32 has no IRPRequirement.body)."""
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         requirement = MagicMock()
 
         importer._apply_requirement_extras(cast("IRPRequirement", requirement), {"requirement_id": "REQ-7", "body": "text"})
@@ -1838,7 +1838,7 @@ class TestRejectedTagDoesNotAbortImport:
         element.name = "SwSys"
         element.get_tag.return_value = MagicMock()
         element.set_tag_value.side_effect = [RhapsodyRuntimeException("0x80040002"), None]
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
 
         importer.apply_tags(element, {"IntendedUse": "SwSystem", "Other": "x"})
 
@@ -1953,6 +1953,7 @@ class TestMergeStructuralAppliers:
         attribute.multiplicity = ""
         importer._apply_attribute_extras(attribute, {"multiplicity": "0..*"})
         assert attribute.multiplicity == "0..*"
+        assert importer.exchange_stats is not None
         assert importer.exchange_stats["filled"] == 1
 
     def test_attribute_multiplicity_kept_when_live_set(self) -> None:
@@ -1962,6 +1963,7 @@ class TestMergeStructuralAppliers:
         attribute.multiplicity = "1"
         importer._apply_attribute_extras(attribute, {"multiplicity": "0..*"})
         assert attribute.multiplicity == "1"
+        assert importer.exchange_stats is not None
         assert importer.exchange_stats["filled"] == 0
 
     def test_type_kind_filled_when_live_empty(self) -> None:
@@ -1989,7 +1991,7 @@ class TestMergeStructuralAppliers:
         obj.other_class = live_class
         yaml_class = MagicMock()
         yaml_class.name = "YamlClass"
-        importer.resolve_classifier = MagicMock(return_value=yaml_class)  # type: ignore[assignment]
+        importer.resolve_classifier = MagicMock(return_value=yaml_class)  # type: ignore[method-assign]
         importer._apply_object_extras(obj, {"classifier": "YamlClass"})
         assert importer._deferred_classifiers == []
 
@@ -2011,7 +2013,7 @@ class TestMergeReferenceAppliers:
         dependency.depends_on = None
         target = MagicMock()
         target.name = "Target"
-        importer.resolve_classifier = MagicMock(return_value=target)  # type: ignore[assignment]
+        importer.resolve_classifier = MagicMock(return_value=target)  # type: ignore[method-assign]
         importer._apply_dependency_extras(dependency, {"depends_on": "Target"}, MagicMock())
         assert dependency.depends_on == target
 
@@ -2022,7 +2024,7 @@ class TestMergeReferenceAppliers:
         live = MagicMock()
         live.name = "Live"
         dependency.depends_on = live
-        importer.resolve_classifier = MagicMock(return_value=MagicMock())  # type: ignore[assignment]
+        importer.resolve_classifier = MagicMock(return_value=MagicMock())  # type: ignore[method-assign]
         importer._apply_dependency_extras(dependency, {"depends_on": "Other"}, MagicMock())
         assert dependency.depends_on == live
 
@@ -2033,7 +2035,7 @@ class TestMergeReferenceAppliers:
         generalization.visibility = ""
         generalization.base_class = None
         generalization.is_virtual = 0
-        importer.resolve_classifier = MagicMock(return_value=MagicMock())  # type: ignore[assignment]
+        importer.resolve_classifier = MagicMock(return_value=MagicMock())  # type: ignore[method-assign]
         importer._apply_generalization_extras(generalization, {"visibility": "public", "base_class": "Base"}, MagicMock())
         assert generalization.visibility == "public"
 

@@ -681,7 +681,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """
         typed_generalization = cast(IRPGeneralization, generalization)
         try:
-            typed_generalization.derived_class = parent
+            typed_generalization.derived_class = cast(IRPClassifier, parent)
         except (AttributeError, RhapsodyRuntimeException) as exc:
             self._warn("Cannot set derived_class on '%s' (%s); skipped", typed_generalization.name, exc)
         if "base_class" in spec:

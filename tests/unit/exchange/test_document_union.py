@@ -11,9 +11,9 @@ UTS_XCH_00117: union is order-independent (same inputs, any order)
 UTS_XCH_00118: overlaps counts merged pairs; single document passes through
 """
 
-from typing import Dict, List, cast
+from typing import Dict, List, Tuple, cast
 
-from rhapsody_cli.exchange.document_union import DocumentUnion
+from rhapsody_cli.exchange.document_union import DocumentUnion, UnionConflict
 
 
 def _doc(*specs: Dict[str, object]) -> Dict[str, object]:
@@ -153,7 +153,7 @@ class TestUnionOrderIndependence:
         reverse = DocumentUnion()
         reverse.merge([("b.yaml", second), ("a.yaml", first)])
 
-        def key(conflict: Dict[str, object]) -> tuple:
+        def key(conflict: UnionConflict) -> Tuple[object, ...]:
             return (conflict["field"], conflict["first_value"], conflict["second_value"], conflict["first_source"], conflict["second_source"])
 
         assert sorted(map(key, forward.conflicts)) == sorted(map(key, reverse.conflicts))
