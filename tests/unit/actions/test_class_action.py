@@ -1325,3 +1325,69 @@ def test_link_registration() -> None:
     assert args.add == "StillsCamera"
     assert args.remove is None
     assert args.type == "generalization"
+
+
+def test_find_nested_by_name_walks_recursively() -> None:
+    """The fallback finds elements at depth before falling through to None."""
+    from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+    action = ClassUpdateAction()
+    leaf = MagicMock()
+    leaf.name = "Target"
+    mid = MagicMock()
+    mid.name = "Mid"
+    mid.get_nested_elements.return_value = [leaf]
+    top = MagicMock()
+    top.name = "Top"
+    top.get_nested_elements.return_value = [mid]
+
+    assert action._find_nested_by_name(top, "Target") is leaf
+    assert action._find_nested_by_name(top, "Mid") is mid
+    assert action._find_nested_by_name(top, "Nowhere") is None
+
+
+def test_find_nested_by_name_survives_unwalkable_owners() -> None:
+    """Owners without get_nested_elements (or failing ones) end the walk with None."""
+    from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+    action = ClassUpdateAction()
+    unwalkable = MagicMock(spec=["name"])
+    unwalkable.name = "Blind"
+
+    assert action._find_nested_by_name(unwalkable, "Target") is None
+
+    exploding = MagicMock()
+    exploding.name = "Boom"
+    exploding.get_nested_elements.side_effect = RuntimeError("com exploded")
+
+    assert action._find_nested_by_name(exploding, "Target") is None
+
+
+def test_resolve_class_by_guid_returns_none_element_raises() -> None:
+    """A GUID that resolves to nothing raises a user-facing error."""
+    from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+    action = ClassUpdateAction()
+    mock_project = MagicMock()
+    mock_project.find_element_by_guid.return_value = None
+
+    with patch.object(ElementManagementAction, "_get_active_project", return_value=mock_project):
+        with pytest.raises(CliExecutionError) as exc_info:
+            action._resolve_class_by_guid("{ABC-123}")
+
+    assert "No element found with GUID '{ABC-123}'" in str(exc_info.value)
+
+
+def test_resolve_class_by_guid_wraps_finder_failures() -> None:
+    """A failing GUID lookup is wrapped into a CliExecutionError."""
+    from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+    action = ClassUpdateAction()
+    mock_project = MagicMock()
+    mock_project.find_element_by_guid.side_effect = RuntimeError("com exploded")
+
+    with patch.object(ElementManagementAction, "_get_active_project", return_value=mock_project):
+        with pytest.raises(CliExecutionError) as exc_info:
+            action._resolve_class_by_guid("{ABC-123}")
+
+    assert "com exploded" in str(exc_info.value)
