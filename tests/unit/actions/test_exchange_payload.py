@@ -63,7 +63,7 @@ def test_export_json_payload_default_scope(capsys: MagicMock) -> None:
 def test_import_json_payload(capsys: MagicMock) -> None:
     action = ImportAction()
     args = MagicMock(path="Target", file=["in.yaml"], format="json", mode="apply", dry_run=False, no_save=False, strict=False)
-    stats = {"created": 2, "found": 1, "skipped": 0, "warnings": ["Cannot resolve return_type 'Missing'"], "unresolved": []}
+    stats = {"created": 2, "found": 1, "skipped": 0, "warnings": ["Cannot resolve return_type 'Missing'"], "unresolved": [], "filled": 0}
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
         with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
@@ -91,7 +91,7 @@ def test_import_json_payload_reports_skipped_elements(capsys: MagicMock) -> None
     """An element Rhapsody refused is visible in the payload, not only in the log."""
     action = ImportAction()
     args = MagicMock(path=None, file=["in.yaml"], format="json", dry_run=False, no_save=True, mode="apply", strict=False)
-    stats = {"created": 1, "found": 0, "skipped": 2, "warnings": ["Cannot create NotAMetaclass 'Weird' under 'P' (x); skipped with 1 nested element(s)"], "unresolved": []}
+    stats = {"created": 1, "found": 0, "skipped": 2, "warnings": ["Cannot create NotAMetaclass 'Weird' under 'P' (x); skipped with 1 nested element(s)"], "unresolved": [], "filled": 0}
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
         with patch.object(action, "_get_active_root", return_value=MagicMock()):
@@ -173,7 +173,7 @@ def test_import_rejects_a_malformed_document_before_importing(tmp_path: Path) ->
 def test_import_table_mode_prints_summary(capsys: MagicMock) -> None:
     action = ImportAction()
     args = MagicMock(path=None, file=["in.yaml"], format="table", dry_run=False, no_save=False, mode="apply", strict=False)
-    stats = {"created": 2, "found": 1, "skipped": 0, "warnings": [], "unresolved": []}
+    stats = {"created": 2, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
         with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):

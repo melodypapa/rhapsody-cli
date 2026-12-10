@@ -116,7 +116,7 @@ class TestImportAction:
         args.format = "table"
         args.no_save = True
         args.strict = False
-        stats = {"created": 1, "found": 0, "skipped": 0, "warnings": ["bad reference"], "unresolved": [{"name": "Missing"}]}
+        stats = {"created": 1, "found": 0, "skipped": 0, "warnings": ["bad reference"], "unresolved": [{"name": "Missing"}], "filled": 0}
 
         with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls, patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
             mock_yaml_cls.return_value.read.return_value = {"version": 1, "project": "P", "rhapsody-model": []}
@@ -277,7 +277,7 @@ class TestImportStrict:
     def test_strict_raises_with_unresolved_report(self) -> None:
         action = ImportAction()
         args = MagicMock(path=None, file=["in.yaml"], no_save=True, strict=True, dry_run=False, format="json")
-        stats = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [{"name": "Missing"}]}
+        stats = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [{"name": "Missing"}], "filled": 0}
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
             with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
@@ -296,7 +296,7 @@ class TestImportStrict:
 
         action = ImportAction()
         args = MagicMock(path=None, file=["in.yaml"], no_save=True, strict=False, dry_run=False, format="json")
-        stats = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [{"name": "Missing"}]}
+        stats = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [{"name": "Missing"}], "filled": 0}
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
             with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
