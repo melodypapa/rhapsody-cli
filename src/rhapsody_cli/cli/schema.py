@@ -11,16 +11,47 @@ authoring copy.
 import argparse
 import json
 import pkgutil
-from typing import Any, Callable, Dict, List, Optional
+from typing import TYPE_CHECKING, Callable, Dict, List, Optional, TypedDict
 
 from rhapsody_cli.exceptions import CliExecutionError
+
+if TYPE_CHECKING:
+    from rhapsody_cli.cli.cli import CliEntry
+
+
+class _SignatureRecord(TypedDict):
+    """One COM member's encoded call signature from the authority catalog."""
+
+    codes: List[int]
+    count: int
+    names: List[str]
+    required: int
+    types: List[int]
+
+
+class Pywin32AuthorityDocument(TypedDict):
+    """The packaged pywin32 authority document (``data/pywin32_authority.json``)."""
+
+    catalog: Dict[str, Dict[str, str]]
+    documented_aliases: Dict[str, Dict[str, str]]
+    documented_intentionally_unsupported: Dict[str, List[str]]
+    documented_unavailable: Dict[str, List[str]]
+    signatures: Dict[str, Dict[str, _SignatureRecord]]
+
+
+class CommandCatalogEntry(TypedDict):
+    """One command's entry in the catalog surfaced by the schema command."""
+
+    name: str
+    help: str
+    arguments: List[str]
 
 
 class AuthorityCatalog:
     """Offline lookups over the packaged pywin32 authority catalog."""
 
     @staticmethod
-    def load() -> Dict[str, Any]:
+    def load() -> Pywin32AuthorityDocument:
         """Load the packaged pywin32 authority catalog.
 
         Returns:
@@ -38,7 +69,7 @@ class AuthorityCatalog:
                 exit_code=1,
                 category="internal",
             )
-        document: Dict[str, Any] = json.loads(raw.decode("utf-8"))
+        document: Pywin32AuthorityDocument = json.loads(raw.decode("utf-8"))
         return document
 
     @staticmethod
@@ -84,10 +115,10 @@ class CommandCatalog:
     """Builds the command catalog from the real root parser."""
 
     #: Injected by the CLI bootstrap to avoid a circular import back to cli.cli.
-    parser_factory: Optional[Callable[[Dict[str, Any]], argparse.ArgumentParser]] = None
+    parser_factory: Optional[Callable[[Dict[str, "CliEntry"]], argparse.ArgumentParser]] = None
 
     @classmethod
-    def build(cls, registry: Dict[str, Any]) -> List[Dict[str, Any]]:
+    def build(cls, registry: Dict[str, "CliEntry"]) -> List[CommandCatalogEntry]:
         """Build the sorted command catalog from the real root parser.
 
         Args:
@@ -103,7 +134,7 @@ class CommandCatalog:
         parser = cls.parser_factory(registry)
         subparsers = next(action for action in parser._actions if isinstance(action, argparse._SubParsersAction))
         helps = {action.dest: action.help for action in subparsers._choices_actions}
-        catalog: List[Dict[str, Any]] = []
+        catalog: List[CommandCatalogEntry] = []
         for name, sub in sorted(subparsers.choices.items()):
             nested = next((a for a in sub._actions if isinstance(a, argparse._SubParsersAction)), None)
             if nested is not None:
