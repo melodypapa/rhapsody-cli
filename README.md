@@ -502,6 +502,13 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 ## Changelog
 
+### Unreleased
+
+- **Breaking**: `import` now defaults to `--mode merge` — live values win and the YAML only fills empty fields; matching diagrams are merged additively instead of deleted and recreated. Scripts that rely on overwrite/replace behavior must pass `--mode apply`.
+- **Added**: `import --file` accepts several documents at once (`--file a.yaml --file b.json`); they are validated per file, unioned (same elements merged, conflicting field values reported and the command aborted before anything is created), and imported in one pass.
+- **Added**: progress logging on import and export (start, per-top-level, completion) via the logger — stderr plus logfile, so piped stdout stays clean.
+- **Added**: readable grouped results — a counts table (`created/found/filled/kept/skipped`) plus Warnings/Unresolved (import) and Skipped (export) sections; `--format json/csv` payloads are unchanged apart from the additive `mode`/`filled`/`files` keys.
+
 ### v0.3.1 (2026-12-08)
 
 - **Fixed**: import now defers classifier references and port-contract writes to a final pass so forward references bind without warnings; typed composition objects use `other_class` instead of reassigning `of_class`
