@@ -126,10 +126,11 @@ class TestImportAction:
 
         out = capsys.readouterr().out
         assert "+---" not in out
-        assert "file: sensors.yaml" in out
         assert "created: 1" in out
+        assert "Warnings:" in out
         assert "  - bad reference" in out
-        assert "  - name: Missing" in out
+        assert "Unresolved references:" in out
+        assert "  - Missing" in out
 
     def test_import_raises_on_unresolved_package(self) -> None:
         action = ImportAction()
@@ -353,28 +354,30 @@ class TestPipeSupport:
         assert payload["created"] == 1
 
 
+def _import_args(tmp_path: Any, files: List[str]) -> argparse.Namespace:
+    return argparse.Namespace(
+        path=None,
+        file=[str(tmp_path / name) for name in files],
+        file_format=None,
+        mode="merge",
+        dry_run=False,
+        no_save=True,
+        strict=False,
+        format="json",
+    )
+
+
+def _write_doc(tmp_path: Any, name: str, text: str) -> None:
+    (tmp_path / name).write_text(text, encoding="utf-8")
+
+
 class TestMultiFileImport:
     """Several --file values union into one document; conflicts abort before COM."""
 
-    def _args(self, tmp_path: Any, files: List[str]) -> argparse.Namespace:
-        return argparse.Namespace(
-            path=None,
-            file=[str(tmp_path / name) for name in files],
-            file_format=None,
-            mode="merge",
-            dry_run=False,
-            no_save=True,
-            strict=False,
-            format="json",
-        )
-
-    def _write_doc(self, tmp_path: Any, name: str, text: str) -> None:
-        (tmp_path / name).write_text(text, encoding="utf-8")
-
     def test_two_files_union_and_import_once(self, tmp_path: Any) -> None:
         action = ImportAction()
-        self._write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class, visibility: public}\n")
-        self._write_doc(tmp_path, "b.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class, multiplicity: '1'}\n  - {name: Y, type: Class}\n")
+        _write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class, visibility: public}\n")
+        _write_doc(tmp_path, "b.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class, multiplicity: '1'}\n  - {name: Y, type: Class}\n")
         captured: Dict[str, object] = {}
 
         def fake_import(data: Dict[str, object], package: object) -> Dict[str, object]:
@@ -386,7 +389,7 @@ class TestMultiFileImport:
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     mock_importer_cls.return_value.import_template.side_effect = fake_import
                     with patch("rhapsody_cli.actions.transfer.importer.ActionSupport.confirm_or_dry_run", return_value="confirmed"):
-                        action.execute(self._args(tmp_path, ["a.yaml", "b.yaml"]))
+                        action.execute(_import_args(tmp_path, ["a.yaml", "b.yaml"]))
 
         document = cast(Dict[str, object], captured["document"])
         specs = cast(List[Dict[str, object]], document["rhapsody-model"])
@@ -397,14 +400,14 @@ class TestMultiFileImport:
 
     def test_conflicting_files_abort_before_any_import(self, tmp_path: Any) -> None:
         action = ImportAction()
-        self._write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class, multiplicity: '1'}\n")
-        self._write_doc(tmp_path, "b.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class, multiplicity: '0..*'}\n")
+        _write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class, multiplicity: '1'}\n")
+        _write_doc(tmp_path, "b.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class, multiplicity: '0..*'}\n")
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
             with patch.object(action, "_get_active_root", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with pytest.raises(CliExecutionError) as exc_info:
-                        action.execute(self._args(tmp_path, ["a.yaml", "b.yaml"]))
+                        action.execute(_import_args(tmp_path, ["a.yaml", "b.yaml"]))
 
         assert "Conflicting definitions" in str(exc_info.value)
         assert exc_info.value.exit_code == 2
@@ -412,13 +415,13 @@ class TestMultiFileImport:
 
     def test_per_file_validation_error_is_file_attributed(self, tmp_path: Any) -> None:
         action = ImportAction()
-        self._write_doc(tmp_path, "good.yaml", "version: 3\nproject: P\nrhapsody-model: []\n")
-        self._write_doc(tmp_path, "bad.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {type: Class}\n")
+        _write_doc(tmp_path, "good.yaml", "version: 3\nproject: P\nrhapsody-model: []\n")
+        _write_doc(tmp_path, "bad.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {type: Class}\n")
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
             with patch.object(action, "_get_active_root", return_value=MagicMock()):
                 with pytest.raises(CliExecutionError) as exc_info:
-                    action.execute(self._args(tmp_path, ["good.yaml", "bad.yaml"]))
+                    action.execute(_import_args(tmp_path, ["good.yaml", "bad.yaml"]))
 
         assert "bad.yaml: rhapsody-model[0]: 'name' must be a string" in str(exc_info.value)
 
@@ -436,8 +439,8 @@ class TestMultiFileImport:
         import json as _json
 
         action = ImportAction()
-        self._write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model: []\n")
-        args = self._args(tmp_path, ["a.yaml"])
+        _write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model: []\n")
+        args = _import_args(tmp_path, ["a.yaml"])
         args.mode = "merge"
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
@@ -452,13 +455,56 @@ class TestMultiFileImport:
 
     def test_start_and_completion_lines(self, tmp_path: Any, caplog: pytest.LogCaptureFixture) -> None:
         action = ImportAction()
-        self._write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class}\n")
+        _write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class}\n")
         with caplog.at_level("INFO", logger="rhapsody_cli.actions.abstract_action"):
             with patch.object(action, "_connect_app", return_value=MagicMock()):
                 with patch.object(action, "_get_active_root", return_value=MagicMock()):
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                         mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
                         with patch("rhapsody_cli.actions.transfer.importer.ActionSupport.confirm_or_dry_run", return_value="confirmed"):
-                            action.execute(self._args(tmp_path, ["a.yaml"]))
+                            action.execute(_import_args(tmp_path, ["a.yaml"]))
         assert "Importing 1 elements into '(project root)' (mode: merge)" in caplog.text
         assert "created 1, found 0, filled 0, skipped 0" in caplog.text
+
+
+class TestReadableResult:
+    """Default text output renders grouped sections; json stays a payload."""
+
+    def test_grouped_import_result(self, tmp_path: Any, capsys: pytest.CaptureFixture) -> None:
+        action = ImportAction()
+        _write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class}\n")
+        args = _import_args(tmp_path, ["a.yaml"])
+        args.format = "table"
+        with patch.object(action, "_connect_app", return_value=MagicMock()):
+            with patch.object(action, "_get_active_root", return_value=MagicMock()):
+                with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
+                    mock_importer_cls.return_value.import_template.return_value = {
+                        "created": 1,
+                        "found": 2,
+                        "skipped": 0,
+                        "warnings": ["Cannot apply stereotype 'Nope'"],
+                        "unresolved": [{"name": "Missing"}],
+                        "filled": 1,
+                    }
+                    with patch("rhapsody_cli.actions.transfer.importer.ActionSupport.confirm_or_dry_run", return_value="confirmed"):
+                        action.execute(args)
+        out = capsys.readouterr().out
+        assert "created" in out and "1" in out
+        assert "kept" in out
+        assert "Warnings:" in out and "Cannot apply stereotype 'Nope'" in out
+        assert "Unresolved references:" in out and "Missing" in out
+
+    def test_json_result_stays_structured(self, tmp_path: Any, capsys: pytest.CaptureFixture) -> None:
+        import json as _json
+
+        action = ImportAction()
+        _write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model: []\n")
+        args = _import_args(tmp_path, ["a.yaml"])
+        with patch.object(action, "_connect_app", return_value=MagicMock()):
+            with patch.object(action, "_get_active_root", return_value=MagicMock()):
+                with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
+                    mock_importer_cls.return_value.import_template.return_value = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+                    with patch("rhapsody_cli.actions.transfer.importer.ActionSupport.confirm_or_dry_run", return_value="confirmed"):
+                        action.execute(args)
+        payload = _json.loads(capsys.readouterr().out)
+        assert payload["mode"] == "merge"

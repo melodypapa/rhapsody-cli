@@ -71,3 +71,25 @@ class TestExportCompletionLine:
                     with caplog.at_level("INFO", logger="rhapsody_cli.actions.abstract_action"):
                         action.execute(args)
         assert "Exported 7 elements to sensors.yaml (0 skipped)" in caplog.text
+
+
+class TestReadableExportResult:
+    """Default table output shows the element/skipped counts."""
+
+    def test_grouped_export_result(self, capsys: pytest.CaptureFixture) -> None:
+        action = ExportAction()
+        args = MagicMock()
+        args.path = "Sensors"
+        args.force = True
+        args.format = "table"
+        args.file = "sensors.yaml"
+        args.file_format = None
+        with patch.object(action, "_connect_app", return_value=MagicMock()):
+            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+                with patch("rhapsody_cli.actions.transfer.export.RhapsodyExporter") as mock_exporter:
+                    mock_exporter.return_value.export.return_value = {"version": 3, "project": "P", "rhapsody-model": []}
+                    mock_exporter.return_value.exchange_stats = {"elements": 7, "skipped": [{"name": "Broken", "meta_class": "Comment", "error": "boom"}]}
+                    action.execute(args)
+        out = capsys.readouterr().out
+        assert "elements" in out and "7" in out
+        assert "skipped" in out and "Broken" in out

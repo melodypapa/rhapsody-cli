@@ -150,7 +150,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 "unresolved": stats.get("unresolved", []),
                 "saved": saved,
             }
-            self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
+            self._print_import_result(payload, stats)
             self.logger.info(
                 "Imported %s: created %d, found %d, filled %d, skipped %d",
                 files_label,
@@ -173,3 +173,31 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             raise
         except Exception as e:
             self._handle_execution_error(e, "import package")
+
+    def _print_import_result(self, payload: Dict[str, object], stats: Dict[str, object]) -> None:
+        """Readable grouped result for text formats; json/csv keep the payload.
+
+        Counts table first (``kept = found - filled``, rendered only), then the
+        Warnings and Unresolved blocks — each only when non-empty.
+        """
+        if self.output_format in ("json", "csv"):
+            self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
+            return
+        counts: Dict[str, int] = {
+            "created": int(stats["created"]),
+            "found": int(stats["found"]),
+            "filled": int(stats["filled"]),
+            "kept": int(stats["found"]) - int(stats["filled"]),
+            "skipped": int(stats["skipped"]),
+        }
+        self._print_formatted_output(counts, ["Count", "Value"], [[key, str(value)] for key, value in counts.items()])
+        warnings = cast(List[str], stats["warnings"])
+        if warnings:
+            print("Warnings:")
+            for warning in warnings:
+                print(f"  - {warning}")
+        unresolved = cast(List[Dict[str, object]], stats.get("unresolved", []))
+        if unresolved:
+            print("Unresolved references:")
+            for item in unresolved:
+                print(f"  - {item.get('name')}")
