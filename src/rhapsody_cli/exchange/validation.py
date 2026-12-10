@@ -22,8 +22,8 @@ class ExchangeDocumentValidator:
         children = cast(List[Dict[str, object]], spec.get(ExchangeSchema.CHILDREN_KEY, []))
         return 1 + sum(ExchangeDocumentValidator.count_elements(child) for child in children)
 
-    @classmethod
-    def validate_document(cls, data: Dict[str, object]) -> Dict[str, int]:
+    @staticmethod
+    def validate_document(data: Dict[str, object]) -> Dict[str, int]:
         """Validate a parsed document and count its elements by ``type`` at every depth.
 
         Args:
@@ -48,7 +48,7 @@ class ExchangeDocumentValidator:
             raise CliExecutionError(f"'{ExchangeSchema.RHAPSODY_MODEL_KEY}' must be a list, got {type(specs).__name__}")
         counts: Dict[str, int] = {}
         for index, spec in enumerate(specs):
-            cls._validate_spec(cast(object, spec), f"{ExchangeSchema.RHAPSODY_MODEL_KEY}[{index}]", counts)
+            ExchangeDocumentValidator._validate_spec(cast(object, spec), f"{ExchangeSchema.RHAPSODY_MODEL_KEY}[{index}]", counts)
         return counts
 
     @staticmethod
