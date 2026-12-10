@@ -82,7 +82,12 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
             # Global --format (registered with a default, so always present).
             self.output_format = args.format
             self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
-            self.logger.info("Exported package to %s", args.file)
+            self.logger.info(
+                "Exported %d elements to %s (%d skipped)",
+                stats["elements"],
+                "stdout" if to_stdout else args.file,
+                len(stats["skipped"]),
+            )
         except RhapsodyConnectionError as e:
             self._handle_connection_error(e, "export package")
         except CliExecutionError:

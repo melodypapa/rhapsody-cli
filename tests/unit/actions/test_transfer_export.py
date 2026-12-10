@@ -50,3 +50,24 @@ class TestExportConnectsAttachOnly:
                 action._connect_app()
 
         mock_connect.assert_called_once()  # exactly one attach attempt; no launch fallback
+
+
+class TestExportCompletionLine:
+    """The export action logs a completion summary."""
+
+    def test_completion_line(self, caplog: pytest.LogCaptureFixture) -> None:
+        action = ExportAction()
+        args = MagicMock()
+        args.path = "Sensors"
+        args.force = True  # the log line is the subject; skip the overwrite guard
+        args.format = "table"
+        args.file = "sensors.yaml"
+        args.file_format = None
+        with patch.object(action, "_connect_app", return_value=MagicMock()):
+            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+                with patch("rhapsody_cli.actions.transfer.export.RhapsodyExporter") as mock_exporter:
+                    mock_exporter.return_value.export.return_value = {"version": 3, "project": "P", "rhapsody-model": []}
+                    mock_exporter.return_value.exchange_stats = {"elements": 7, "skipped": []}
+                    with caplog.at_level("INFO", logger="rhapsody_cli.actions.abstract_action"):
+                        action.execute(args)
+        assert "Exported 7 elements to sensors.yaml (0 skipped)" in caplog.text

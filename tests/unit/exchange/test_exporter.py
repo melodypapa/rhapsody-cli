@@ -28,7 +28,7 @@ UTS_XCH_00101: tags are read through the pywin32 ``value`` property
 
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Dict, List, Optional, cast
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -1202,3 +1202,20 @@ class TestExportExtendedTypes:
         assert spec is not None
         entries = cast(List[Dict[str, object]], spec["graphics"])
         assert "geometry" not in entries[0]
+
+
+class TestExportProgress:
+    """Export logs one progress line per top-level child."""
+
+    def test_progress_lines_per_child(self, caplog: pytest.LogCaptureFixture) -> None:
+        exporter = _make_exporter()
+        child = MagicMock()
+        child.name = "Sensors"
+        child.meta_class = "Class"
+        with patch.object(exporter, "_collect_children", return_value=[child]):
+            with patch.object(exporter, "_get_project_name", return_value="P"):
+                with patch.object(exporter, "_export_element", return_value={"name": "Sensors", "type": "Class"}):
+                    with caplog.at_level("INFO", logger="rhapsody_cli.exchange.core"):
+                        exporter.export(child)
+        assert "Exporting package '" in caplog.text
+        assert "Exporting 1/1: Class Sensors" in caplog.text
