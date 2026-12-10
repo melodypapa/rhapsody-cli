@@ -1061,7 +1061,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
             try:
                 node = cast(IRPGraphElement, graphics.get_item(index))
                 model = node.model_object
-                names.add(cast(str, model.name))
+                names.add(model.name)
             except (AttributeError, TypeError, RhapsodyRuntimeException):
                 continue
         return names

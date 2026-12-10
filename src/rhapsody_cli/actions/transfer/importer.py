@@ -12,7 +12,7 @@ from rhapsody_cli.actions.package.base import AbstractPackageAction
 from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
 from rhapsody_cli.exchange.document_union import DocumentUnion
-from rhapsody_cli.exchange.importer import RhapsodyImporter
+from rhapsody_cli.exchange.importer import RhapsodyImporter, _ImportStats
 from rhapsody_cli.exchange.validation import ExchangeDocumentValidator
 from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
 
@@ -174,7 +174,7 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
         except Exception as e:
             self._handle_execution_error(e, "import package")
 
-    def _print_import_result(self, payload: Dict[str, object], stats: Dict[str, object]) -> None:
+    def _print_import_result(self, payload: Dict[str, object], stats: _ImportStats) -> None:
         """Readable grouped result for text formats; json/csv keep the payload.
 
         Counts table first (``kept = found - filled``, rendered only), then the
@@ -184,14 +184,14 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
             return
         counts: Dict[str, int] = {
-            "created": int(stats["created"]),
-            "found": int(stats["found"]),
-            "filled": int(stats["filled"]),
-            "kept": int(stats["found"]) - int(stats["filled"]),
-            "skipped": int(stats["skipped"]),
+            "created": stats["created"],
+            "found": stats["found"],
+            "filled": stats["filled"],
+            "kept": stats["found"] - stats["filled"],
+            "skipped": stats["skipped"],
         }
         self._print_formatted_output(counts, ["Count", "Value"], [[key, str(value)] for key, value in counts.items()])
-        warnings = cast(List[str], stats["warnings"])
+        warnings = stats["warnings"]
         if warnings:
             print("Warnings:")
             for warning in warnings:

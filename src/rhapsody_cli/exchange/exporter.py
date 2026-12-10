@@ -90,7 +90,10 @@ class RhapsodyExporter(RhapsodyModelHelper):
                 self.exchange_stats["elements"] += 1
                 model_list.append(spec)
             child_wrapper = self._wrap_if_needed(child)
-            child_meta = self._safe_read(lambda child_wrapper=child_wrapper: child_wrapper.meta_class)
+            try:
+                child_meta: Optional[str] = child_wrapper.meta_class
+            except Exception:
+                child_meta = None
             self.logger.info(
                 "Exporting %d/%d: %s %s",
                 index,

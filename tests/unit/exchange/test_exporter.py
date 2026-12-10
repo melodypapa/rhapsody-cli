@@ -26,8 +26,9 @@ UTS_XCH_00100: element description round-trips as a common field
 UTS_XCH_00101: tags are read through the pywin32 ``value`` property
 """
 
+import logging
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Dict, List, Optional, cast
+from typing import TYPE_CHECKING, Dict, Generator, List, Optional, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -1206,6 +1207,18 @@ class TestExportExtendedTypes:
 
 class TestExportProgress:
     """Export logs one progress line per top-level child."""
+
+    @pytest.fixture(autouse=True)
+    def _restore_propagation(self) -> "Generator[None, None, None]":
+        """CliLoggingConfigurator.configure() sets rhapsody_cli.propagate=False globally;
+        caplog needs propagation to root, so re-enable it for the duration of the test."""
+        chain_logger = logging.getLogger("rhapsody_cli")
+        core_logger = logging.getLogger("rhapsody_cli.exchange.core")
+        saved = (chain_logger.propagate, core_logger.propagate)
+        chain_logger.propagate = True
+        core_logger.propagate = True
+        yield
+        chain_logger.propagate, core_logger.propagate = saved
 
     def test_progress_lines_per_child(self, caplog: pytest.LogCaptureFixture) -> None:
         exporter = _make_exporter()

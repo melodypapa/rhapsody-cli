@@ -36,7 +36,8 @@ UTS_XCH_00100: the element description round-trips as a common field
 UTS_XCH_00102: a malformed document is rejected before anything is created
 """
 
-from typing import Dict, List, Optional, Tuple, cast
+import logging
+from typing import Dict, Generator, List, Optional, Tuple, cast
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
@@ -2080,7 +2081,7 @@ class TestMergeDiagrams:
         existing = MagicMock()
         existing.name = "D"
         parent = MagicMock()
-        importer.find_child_by_name = MagicMock(return_value=existing)  # type: ignore[assignment]
+        importer.find_child_by_name = MagicMock(return_value=existing)  # type: ignore[method-assign]
         triples: List[Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement], bool]] = []
         importer._flush_diagrams([(parent, {"name": "D", "type": "ObjectModelDiagram"})], triples)
         existing.delete_from_project.assert_not_called()
@@ -2093,7 +2094,7 @@ class TestMergeDiagrams:
         existing = MagicMock()
         existing.name = "D"
         parent = MagicMock()
-        importer.find_child_by_name = MagicMock(return_value=existing)  # type: ignore[assignment]
+        importer.find_child_by_name = MagicMock(return_value=existing)  # type: ignore[method-assign]
         created = MagicMock()
         importer._create_element = MagicMock(return_value=created)  # type: ignore[method-assign]
         triples: List[Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement], bool]] = []
@@ -2116,7 +2117,7 @@ class TestMergeDiagrams:
         diagram.graphical_elements = graphics
         yaml_target = MagicMock()
         yaml_target.name = "New"
-        importer.resolve_classifier = MagicMock(return_value=yaml_target)  # type: ignore[assignment]
+        importer.resolve_classifier = MagicMock(return_value=yaml_target)  # type: ignore[method-assign]
         graphic = {"type": "IRPGraphNode", "model_element": "P::New", "geometry": {"x": 5, "y": 6, "width": 7, "height": 8}}
         importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "graphics": [graphic]})
         diagram.add_new_node_for_element.assert_called_once()
@@ -2140,7 +2141,7 @@ class TestMergeDiagrams:
         diagram.graphical_elements = graphics
         yaml_target = MagicMock()
         yaml_target.name = "Live"
-        importer.resolve_classifier = MagicMock(return_value=yaml_target)  # type: ignore[assignment]
+        importer.resolve_classifier = MagicMock(return_value=yaml_target)  # type: ignore[method-assign]
         importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "graphics": [{"type": "IRPGraphNode", "model_element": "P::Live"}]})
         diagram.add_new_node_for_element.assert_not_called()
 
@@ -2162,13 +2163,13 @@ class TestMergeDiagrams:
         live_element.name = "Live"
         new_element = MagicMock()
         new_element.name = "New"
-        importer.resolve_classifier = MagicMock(side_effect=lambda name: live_element if name.endswith("Live") else new_element)  # type: ignore[assignment]
+        importer.resolve_classifier = MagicMock(side_effect=lambda name: live_element if name.endswith("Live") else new_element)  # type: ignore[method-assign]
 
-        class _ListCollection(list):
+        class _ListCollection(List[object]):
             def add_item(self, item: object) -> None:
                 self.append(item)
 
-        importer.app.create_new_collection.side_effect = _ListCollection
+        cast(MagicMock, importer.app).create_new_collection.side_effect = _ListCollection
         importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "elements": ["P::Live", "P::New"]})
         populate_args = diagram.populate_diagram.call_args.args
         added = list(populate_args[0])
@@ -2177,6 +2178,18 @@ class TestMergeDiagrams:
 
 class TestImportProgress:
     """Progress counters: per-top-level INFO lines with cumulative element counts."""
+
+    @pytest.fixture(autouse=True)
+    def _restore_propagation(self) -> "Generator[None, None, None]":
+        """CliLoggingConfigurator.configure() sets rhapsody_cli.propagate=False globally;
+        caplog needs propagation to root, so re-enable it for the duration of the test."""
+        chain_logger = logging.getLogger("rhapsody_cli")
+        core_logger = logging.getLogger("rhapsody_cli.exchange.core")
+        saved = (chain_logger.propagate, core_logger.propagate)
+        chain_logger.propagate = True
+        core_logger.propagate = True
+        yield
+        chain_logger.propagate, core_logger.propagate = saved
 
     def test_top_level_progress_lines(self, caplog: pytest.LogCaptureFixture) -> None:
         importer = _make_importer(MagicMock())
