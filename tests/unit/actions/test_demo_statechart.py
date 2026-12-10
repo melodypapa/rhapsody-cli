@@ -3,7 +3,7 @@
 import argparse
 import json
 from pathlib import Path
-from typing import Dict, cast
+from typing import cast
 from unittest.mock import MagicMock
 
 import pytest

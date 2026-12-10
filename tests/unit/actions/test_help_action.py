@@ -2,8 +2,6 @@
 
 import argparse
 import json
-from typing import Any, Dict, cast
-from unittest.mock import MagicMock
 
 import pytest
 

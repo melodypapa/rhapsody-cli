@@ -30,8 +30,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.application import RhapsodyApplication
+from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -965,7 +965,7 @@ class TestResolveByPathBranches:
         assert helper.resolve_by_path("MyProject::Sensors") is None
 
 
-class TestGetClassifierName:
+class TestGetClassifierNameEdgeCases:
     """get_classifier_name tolerates None and unreadable names."""
 
     def test_none_classifier(self) -> None:
@@ -1048,7 +1048,7 @@ class TestGetProjectNameBranches:
 
         helper = _make_helper()
 
-        assert helper._get_project_name(_NoCom()) == ""
+        assert helper._get_project_name(cast(IRPModelElement, _NoCom())) == ""
 
     def test_deep_owner_chain_hits_the_depth_cap(self) -> None:
         helper = _make_helper()

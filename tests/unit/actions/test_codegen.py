@@ -117,7 +117,6 @@ def test_root_parser_accepts_dry_run_for_every_codegen_subcommand() -> None:
 
 def test_clean_rejects_scope_option() -> None:
     """`codegen clean --scope` is rejected with a validation hint."""
-    import argparse
 
     from rhapsody_cli.actions.codegen import CodegenCleanAction
     from rhapsody_cli.exceptions import CliExecutionError
@@ -134,7 +133,6 @@ def test_clean_rejects_scope_option() -> None:
 
 def test_clean_dry_run_prints_the_plan_without_com(capsys: pytest.CaptureFixture) -> None:
     """--dry-run prints the planned COM call and never connects."""
-    import argparse
 
     from rhapsody_cli.actions.codegen import CodegenCleanAction
 

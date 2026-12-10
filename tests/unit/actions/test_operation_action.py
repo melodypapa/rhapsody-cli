@@ -777,7 +777,6 @@ class TestOperationUpdateAction:
 
     def test_list_writes_output_file(self, tmp_path: Any) -> None:
         """The --output option writes the rendered table to the file."""
-        import argparse
 
         from rhapsody_cli.actions.operation import OperationListAction
 
@@ -803,7 +802,6 @@ class TestOperationUpdateAction:
 
     def test_list_wraps_unexpected_errors(self) -> None:
         """A collection error is wrapped into a CliExecutionError."""
-        import argparse
 
         from rhapsody_cli.actions.operation import OperationListAction
 
@@ -838,6 +836,7 @@ class TestOperationUpdateAction:
         args = parser.parse_args(["list", "--path", "Sensors/TemperatureSensor"])
         assert args.path == "Sensors/TemperatureSensor"
         assert args.output is None
+
 
 def test_view_operation_rejects_both_selector_and_guid() -> None:
     """Specifying --path + --name together with --guid raises."""
@@ -979,6 +978,7 @@ def test_delete_operation_registration() -> None:
     assert args.dry_run is True
     assert args.yes is False
 
+
 def test_create_operation_registration() -> None:
     """The create subcommand registers its path, --input, and inline attributes."""
     import argparse
@@ -1071,9 +1071,9 @@ def test_create_operation_applies_scalar_fields() -> None:
 
         action.execute(args)
 
-    assert mock_element.body == 'return 0;'
-    assert mock_element.description == 'read'
-    assert mock_element.visibility == 'public'
+    assert mock_element.body == "return 0;"
+    assert mock_element.description == "read"
+    assert mock_element.visibility == "public"
 
 
 def test_view_operation_registration() -> None:

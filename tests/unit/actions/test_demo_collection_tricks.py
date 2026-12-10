@@ -49,7 +49,7 @@ def _make_collection_world() -> "dict[str, MagicMock]":
     diagram.get_elements_in_diagram.return_value.count = 8
     vehicles.add_object_model_diagram.return_value = diagram
 
-    return {"project": project, "vehicles": vehicles, "air": air, "classes": classes, "class_collection": class_collection, "diagram": diagram}
+    return {"project": project, "vehicles": vehicles, "air": air, "class_collection": class_collection, "diagram": diagram}
 
 
 def test_run_walks_the_collection_and_records_positions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

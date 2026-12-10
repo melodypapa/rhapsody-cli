@@ -3,7 +3,7 @@
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 from unittest.mock import patch
 
 import pytest
@@ -305,7 +305,7 @@ class TestSessionValidityEdgeCases:
     """is_valid() treats bad timestamps as an invalid session."""
 
     def test_negative_timeout_means_no_expiry(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from rhapsody_cli.session import SessionManager
+        from rhapsody_cli.session import Session, SessionManager
 
         monkeypatch.setattr(SessionManager, "SESSION_DIR", Path("/nonexistent-test-dir"))
         manager = SessionManager()
@@ -314,7 +314,7 @@ class TestSessionValidityEdgeCases:
         assert manager.is_valid(session) is True
 
     def test_bad_timestamp_is_invalid(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from rhapsody_cli.session import SessionManager
+        from rhapsody_cli.session import Session, SessionManager
 
         monkeypatch.setattr(SessionManager, "SESSION_DIR", Path("/nonexistent-test-dir"))
         manager = SessionManager()
@@ -323,11 +323,13 @@ class TestSessionValidityEdgeCases:
         assert manager.is_valid(session) is False
 
     def test_missing_timestamp_is_invalid(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from rhapsody_cli.session import SessionManager
+        from rhapsody_cli.session import Session, SessionManager
 
         monkeypatch.setattr(SessionManager, "SESSION_DIR", Path("/nonexistent-test-dir"))
         manager = SessionManager()
-        session: Session = {"connected": True, "instance_type": "attach", "connected_at": "2026-01-01T00:00:00", "last_activity": "2026-01-01T00:00:00", "timeout_minutes": 30}
-        del session["last_activity"]
+        session = cast(
+            Session,
+            {"connected": True, "instance_type": "attach", "connected_at": "2026-01-01T00:00:00", "timeout_minutes": 30},
+        )
 
         assert manager.is_valid(session) is False

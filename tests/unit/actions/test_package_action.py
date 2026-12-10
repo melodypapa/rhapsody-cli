@@ -11,11 +11,11 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from rhapsody_cli.actions.abstract_action import ElementManagementAction
-from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.actions.package import (
     AbstractPackageAction,
     PackageCreateAction,
 )
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
 
 
@@ -883,7 +883,6 @@ class TestPackageUpdateAction:
 
     def test_list_writes_output_file(self, tmp_path: Any) -> None:
         """The --output option writes the rendered table to the file."""
-        import argparse
 
         from rhapsody_cli.actions.package import PackageListAction
 
@@ -909,7 +908,6 @@ class TestPackageUpdateAction:
 
     def test_list_wraps_unexpected_errors(self) -> None:
         """A collection error is wrapped into a CliExecutionError."""
-        import argparse
 
         from rhapsody_cli.actions.package import PackageListAction
 
@@ -1130,7 +1128,11 @@ def test_create_package_applies_rich_attribute_fields() -> None:
             args = MagicMock()
             args.path = "Model"
             args.input = None
-            args.attributes = '{"name":"Vehicles","description":"cars","description_html":"<b>cars</b>","description_rtf":"cars","display_name":"VehiclesPkg","display_name_rtf":"VehiclesPkg","properties":{"Key":"value"},"stereotypes":["Domain"],"tags":{"Owner":"team"}}'
+            args.attributes = (
+                '{"name":"Vehicles","description":"cars","description_html":"<b>cars</b>",'
+                '"description_rtf":"cars","display_name":"VehiclesPkg","display_name_rtf":"VehiclesPkg",'
+                '"properties":{"Key":"value"},"stereotypes":["Domain"],"tags":{"Owner":"team"}}'
+            )
             args.format = "json"
 
             action.execute(args)

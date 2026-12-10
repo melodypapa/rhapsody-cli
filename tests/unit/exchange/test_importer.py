@@ -37,7 +37,7 @@ UTS_XCH_00102: a malformed document is rejected before anything is created
 """
 
 import logging
-from typing import Dict, Generator, List, Optional, Tuple, cast
+from typing import AbstractSet, Dict, Generator, List, Optional, Tuple, cast
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest

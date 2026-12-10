@@ -1122,7 +1122,6 @@ class TestClassUpdateAction:
 
     def test_list_writes_output_file(self, tmp_path: Any) -> None:
         """The --output option writes the rendered table to the file."""
-        import argparse
 
         from rhapsody_cli.actions.classifier import ClassListAction
 
@@ -1148,7 +1147,6 @@ class TestClassUpdateAction:
 
     def test_list_wraps_unexpected_errors(self) -> None:
         """A collection error is wrapped into a CliExecutionError."""
-        import argparse
 
         from rhapsody_cli.actions.classifier import ClassListAction
 
@@ -1182,7 +1180,7 @@ class TestClassUpdateAction:
         action.init_arguments(sub)
         args = parser.parse_args(["list", "--path", "Sensors", "--output", "out.txt"])
         assert args.path == "Sensors"
-        assert args.output == 'out.txt'
+        assert args.output == "out.txt"
 
 
 def test_link_rejects_both_path_and_guid() -> None:

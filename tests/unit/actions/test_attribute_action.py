@@ -759,7 +759,6 @@ class TestAttributeUpdateAction:
 
     def test_list_writes_output_file(self, tmp_path: Any) -> None:
         """The --output option writes the rendered table to the file."""
-        import argparse
 
         from rhapsody_cli.actions.attribute import AttributeListAction
 
@@ -785,7 +784,6 @@ class TestAttributeUpdateAction:
 
     def test_list_wraps_unexpected_errors(self) -> None:
         """A collection error is wrapped into a CliExecutionError."""
-        import argparse
 
         from rhapsody_cli.actions.attribute import AttributeListAction
 
@@ -820,6 +818,7 @@ class TestAttributeUpdateAction:
         args = parser.parse_args(["list", "--path", "Sensors/TemperatureSensor"])
         assert args.path == "Sensors/TemperatureSensor"
         assert args.output is None
+
 
 def test_view_attribute_rejects_both_selector_and_guid() -> None:
     """Specifying --path + --name together with --guid raises."""
@@ -962,6 +961,7 @@ def test_delete_attribute_registration() -> None:
     assert args.yes is True
     assert args.dry_run is False
 
+
 def test_create_attribute_registration() -> None:
     """The create subcommand registers its path, --input, and inline attributes."""
     import argparse
@@ -1054,11 +1054,11 @@ def test_create_attribute_applies_scalar_fields() -> None:
 
         action.execute(args)
 
-    assert mock_element.default_value == '42.0'
-    assert mock_element.multiplicity == '1'
-    assert mock_element.visibility == 'public'
-    assert mock_element.description == 'temp'
-    mock_element.set_declaration.assert_called_once_with('int t;')
+    assert mock_element.default_value == "42.0"
+    assert mock_element.multiplicity == "1"
+    assert mock_element.visibility == "public"
+    assert mock_element.description == "temp"
+    mock_element.set_declaration.assert_called_once_with("int t;")
 
 
 def test_view_attribute_registration() -> None:

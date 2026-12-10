@@ -802,7 +802,6 @@ class TestPortUpdateAction:
 
     def test_list_writes_output_file(self, tmp_path: Any) -> None:
         """The --output option writes the rendered table to the file."""
-        import argparse
 
         from rhapsody_cli.actions.port import PortListAction
 
@@ -828,7 +827,6 @@ class TestPortUpdateAction:
 
     def test_list_wraps_unexpected_errors(self) -> None:
         """A collection error is wrapped into a CliExecutionError."""
-        import argparse
 
         from rhapsody_cli.actions.port import PortListAction
 
@@ -863,6 +861,7 @@ class TestPortUpdateAction:
         args = parser.parse_args(["list", "--path", "Sensors/TemperatureSensor"])
         assert args.path == "Sensors/TemperatureSensor"
         assert args.output is None
+
 
 def test_view_port_rejects_both_selector_and_guid() -> None:
     """Specifying --path + --name together with --guid raises."""
@@ -1003,6 +1002,7 @@ def test_delete_port_registration() -> None:
     assert args.path == "Sensors/Temp"
     assert args.name == "bus"
     assert args.yes is True
+
 
 def test_create_port_registration() -> None:
     """The create subcommand registers its path, --input, and inline attributes."""
