@@ -49,8 +49,9 @@ class TestCliLoggingConfigurator:
 
         assert len(logger.handlers) == 2
 
-    def test_file_handler_targets_expected_log_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Test: FileHandler writes to rhapsody-cli.log in the current working directory."""
+    def test_file_handler_targets_stable_log_dir(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Test: FileHandler writes to LOG_DIR (per-user state dir), not the current working directory."""
+        monkeypatch.setattr(CliLoggingConfigurator, "LOG_DIR", tmp_path / "state")
         monkeypatch.chdir(tmp_path)
         logger = _reset_logger()
 
@@ -60,6 +61,19 @@ class TestCliLoggingConfigurator:
         for handler in logger.handlers:
             handler.flush()
 
-        log_file = tmp_path / "rhapsody-cli.log"
+        log_file = tmp_path / "state" / "rhapsody-cli.log"
         assert log_file.exists()
-        assert "hello world" in log_file.read_text()
+        assert not (tmp_path / "rhapsody-cli.log").exists()
+
+    def test_file_handler_writes_utf8(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Test: non-ASCII log records survive the file handler regardless of platform locale."""
+        monkeypatch.setattr(CliLoggingConfigurator, "LOG_DIR", tmp_path)
+        logger = _reset_logger()
+
+        CliLoggingConfigurator(verbose=False).configure()
+        logger.info("元素 Elementé")
+        for handler in logger.handlers:
+            handler.flush()
+
+        raw = (tmp_path / "rhapsody-cli.log").read_bytes()
+        assert "元素 Elementé" in raw.decode("utf-8")

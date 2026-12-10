@@ -1,12 +1,20 @@
 """Class-based logging configuration for the rhapsody_cli CLI."""
 
 import logging
+from pathlib import Path
 
 
 class CliLoggingConfigurator:
-    """Configures console + file logging for the rhapsody_cli package logger."""
+    """Configures console + file logging for the rhapsody_cli package logger.
+
+    The log file lives in LOG_DIR (``~/.rhapsody-cli``, alongside the session
+    state file) so diagnostics stay findable regardless of the working
+    directory the command ran from. It is written as UTF-8 so non-ASCII model
+    element names survive on every platform locale.
+    """
 
     LOGGER_NAME = "rhapsody_cli"
+    LOG_DIR: Path = Path.home() / ".rhapsody-cli"
     LOG_FILE_NAME = "rhapsody-cli.log"
     LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 
@@ -32,7 +40,8 @@ class CliLoggingConfigurator:
         return handler
 
     def _build_file_handler(self, formatter: logging.Formatter) -> logging.Handler:
-        """Build the append-mode file handler writing to LOG_FILE_NAME."""
-        handler = logging.FileHandler(self.LOG_FILE_NAME, mode="a")
+        """Build the append-mode UTF-8 file handler writing to the LOG_DIR log file."""
+        self.LOG_DIR.mkdir(parents=True, exist_ok=True)
+        handler = logging.FileHandler(str(self.LOG_DIR / self.LOG_FILE_NAME), mode="a", encoding="utf-8")
         handler.setFormatter(formatter)
         return handler

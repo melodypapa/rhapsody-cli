@@ -1,6 +1,6 @@
 """Parses and navigates multi-level element paths using "/" or "\\" separators."""
 
-from typing import List, Optional, Protocol
+from typing import Iterable, List, Optional, Protocol
 
 
 class PathResolverError(Exception):
@@ -13,7 +13,7 @@ class _Navigable(Protocol):
     @property
     def name(self) -> str: ...
 
-    def get_nested_elements(self) -> object: ...  # pragma: no cover - structural protocol
+    def get_nested_elements(self) -> "Iterable[_Navigable]": ...  # pragma: no cover - structural protocol
 
 
 class PathResolver:
@@ -106,7 +106,7 @@ class PathResolver:
         visited: List[str] = []
         for segment in segments:
             found = None
-            for child in current.get_nested_elements():  # type: ignore[attr-defined]
+            for child in current.get_nested_elements():
                 if child.name == segment:
                     found = child
                     break
