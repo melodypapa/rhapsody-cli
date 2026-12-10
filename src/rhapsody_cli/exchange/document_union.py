@@ -103,6 +103,7 @@ class DocumentUnion:
 
     @staticmethod
     def _child_identity(child: Dict[str, object]) -> Tuple[str, str]:
+        """Return the ``(type, name)`` identity key used to match union documents and children."""
         return (cast(str, child.get(ExchangeSchema.TYPE_KEY)), cast(str, child.get(ExchangeSchema.NAME_KEY)))
 
     def _merge_identity_list(self, key: str, first_value: object, second_value: object, first_source: str, second_source: str) -> List[Dict[str, object]]:
