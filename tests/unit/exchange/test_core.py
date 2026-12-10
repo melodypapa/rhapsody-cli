@@ -25,10 +25,13 @@ UTS_XCH_00030: find_or_create returns existing element without creating duplicat
 UTS_XCH_00095: the lookup is symmetric with the export walk (package globals, association ends)
 """
 
-from typing import TYPE_CHECKING, Optional, cast
-from unittest.mock import MagicMock
+from typing import TYPE_CHECKING, List, Optional, Tuple, cast
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
+from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collection import IRPCollection
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -806,3 +809,294 @@ class TestFindOrCreateEventReception:
 
         parent.add_new_aggr.assert_called_once_with("EventReception", "onTick")
         assert result.name == "onTick"
+
+
+class TestLazyConnect:
+    """__init__ connects lazily when no app is supplied."""
+
+    def test_none_app_triggers_attach_only_connect(self) -> None:
+        with patch.object(RhapsodyApplication, "connect", return_value=MagicMock()) as mock_connect:
+            helper = RhapsodyModelHelper(None)
+
+        mock_connect.assert_called_once_with(attach_only=True)
+        assert helper.project is None
+
+
+class TestFindOrCreateFoundBranches:
+    """Every find_or_create_* returns the existing child without creating."""
+
+    @pytest.mark.parametrize(
+        ("method_name", "meta_class"),
+        [
+            ("find_or_create_class", "Class"),
+            ("find_or_create_operation", "Operation"),
+            ("find_or_create_argument", "Argument"),
+            ("find_or_create_attribute", "Attribute"),
+            ("find_or_create_type", "Type"),
+            ("find_or_create_object", "Object"),
+            ("find_or_create_enumeration_literal", "EnumerationLiteral"),
+            ("find_or_create_dependency", "Dependency"),
+            ("find_or_create_generalization", "Generalization"),
+            ("find_or_create_relation", "Relation"),
+            ("find_or_create_port", "Port"),
+            ("find_or_create_event", "Event"),
+            ("find_or_create_event_reception", "EventReception"),
+            ("find_or_create_actor", "Actor"),
+            ("find_or_create_use_case", "UseCase"),
+            ("find_or_create_statechart", "Statechart"),
+            ("find_or_create_requirement", "Requirement"),
+            ("find_or_create_constraint", "Constraint"),
+        ],
+    )
+    def test_existing_child_is_returned_without_creation(self, method_name: str, meta_class: str) -> None:
+        existing = MagicMock()
+        existing.meta_class = meta_class
+        existing.name = "Existing"
+        parent = MagicMock()
+        parent.meta_class = "Class"
+        parent.get_nested_elements.return_value = [existing]
+        helper = _make_helper()
+
+        result = getattr(helper, method_name)(parent, "Existing")
+
+        parent.add_new_aggr.assert_not_called()
+        assert result is existing
+
+
+class TestApplyStereotypesBranches:
+    """apply_stereotypes is idempotent and defensive."""
+
+    def test_empty_list_is_a_noop(self) -> None:
+        element = MagicMock()
+        helper = _make_helper()
+
+        helper.apply_stereotypes(element, [])
+
+        element.add_stereotype.assert_not_called()
+
+    def test_already_applied_stereotypes_are_skipped(self) -> None:
+        applied = MagicMock()
+        applied.name = "Sensor"
+        element = MagicMock()
+        element.meta_class = "Class"
+        element.stereotypes = [applied]
+        helper = _make_helper()
+
+        helper.apply_stereotypes(element, ["Sensor", "Device"])
+
+        element.add_stereotype.assert_called_once_with("Device", "Class")
+
+    def test_unreadable_applied_name_is_skipped_but_application_continues(self) -> None:
+        applied = MagicMock()
+        type(applied).name = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+        element = MagicMock()
+        element.meta_class = "Class"
+        element.stereotypes = [applied]
+        helper = _make_helper()
+
+        helper.apply_stereotypes(element, ["Sensor"])
+
+        element.add_stereotype.assert_called_once_with("Sensor", "Class")
+
+    def test_unreadable_existing_collection_applies_all(self) -> None:
+        element = MagicMock()
+        element.meta_class = "Class"
+        element.stereotypes = MagicMock(side_effect=RuntimeError("cannot read"))
+        helper = _make_helper()
+
+        helper.apply_stereotypes(element, ["Sensor"])
+
+        element.add_stereotype.assert_called_once_with("Sensor", "Class")
+
+    def test_failing_add_stereotype_logs_and_continues(self) -> None:
+        element = MagicMock()
+        element.meta_class = "Class"
+        element.stereotypes = []
+        element.name = "Camera"
+        element.add_stereotype.side_effect = RhapsodyRuntimeException("rejected")
+        helper = _make_helper()
+
+        with patch.object(RhapsodyModelHelper.logger, "warning") as mock_warning:
+            helper.apply_stereotypes(element, ["Sensor", "Device"])
+
+        assert element.add_stereotype.call_count == 2
+        assert mock_warning.call_args_list[0].args == ("Cannot apply stereotype '%s' on '%s'; skipped", "Sensor", "Camera")
+
+
+class TestResolveByPathBranches:
+    """resolve_by_path strips the root segment and degrades safely."""
+
+    def _project(self, children: List[IRPModelElement]) -> Tuple[RhapsodyModelHelper, MagicMock]:
+        project = MagicMock()
+        project.name = "MyProject"
+        project.get_nested_elements.return_value = children
+        helper = _make_helper()
+        helper.project = cast("IRPProject", project)
+        return helper, project
+
+    def test_leading_root_name_segment_is_stripped(self) -> None:
+        child = MagicMock()
+        child.name = "Sensors"
+        child.meta_class = "Package"
+        helper, _project = self._project([child])
+
+        assert helper.resolve_by_path("MyProject::Sensors", "Package") is child
+
+    def test_unreadable_children_return_none(self) -> None:
+        project = MagicMock()
+        project.name = "MyProject"
+        project.get_nested_elements.side_effect = RuntimeError("gone")
+        helper = _make_helper()
+        helper.project = cast("IRPProject", project)
+
+        assert helper.resolve_by_path("MyProject::Sensors", "Package") is None
+
+    def test_final_segment_metaclass_mismatch_is_skipped(self) -> None:
+        child = MagicMock()
+        child.name = "Sensors"
+        child.meta_class = "Class"
+        helper, _project = self._project([child])
+
+        assert helper.resolve_by_path("MyProject::Sensors", "Package") is None
+
+    def test_no_project_returns_none(self) -> None:
+        helper = _make_helper()
+
+        assert helper.resolve_by_path("MyProject::Sensors") is None
+
+
+class TestGetClassifierName:
+    """get_classifier_name tolerates None and unreadable names."""
+
+    def test_none_classifier(self) -> None:
+        assert _make_helper().get_classifier_name(None) is None
+
+    def test_unreadable_name(self) -> None:
+        classifier = MagicMock()
+        type(classifier).name = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+
+        assert _make_helper().get_classifier_name(classifier) is None
+
+
+class TestCollectChildrenBranches:
+    """_collect_children degrades gracefully and merges package globals."""
+
+    def test_unreadable_nested_elements_yield_empty_list(self) -> None:
+        container = MagicMock()
+        container.meta_class = "Class"
+        container.get_nested_elements.side_effect = RuntimeError("gone")
+        helper = _make_helper()
+
+        assert helper._collect_children(container) == []
+
+    def test_package_globals_reader_failure_is_skipped(self) -> None:
+        container = MagicMock()
+        container.meta_class = "Package"
+        container.get_nested_elements.return_value = []
+        type(container).global_functions = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+        helper = _make_helper()
+
+        assert helper._collect_children(container) == []
+
+
+class TestGetProjectNameBranches:
+    """_get_project_name handles cycles, unreadable owners, and depth caps."""
+
+    def test_unreadable_meta_class_stops_the_walk(self) -> None:
+        node = MagicMock(spec=["meta_class", "name", "_com", "owner"])
+        node.meta_class = "Package"
+        type(node).owner = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+        helper = _make_helper()
+
+        assert helper._get_project_name(node) == ""
+
+    def test_project_with_unreadable_name_returns_empty_string(self) -> None:
+        node = MagicMock()
+        node.meta_class = "Project"
+        node.name = "readable"
+        helper = _make_helper()
+
+        assert helper._get_project_name(node) == "readable"
+
+        unreadable = MagicMock(spec=["meta_class", "_com", "owner"])
+        unreadable.meta_class = "Project"
+        type(unreadable).name = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+
+        assert helper._get_project_name(unreadable) == ""
+
+    def test_owner_chain_without_project_returns_empty_string(self) -> None:
+        node = MagicMock()
+        node.meta_class = "Package"
+        node._com = MagicMock()
+        node.owner = node  # cycle: the visited-set guard stops the walk
+        helper = _make_helper()
+
+        assert helper._get_project_name(node) == ""
+
+    def test_owner_read_failure_stops_the_walk(self) -> None:
+        node = MagicMock(spec=["meta_class", "_com"])
+        node.meta_class = "Package"
+        helper = _make_helper()
+
+        assert helper._get_project_name(node) == ""
+
+    def test_owner_chain_missing_com_uses_identity_guard(self) -> None:
+        class _NoCom:
+            def __init__(self) -> None:
+                self.meta_class = "Package"
+                self.owner = self
+
+        helper = _make_helper()
+
+        assert helper._get_project_name(_NoCom()) == ""
+
+    def test_deep_owner_chain_hits_the_depth_cap(self) -> None:
+        helper = _make_helper()
+        node = MagicMock()
+        node.meta_class = "Package"
+        node._com = MagicMock()
+        current = node
+        for _ in range(1010):
+            nxt = MagicMock()
+            nxt.meta_class = "Package"
+            nxt._com = MagicMock()
+            current.owner = nxt
+            current = nxt
+
+        assert helper._get_project_name(node) == ""
+
+
+class TestRecursiveFinders:
+    """_find_element_by_name / _and_type degrade on unreadable trees."""
+
+    def test_name_finder_unreadable_children_return_none(self) -> None:
+        container = MagicMock()
+        container.get_nested_elements.side_effect = RuntimeError("gone")
+        helper = _make_helper()
+
+        assert helper._find_element_by_name(container, "x") is None
+
+    def test_name_finder_skips_unreadable_child_names(self) -> None:
+        unreadable = MagicMock()
+        type(unreadable).name = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+        container = MagicMock()
+        container.get_nested_elements.return_value = [unreadable]
+        helper = _make_helper()
+
+        assert helper._find_element_by_name(container, "x") is None
+
+    def test_typed_finder_unreadable_children_return_none(self) -> None:
+        container = MagicMock()
+        container.get_nested_elements.side_effect = RuntimeError("gone")
+        helper = _make_helper()
+
+        assert helper._find_element_by_name_and_type(container, "x", "Class") is None
+
+    def test_typed_finder_skips_unreadable_child_names(self) -> None:
+        unreadable = MagicMock()
+        type(unreadable).name = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+        container = MagicMock()
+        container.get_nested_elements.return_value = [unreadable]
+        helper = _make_helper()
+
+        assert helper._find_element_by_name_and_type(container, "x", "Class") is None
