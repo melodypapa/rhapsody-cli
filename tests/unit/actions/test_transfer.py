@@ -192,7 +192,7 @@ class TestImportTransaction:
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
                         mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
-                        mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+                        mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
                         if importer_kwargs.get("import_raises"):
                             mock_importer_cls.return_value.import_template.side_effect = CliExecutionError("boom")
                             with pytest.raises(CliExecutionError):
@@ -229,7 +229,7 @@ class TestImportTransaction:
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
                         mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
-                        mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+                        mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
                         args = MagicMock(path=None, file=["in.yaml"], no_save=True, strict=False, format="json")
                         action.execute(args)
 
@@ -239,7 +239,7 @@ class TestImportTransaction:
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
                         mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
-                        mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+                        mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
                         action.execute(MagicMock(path=None, file=["in.yaml"], no_save=True, strict=False, format="json"))
 
 
@@ -336,7 +336,7 @@ class TestPipeSupport:
         import json as _json
 
         action = ImportAction()
-        stats = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        stats = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         args = MagicMock(path=None, file=["-"], no_save=True, strict=False, dry_run=False, format="json")
         monkeypatch.setattr("sys.stdin", io.StringIO("version: 2\nrhapsody-model: []\n"))
 
@@ -449,3 +449,16 @@ class TestMultiFileImport:
 
         payload = _json.loads(capsys.readouterr().out)
         assert payload["mode"] == "merge"
+
+    def test_start_and_completion_lines(self, tmp_path: Any, caplog: pytest.LogCaptureFixture) -> None:
+        action = ImportAction()
+        self._write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class}\n")
+        with caplog.at_level("INFO", logger="rhapsody_cli.actions.abstract_action"):
+            with patch.object(action, "_connect_app", return_value=MagicMock()):
+                with patch.object(action, "_get_active_root", return_value=MagicMock()):
+                    with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
+                        mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+                        with patch("rhapsody_cli.actions.transfer.importer.ActionSupport.confirm_or_dry_run", return_value="confirmed"):
+                            action.execute(self._args(tmp_path, ["a.yaml"]))
+        assert "Importing 1 elements into '(project root)' (mode: merge)" in caplog.text
+        assert "created 1, found 0, filled 0, skipped 0" in caplog.text

@@ -84,6 +84,11 @@ class RhapsodyImporter(RhapsodyModelHelper):
     #: Set by _wire_element; merge tallies only fill writes on pre-existing elements.
     _wiring_created: bool = True
 
+    #: Progress counters (set by import_template; 0 outside a full import).
+    _progress_total: int = 0
+    _progress_top_total: int = 0
+    _progress_top_done: int = 0
+
     #: Wiring semantics: "apply" overwrites fields and replaces matching diagrams
     #: (legacy behavior); "merge" keeps live values and only fills gaps.
     #: Class default is "apply" so direct API users keep legacy semantics; the
@@ -124,8 +129,12 @@ class RhapsodyImporter(RhapsodyModelHelper):
         self.project = root_element  # type: ignore[assignment]
         triples: List[_Triple] = []
         diagrams: List[_DiagramTask] = []
-        for spec in cast(List[Dict[str, object]], data.get(ExchangeSchema.RHAPSODY_MODEL_KEY, [])):
-            self._create_tree(root_element, spec, triples, diagrams)
+        top_specs = cast(List[Dict[str, object]], data.get(ExchangeSchema.RHAPSODY_MODEL_KEY, []))
+        self._progress_total = sum(ExchangeDocumentValidator.count_elements(spec) for spec in top_specs)
+        self._progress_top_total = len(top_specs)
+        self._progress_top_done = 0
+        for spec in top_specs:
+            self._create_tree(root_element, spec, triples, diagrams, top_level=True)
         for parent, spec, element, created in triples:
             self._wire_element(parent, spec, element, created)
         for port, iface, name, provided in self._deferred_interfaces:
@@ -308,7 +317,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 self.exchange_stats["unresolved"].append({"name": name})
         return element
 
-    def _create_tree(self, parent: IRPModelElement, spec: Dict[str, object], triples: "List[_Triple]", diagrams: "Optional[List[_DiagramTask]]" = None) -> None:
+    def _create_tree(self, parent: IRPModelElement, spec: Dict[str, object], triples: "List[_Triple]", diagrams: "Optional[List[_DiagramTask]]" = None, top_level: bool = False) -> None:
         """Phase 1: create non-diagram elements; queue diagrams for the last pass."""
         if diagrams is None:
             diagrams = []
@@ -327,6 +336,20 @@ class RhapsodyImporter(RhapsodyModelHelper):
             return
         created = not (self.exchange_stats is not None and self.exchange_stats["found"] > found_before and self.exchange_stats["created"] == created_before)
         triples.append((parent, spec, element, created))
+        if top_level:
+            self._progress_top_done += 1
+            done_elements = 0
+            if self.exchange_stats is not None:
+                done_elements = self.exchange_stats["created"] + self.exchange_stats["found"]
+            self.logger.info(
+                "Processing %d/%d top-level (%d/%d elements): %s %s",
+                self._progress_top_done,
+                self._progress_top_total,
+                done_elements,
+                self._progress_total,
+                spec.get(ExchangeSchema.TYPE_KEY),
+                spec.get(ExchangeSchema.NAME_KEY),
+            )
         for child_spec in cast(List[Dict[str, object]], spec.get(ExchangeSchema.CHILDREN_KEY, [])):
             self._create_tree(element, child_spec, triples, diagrams)
 

@@ -2117,7 +2117,8 @@ class TestMergeDiagrams:
         yaml_target = MagicMock()
         yaml_target.name = "New"
         importer.resolve_classifier = MagicMock(return_value=yaml_target)  # type: ignore[assignment]
-        importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "graphics": [{"type": "IRPGraphNode", "model_element": "P::New", "geometry": {"x": 5, "y": 6, "width": 7, "height": 8}}]})
+        graphic = {"type": "IRPGraphNode", "model_element": "P::New", "geometry": {"x": 5, "y": 6, "width": 7, "height": 8}}
+        importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "graphics": [graphic]})
         diagram.add_new_node_for_element.assert_called_once()
         args = diagram.add_new_node_for_element.call_args.args
         assert args[0] is yaml_target
@@ -2172,3 +2173,25 @@ class TestMergeDiagrams:
         populate_args = diagram.populate_diagram.call_args.args
         added = list(populate_args[0])
         assert [item.name for item in added] == ["New"]
+
+
+class TestImportProgress:
+    """Progress counters: per-top-level INFO lines with cumulative element counts."""
+
+    def test_top_level_progress_lines(self, caplog: pytest.LogCaptureFixture) -> None:
+        importer = _make_importer(MagicMock())
+        importer.import_mode = "apply"
+        packages: Dict[str, object] = {}
+
+        def fake_create_package(parent: object, name: str) -> object:
+            importer._record(True)  # creation paths record exactly once
+            return packages.setdefault(name, MagicMock(name=name))
+
+        importer.find_or_create_package = fake_create_package  # type: ignore[assignment]
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._progress_total = 2
+        importer._progress_top_total = 2
+        importer._progress_top_done = 0
+        with caplog.at_level("INFO", logger="rhapsody_cli.exchange.core"):
+            importer._create_tree(MagicMock(), {"name": "A", "type": "Package"}, [], [], top_level=True)
+        assert "Processing 1/2 top-level (1/2 elements): Package A" in caplog.text

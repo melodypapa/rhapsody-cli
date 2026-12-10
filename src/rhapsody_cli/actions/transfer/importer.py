@@ -106,6 +106,12 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 len(union.conflicts),
             )
             target_path = args.path if args.path else "(project root)"
+            self.logger.info(
+                "Importing %d elements into '%s' (mode: %s)",
+                sum(elements_by_type.values()),
+                target_path,
+                args.mode,
+            )
             # Global --format (registered with a default, so always present); a
             # results payload reads badly as a table, so table degrades to plain.
             self.output_format = "plain" if args.format == "table" else args.format
@@ -145,6 +151,14 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 "saved": saved,
             }
             self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
+            self.logger.info(
+                "Imported %s: created %d, found %d, filled %d, skipped %d",
+                files_label,
+                stats["created"],
+                stats["found"],
+                stats["filled"],
+                stats["skipped"],
+            )
             unresolved = cast(List[Dict[str, object]], stats.get("unresolved", []))
             if args.strict and unresolved:
                 raise CliExecutionError(
@@ -153,7 +167,6 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                     category="validation",
                     hint="Fix the references in the YAML (or drop --strict); see the 'unresolved' list.",
                 )
-            self.logger.info("Imported %s into package", files_label)
         except RhapsodyConnectionError as e:
             self._handle_connection_error(e, "import package")
         except CliExecutionError:
