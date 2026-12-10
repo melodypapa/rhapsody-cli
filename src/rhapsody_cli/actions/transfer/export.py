@@ -6,12 +6,13 @@ SWR_XCH_001: Import/Export CLI Actions
 import argparse
 import sys
 from pathlib import Path
+from typing import Dict
 
 from rhapsody_cli.actions.abstract_action import RootCommandAction
 from rhapsody_cli.actions.package.base import AbstractPackageAction
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
-from rhapsody_cli.exchange.exporter import RhapsodyExporter
+from rhapsody_cli.exchange.exporter import ExchangeStats, RhapsodyExporter
 from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
 
 
@@ -81,11 +82,29 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
             }
             # Global --format (registered with a default, so always present).
             self.output_format = args.format
-            self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
-            self.logger.info("Exported package to %s", args.file)
+            self._print_export_result(payload, stats)
+            self.logger.info(
+                "Exported %d elements to %s (%d skipped)",
+                stats["elements"],
+                "stdout" if to_stdout else args.file,
+                len(stats["skipped"]),
+            )
         except RhapsodyConnectionError as e:
             self._handle_connection_error(e, "export package")
         except CliExecutionError:
             raise
         except Exception as e:
             self._handle_execution_error(e, "export package")
+
+    def _print_export_result(self, payload: Dict[str, object], stats: ExchangeStats) -> None:
+        """Readable grouped export result for text formats; json/csv keep the payload."""
+        if self.output_format in ("json", "csv"):
+            self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
+            return
+        skipped = stats["skipped"]
+        counts = {"elements": stats["elements"], "skipped": len(skipped)}
+        self._print_formatted_output(counts, ["Count", "Value"], [[key, str(value)] for key, value in counts.items()])
+        if skipped:
+            print("Skipped elements:")
+            for entry in skipped:
+                print(f"  - {entry.get('meta_class')} '{entry.get('name')}': {entry.get('error')}")

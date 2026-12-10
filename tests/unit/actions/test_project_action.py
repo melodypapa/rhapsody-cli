@@ -106,7 +106,7 @@ class TestProjectExchangeSubcommandsRemoved:
             with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer, patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml:
                 document = {"version": 3, "rhapsody-model": []}
                 mock_yaml.return_value.read.return_value = document
-                mock_importer.return_value.import_template.return_value = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+                mock_importer.return_value.import_template.return_value = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
                 action.execute(args)
 
         mock_root.assert_called_once_with()
