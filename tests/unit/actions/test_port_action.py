@@ -633,3 +633,169 @@ class TestPortUpdateAction:
                 assert mock_port.is_behavioral == 1
                 mock_warning.assert_called()
                 assert "unknown_field" in str(mock_warning.call_args)
+
+    def test_update_rejects_both_selector_and_guid(self) -> None:
+        """Specifying --path + --name together with --guid raises."""
+        from rhapsody_cli.actions.port import PortUpdateAction
+
+        action = PortUpdateAction()
+        args = MagicMock()
+        args.path = "Sensors/TemperatureSensor"
+        args.name = "bus"
+        args.guid = "12345678-1234-1234-1234-123456789abc"
+        args.input = None
+        args.attributes = '{"isBehavioral":true}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+        assert "Only one of --path + --name or --guid" in str(exc_info.value)
+
+    def test_update_requires_selector(self) -> None:
+        """Neither --path + --name nor --guid raises."""
+        from rhapsody_cli.actions.port import PortUpdateAction
+
+        action = PortUpdateAction()
+        args = MagicMock()
+        args.path = None
+        args.name = None
+        args.guid = None
+        args.input = None
+        args.attributes = '{"isBehavioral":true}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+        assert "Either --path + --name or --guid" in str(exc_info.value)
+
+    def test_update_requires_input_data(self) -> None:
+        """Neither --input nor inline attributes raises."""
+        from rhapsody_cli.actions.port import PortUpdateAction
+
+        action = PortUpdateAction()
+        mock_classifier = MagicMock()
+        mock_port = MagicMock()
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_port", return_value=mock_port):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "bus"
+                args.guid = None
+                args.input = None
+                args.attributes = None
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+                assert "Either --input or attributes argument" in str(exc_info.value)
+
+    def test_update_is_reversed_flag(self) -> None:
+        """The isReversed flag is coerced to an int."""
+        from rhapsody_cli.actions.port import PortUpdateAction
+
+        action = PortUpdateAction()
+        mock_classifier = MagicMock()
+        mock_port = MagicMock()
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_port", return_value=mock_port):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "bus"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"isReversed":true}'
+
+                action.execute(args)
+
+                assert mock_port.is_reversed == 1
+
+    def test_update_port_contract_resolution_applies_target(self) -> None:
+        """A resolvable portContract name is looked up on the owner and set."""
+        from rhapsody_cli.actions.port import PortUpdateAction
+
+        action = PortUpdateAction()
+        mock_classifier = MagicMock()
+        mock_port = MagicMock()
+        mock_owner = MagicMock()
+        mock_contract = MagicMock()
+        mock_classifier.owner = mock_owner
+        mock_owner.find_nested_classifier_recursive.return_value = mock_contract
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_port", return_value=mock_port):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "bus"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"portContract":"IBus"}'
+
+                action.execute(args)
+
+                mock_owner.find_nested_classifier_recursive.assert_called_once_with("IBus")
+                assert mock_port.port_contract is mock_contract
+
+    def test_update_port_contract_not_found_raises(self) -> None:
+        """An unresolvable portContract name raises a user-facing error."""
+        from rhapsody_cli.actions.port import PortUpdateAction
+
+        action = PortUpdateAction()
+        mock_classifier = MagicMock()
+        mock_port = MagicMock()
+        mock_owner = MagicMock()
+        mock_classifier.owner = mock_owner
+        mock_owner.find_nested_classifier_recursive.return_value = None
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_port", return_value=mock_port):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "bus"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"portContract":"Missing"}'
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+                assert "PortContract 'Missing' not found" in str(exc_info.value)
+
+    def test_update_registration(self) -> None:
+        """The update subcommand registers with path, --name, --guid, and data options."""
+        import argparse
+
+        from rhapsody_cli.actions.port import PortUpdateAction
+
+        action = PortUpdateAction()
+        assert action.command_id == "update"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["update", "--path", "Sensors/TemperatureSensor", "--name", "bus"])
+        assert args.path == "Sensors/TemperatureSensor"
+        assert args.name == "bus"
+        assert args.guid is None
+
+    def test_update_name_and_description(self) -> None:
+        """The scalar port fields are applied."""
+        from rhapsody_cli.actions.port import PortUpdateAction
+
+        action = PortUpdateAction()
+        mock_classifier = MagicMock()
+        mock_port = MagicMock()
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_port", return_value=mock_port):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "bus"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"name":"can_bus","description":"the CAN bus"}'
+
+                action.execute(args)
+
+                assert mock_port.name == "can_bus"
+                assert mock_port.description == "the CAN bus"

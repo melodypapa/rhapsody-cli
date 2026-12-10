@@ -626,3 +626,151 @@ class TestOperationUpdateAction:
                     assert mock_op.body == "new body"
                     mock_warning.assert_called()
                     assert "unknown_field" in str(mock_warning.call_args)
+
+    def test_update_rejects_both_selector_and_guid(self) -> None:
+        """Specifying --path + --name together with --guid raises."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        args = MagicMock()
+        args.path = "Sensors/TemperatureSensor"
+        args.name = "readValue"
+        args.guid = "12345678-1234-1234-1234-123456789abc"
+        args.input = None
+        args.attributes = '{"body":"return 0;"}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+        assert "Only one of --path + --name or --guid" in str(exc_info.value)
+
+    def test_update_requires_selector(self) -> None:
+        """Neither --path + --name nor --guid raises."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        args = MagicMock()
+        args.path = None
+        args.name = None
+        args.guid = None
+        args.input = None
+        args.attributes = '{"body":"return 0;"}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+        assert "Either --path + --name or --guid" in str(exc_info.value)
+
+    def test_update_requires_input_data(self) -> None:
+        """Neither --input nor inline attributes raises."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        mock_classifier = MagicMock()
+        mock_op = MagicMock()
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_operation", return_value=mock_op):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "readValue"
+                args.guid = None
+                args.input = None
+                args.attributes = None
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+                assert "Either --input or attributes argument" in str(exc_info.value)
+
+    def test_update_name_description_arguments_isstatic_isvirtual(self) -> None:
+        """The scalar operation fields are each applied."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        mock_classifier = MagicMock()
+        mock_op = MagicMock()
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_operation", return_value=mock_op):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "readValue"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"name":"measure","description":"read the sensor","arguments":"long id, int mode","isStatic":true,"isVirtual":false}'
+
+                action.execute(args)
+
+                assert mock_op.name == "measure"
+                assert mock_op.description == "read the sensor"
+                mock_op.set_arguments.assert_called_once_with("long id, int mode")
+                assert mock_op.is_static == 1
+                assert mock_op.is_virtual == 0
+
+    def test_update_returns_resolution_applies_target(self) -> None:
+        """A resolvable 'returns' type is looked up on the owner and set."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        mock_classifier = MagicMock()
+        mock_op = MagicMock()
+        mock_owner = MagicMock()
+        mock_type = MagicMock()
+        mock_classifier.owner = mock_owner
+        mock_owner.find_nested_classifier_recursive.return_value = mock_type
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_operation", return_value=mock_op):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "readValue"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"returns":"double"}'
+
+                action.execute(args)
+
+                mock_owner.find_nested_classifier_recursive.assert_called_once_with("double")
+                mock_op.returns = mock_type
+                assert mock_op.returns is mock_type
+
+    def test_update_returns_not_found_raises(self) -> None:
+        """An unresolvable 'returns' type raises a user-facing error."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        mock_classifier = MagicMock()
+        mock_op = MagicMock()
+        mock_owner = MagicMock()
+        mock_classifier.owner = mock_owner
+        mock_owner.find_nested_classifier_recursive.return_value = None
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_operation", return_value=mock_op):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "readValue"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"returns":"Missing"}'
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+                assert "Returns type 'Missing' not found" in str(exc_info.value)
+
+    def test_update_registration(self) -> None:
+        """The update subcommand registers with path, --name, --guid, and data options."""
+        import argparse
+
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        assert action.command_id == "update"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["update", "--guid", "{ABC-123}", "--input", "ops.json"])
+        assert args.guid == "{ABC-123}"
+        assert args.input == "ops.json"

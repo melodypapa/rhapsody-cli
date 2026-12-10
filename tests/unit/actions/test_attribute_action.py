@@ -609,3 +609,150 @@ class TestAttributeUpdateAction:
                     assert mock_attr.default_value == "new default"
                     mock_warning.assert_called()
                     assert "unknown_field" in str(mock_warning.call_args)
+
+    def test_update_rejects_both_selector_and_guid(self) -> None:
+        """Specifying --path + --name together with --guid raises."""
+        from rhapsody_cli.actions.attribute import AttributeUpdateAction
+
+        action = AttributeUpdateAction()
+        args = MagicMock()
+        args.path = "Sensors/TemperatureSensor"
+        args.name = "threshold"
+        args.guid = "12345678-1234-1234-1234-123456789abc"
+        args.input = None
+        args.attributes = '{"visibility":"public"}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+        assert "Only one of --path + --name or --guid" in str(exc_info.value)
+
+    def test_update_requires_selector(self) -> None:
+        """Neither --path + --name nor --guid raises."""
+        from rhapsody_cli.actions.attribute import AttributeUpdateAction
+
+        action = AttributeUpdateAction()
+        args = MagicMock()
+        args.path = None
+        args.name = None
+        args.guid = None
+        args.input = None
+        args.attributes = '{"visibility":"public"}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+        assert "Either --path + --name or --guid" in str(exc_info.value)
+
+    def test_update_requires_input_data(self) -> None:
+        """Neither --input nor inline attributes raises."""
+        from rhapsody_cli.actions.attribute import AttributeUpdateAction
+
+        action = AttributeUpdateAction()
+        mock_classifier = MagicMock()
+        mock_attr = MagicMock()
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_attribute", return_value=mock_attr):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "threshold"
+                args.guid = None
+                args.input = None
+                args.attributes = None
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+                assert "Either --input or attributes argument" in str(exc_info.value)
+
+    def test_update_name_multiplicity_declaration_and_description(self) -> None:
+        """The scalar attribute fields are each applied."""
+        from rhapsody_cli.actions.attribute import AttributeUpdateAction
+
+        action = AttributeUpdateAction()
+        mock_classifier = MagicMock()
+        mock_attr = MagicMock()
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_attribute", return_value=mock_attr):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "threshold"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"name":"limit","multiplicity":"1","declaration":"int limit;","description":"the limit"}'
+
+                action.execute(args)
+
+                assert mock_attr.name == "limit"
+                assert mock_attr.multiplicity == "1"
+                mock_attr.set_declaration.assert_called_once_with("int limit;")
+                assert mock_attr.description == "the limit"
+
+    def test_update_type_resolution_applies_target(self) -> None:
+        """A resolvable 'type' name is looked up on the owner and set."""
+        from rhapsody_cli.actions.attribute import AttributeUpdateAction
+
+        action = AttributeUpdateAction()
+        mock_classifier = MagicMock()
+        mock_attr = MagicMock()
+        mock_owner = MagicMock()
+        mock_type = MagicMock()
+        mock_classifier.owner = mock_owner
+        mock_owner.find_nested_classifier_recursive.return_value = mock_type
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_attribute", return_value=mock_attr):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "threshold"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"type":"Temperature"}'
+
+                action.execute(args)
+
+                mock_owner.find_nested_classifier_recursive.assert_called_once_with("Temperature")
+                mock_attr.set_type.assert_called_once_with(mock_type)
+
+    def test_update_type_not_found_raises(self) -> None:
+        """An unresolvable 'type' name raises a user-facing error."""
+        from rhapsody_cli.actions.attribute import AttributeUpdateAction
+
+        action = AttributeUpdateAction()
+        mock_classifier = MagicMock()
+        mock_attr = MagicMock()
+        mock_owner = MagicMock()
+        mock_classifier.owner = mock_owner
+        mock_owner.find_nested_classifier_recursive.return_value = None
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_attribute", return_value=mock_attr):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "threshold"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"type":"Missing"}'
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+                assert "Type 'Missing' not found" in str(exc_info.value)
+
+    def test_update_registration(self) -> None:
+        """The update subcommand registers with path, --name, --guid, and data options."""
+        import argparse
+
+        from rhapsody_cli.actions.attribute import AttributeUpdateAction
+
+        action = AttributeUpdateAction()
+        assert action.command_id == "update"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["update", "--path", "Sensors/TemperatureSensor", "--name", "threshold"])
+        assert args.path == "Sensors/TemperatureSensor"
+        assert args.name == "threshold"
+        assert args.guid is None

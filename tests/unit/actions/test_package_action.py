@@ -682,3 +682,200 @@ class TestPackageUpdateAction:
             action.execute(args)
 
         assert "Either --path or --guid is required" in str(exc_info.value)
+
+    def test_update_package_guid_not_found(self) -> None:
+        """A --guid that resolves to nothing raises a user-facing error."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_root = MagicMock()
+        mock_root.find_element_by_guid.return_value = None
+
+        with patch.object(ElementManagementAction, "_get_active_root", return_value=mock_root):
+            args = MagicMock()
+            args.path = None
+            args.guid = "{ABC-123}"
+            args.input = None
+            args.attributes = '{"description":"x"}'
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "GUID '{ABC-123}' not found" in str(exc_info.value)
+
+    def test_update_package_input_file_not_found(self, tmp_path: Any) -> None:
+        """A missing --input file raises a user-facing error."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = str(tmp_path / "missing.json")
+            args.attributes = None
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "File not found" in str(exc_info.value)
+
+    def test_update_package_input_file_invalid_json(self, tmp_path: Any) -> None:
+        """An --input file with broken JSON raises a parse error."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        json_file = tmp_path / "broken.json"
+        json_file.write_text("{not json")
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = str(json_file)
+            args.attributes = None
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_package_attributes_argument_invalid_json(self) -> None:
+        """An inline attributes argument with broken JSON raises a parse error."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = "{not json"
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_package_attributes_argument_from_file(self, tmp_path: Any) -> None:
+        """A non-JSON attributes argument is treated as a JSON file path."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        json_file = tmp_path / "payload.json"
+        json_file.write_text('{"display_name":"Sensors Package"}')
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = str(json_file)
+
+            action.execute(args)
+
+            assert mock_package.display_name == "Sensors Package"
+
+    def test_update_package_attributes_argument_file_not_found(self) -> None:
+        """A non-JSON attributes argument pointing at a missing file raises."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = "no/such/file.json"
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "File not found" in str(exc_info.value)
+
+    def test_update_package_attributes_argument_file_invalid_json(self, tmp_path: Any) -> None:
+        """A non-JSON attributes argument pointing at broken JSON raises."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        json_file = tmp_path / "broken.json"
+        json_file.write_text("[not, json")
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = str(json_file)
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_package_name_stereotypes_and_properties(self) -> None:
+        """Name, stereotype list, and property map are applied to the package."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = '{"name":"SensorPkg","stereotypes":["Sensor"],"properties":{"CG_Visibility":"public"}}'
+
+            action.execute(args)
+
+            assert mock_package.name == "SensorPkg"
+            mock_package.add_stereotype.assert_called_once_with("Sensor", "Package")
+            mock_package.set_property_value.assert_called_once_with("CG_Visibility", "public")
+
+    def test_update_package_tags(self) -> None:
+        """The tags map is applied through set_property_value."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = '{"tags":{"Owner":"platform team"}}'
+
+            action.execute(args)
+
+            mock_package.set_property_value.assert_called_once_with("Owner", "platform team")
+
+    def test_update_package_registration(self) -> None:
+        """The update subcommand registers with path, --guid, --input, and inline attributes."""
+        import argparse
+
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        assert action.command_id == "update"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["update", "--path", "Sensors", "--input", "pkg.json"])
+        assert args.path == "Sensors"
+        assert args.input == "pkg.json"
+        assert args.guid is None
+        assert args.attributes is None

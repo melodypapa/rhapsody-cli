@@ -943,3 +943,179 @@ class TestClassUpdateAction:
             action.execute(args)
 
         assert "Either --path or --guid is required" in str(exc_info.value)
+
+    def test_update_class_input_file_not_found(self, tmp_path: Any) -> None:
+        """A missing --input file raises a user-facing error."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = str(tmp_path / "missing.json")
+            args.attributes = None
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "File not found" in str(exc_info.value)
+
+    def test_update_class_input_file_invalid_json(self, tmp_path: Any) -> None:
+        """An --input file with broken JSON raises a parse error."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        json_file = tmp_path / "broken.json"
+        json_file.write_text("{not json")
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = str(json_file)
+            args.attributes = None
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_class_attributes_argument_invalid_json(self) -> None:
+        """An inline attributes argument with broken JSON raises a parse error."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = "{not json"
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_class_attributes_argument_from_file(self, tmp_path: Any) -> None:
+        """A non-JSON attributes argument is treated as a JSON file path."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        json_file = tmp_path / "payload.json"
+        json_file.write_text('{"name":"Renamed"}')
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = str(json_file)
+
+            action.execute(args)
+
+            assert mock_class.name == "Renamed"
+
+    def test_update_class_attributes_argument_file_not_found(self) -> None:
+        """A non-JSON attributes argument pointing at a missing file raises."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = "no/such/file.json"
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "File not found" in str(exc_info.value)
+
+    def test_update_class_attributes_argument_file_invalid_json(self, tmp_path: Any) -> None:
+        """A non-JSON attributes argument pointing at broken JSON raises."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        json_file = tmp_path / "broken.json"
+        json_file.write_text("[not, json")
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = str(json_file)
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_class_stereotypes_and_tags(self) -> None:
+        """UTS_CLS_00007: stereotype list and tag map are applied to the class."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = '{"stereotypes":["Sensor","Device"],"tags":{"Strictness":"high"}}'
+
+            action.execute(args)
+
+            mock_class.add_stereotype.assert_any_call("Sensor", "Class")
+            mock_class.add_stereotype.assert_any_call("Device", "Class")
+            mock_class.set_property_value.assert_called_once_with("Strictness", "high")
+
+    def test_update_registration(self) -> None:
+        """The update subcommand registers with path, --guid, --input, and inline attributes."""
+        import argparse
+
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        assert action.command_id == "update"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["update", "--guid", "{ABC-123}", "--input", "x.json"])
+        assert args.guid == "{ABC-123}"
+        assert args.input == "x.json"
+        assert args.attributes is None
+
+    def test_update_class_without_any_data_is_a_noop(self) -> None:
+        """Neither --input nor attributes yields empty data; the element is untouched."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = None
+
+            action.execute(args)
+
+            mock_class.assert_not_called()
