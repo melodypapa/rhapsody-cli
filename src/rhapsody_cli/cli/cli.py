@@ -152,14 +152,18 @@ def main() -> None:
         # of calling sys.exit() directly.
         if namespace.format == "json":
             CliErrorEnvelope.emit(e.category, str(e), e.hint)
+        elif e.hint:
+            logger.error("%s\nHint: %s", e, e.hint)
         else:
-            logger.error(str(e))
+            logger.error("%s", e)
         sys.exit(e.exit_code)
     except Exception as e:
         if namespace.format == "json":
             CliErrorEnvelope.emit("internal", str(e), "")
         else:
-            logger.error("Command failed: %s", e)
+            # exc_info=True: this is an unexpected bug, so the stack trace is
+            # the diagnostic payload — log it (stderr + file), not just the message.
+            logger.exception("Command failed: %s", e)
         sys.exit(1)
 
 

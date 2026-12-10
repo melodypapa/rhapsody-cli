@@ -126,6 +126,62 @@ def test_main_generic_exception_exits_1() -> None:
     assert exc_info.value.code == 1
 
 
+def test_table_mode_error_logs_hint(capsys: pytest.CaptureFixture) -> None:
+    """Non-json formats surface the actionable hint, not just the message."""
+    entry = MagicMock()
+    entry.run.side_effect = CliExecutionError("boom", exit_code=4, category="validation", hint="check args")
+    namespace = MagicMock(format="table", verbose=False, entry=entry)
+    with patch("sys.argv", ["rhapsody-cli", "demo"]):
+        with patch("rhapsody_cli.cli.cli.build_registry", return_value={"demo": entry}):
+            with patch("rhapsody_cli.cli.cli.build_root_parser") as mock_build:
+                parser = MagicMock()
+                parser.parse_args.return_value = namespace
+                mock_build.return_value = parser
+                with pytest.raises(SystemExit) as exc_info:
+                    main()
+    assert exc_info.value.code == 4
+    err = capsys.readouterr().err
+    assert "boom" in err
+    assert "Hint: check args" in err
+    assert '"ok"' not in err  # no JSON envelope in table mode
+
+
+def test_table_mode_error_without_hint_keeps_message_only(capsys: pytest.CaptureFixture) -> None:
+    """Errors with no hint log the bare message (no dangling 'Hint:' line)."""
+    entry = MagicMock()
+    entry.run.side_effect = CliExecutionError("boom", exit_code=4)
+    namespace = MagicMock(format="table", verbose=False, entry=entry)
+    with patch("sys.argv", ["rhapsody-cli", "demo"]):
+        with patch("rhapsody_cli.cli.cli.build_registry", return_value={"demo": entry}):
+            with patch("rhapsody_cli.cli.cli.build_root_parser") as mock_build:
+                parser = MagicMock()
+                parser.parse_args.return_value = namespace
+                mock_build.return_value = parser
+                with pytest.raises(SystemExit) as exc_info:
+                    main()
+    assert exc_info.value.code == 4
+    err = capsys.readouterr().err
+    assert "boom" in err
+    assert "Hint:" not in err
+
+
+def test_generic_exception_logs_traceback(capsys: pytest.CaptureFixture) -> None:
+    """Unexpected crashes record the stack trace, not just the message."""
+    entry = MagicMock()
+    entry.run.side_effect = RuntimeError("kaboom")
+    namespace = MagicMock(format="table", verbose=False, entry=entry)
+    with patch("sys.argv", ["rhapsody-cli", "demo"]):
+        with patch("rhapsody_cli.cli.cli.build_registry", return_value={"demo": entry}):
+            with patch("rhapsody_cli.cli.cli.build_root_parser") as mock_build:
+                parser = MagicMock()
+                parser.parse_args.return_value = namespace
+                mock_build.return_value = parser
+                with pytest.raises(SystemExit) as exc_info:
+                    main()
+    assert exc_info.value.code == 1
+    assert "Traceback (most recent call last)" in capsys.readouterr().err
+
+
 def test_global_format_before_group_is_accepted() -> None:
     """--format as a root flag works in the leading position (consolidated)."""
     parser = build_root_parser(build_registry())
