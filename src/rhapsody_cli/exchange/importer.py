@@ -10,7 +10,7 @@ SWR_XCH_015: Diagram exchange order and graphical geometry
 """
 
 from functools import partial
-from typing import Callable, Dict, List, Optional, Tuple, TypedDict, TypeVar, cast
+from typing import Callable, Dict, List, Optional, Set, Tuple, TypedDict, TypeVar, cast
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
@@ -26,6 +26,7 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagr
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_element import IRPGraphElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_hyperlink import IRPHyperLink
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -330,18 +331,28 @@ class RhapsodyImporter(RhapsodyModelHelper):
             self._create_tree(element, child_spec, triples, diagrams)
 
     def _flush_diagrams(self, diagrams: List[_DiagramTask], triples: "List[_Triple]") -> None:
-        """Last import pass: replace old diagrams, then create and wire new ones."""
+        """Last import pass: merge or replace diagrams, then create and wire new ones."""
         while diagrams:
             parent, spec = diagrams.pop(0)
             element_type = cast(str, spec[ExchangeSchema.TYPE_KEY])
             name = cast(str, spec[ExchangeSchema.NAME_KEY])
             try:
                 existing = self.find_child_by_name(parent, element_type, name)
-                if existing is not None:
-                    existing.delete_from_project()
             except (AttributeError, RhapsodyRuntimeException) as exc:
                 self._skip(parent, spec, exc)
                 continue
+            if existing is not None and self.import_mode == "merge":
+                # Merge mode: the live diagram stays; wiring fills missing nodes.
+                self._record(False)
+                triples.append((parent, spec, existing, False))
+                self._wire_element(parent, spec, existing, False)
+                continue
+            if existing is not None:
+                try:
+                    existing.delete_from_project()
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._skip(parent, spec, exc)
+                    continue
             try:
                 element = self._create_element(parent, spec)
             except RhapsodyRuntimeException as exc:
@@ -1009,9 +1020,58 @@ class RhapsodyImporter(RhapsodyModelHelper):
             return defaults
         return cast(Tuple[int, int, int, int], values)
 
+    def _live_node_names(self, typed_diagram: IRPDiagram) -> Set[str]:
+        """Collect the element names that already have nodes in a live diagram.
+
+        Compared by leaf name (conservative): an unresolved path or a name
+        collision skips the YAML graphic instead of duplicating a node.
+        """
+        names: Set[str] = set()
+        graphics = self._read_current(lambda: typed_diagram.graphical_elements)
+        if graphics is None:
+            return names
+        try:
+            count = int(graphics.count)
+        except (AttributeError, TypeError, RhapsodyRuntimeException):
+            return names
+        for index in range(1, count + 1):
+            try:
+                node = cast(IRPGraphElement, graphics.get_item(index))
+                model = node.model_object
+                names.add(cast(str, model.name))
+            except (AttributeError, TypeError, RhapsodyRuntimeException):
+                continue
+        return names
+
+    def _populate(self, typed_diagram: IRPDiagram, elements: List[IRPModelElement]) -> None:
+        """Add ``elements`` to a diagram via populate_diagram (guarded)."""
+        if not elements:
+            return
+        try:
+            element_collection = self.app.create_new_collection()
+            relations = self.app.create_new_collection()
+            for resolved_element in elements:
+                element_collection.add_item(resolved_element)
+            self._try_call(
+                f"populate diagram '{typed_diagram.name}'",
+                partial(typed_diagram.populate_diagram, element_collection, relations, "among"),
+            )
+        except Exception as exc:
+            self._warn("Cannot populate diagram '%s' (%s); skipped", typed_diagram.name, exc)
+
     def _apply_diagram_extras(self, diagram: IRPModelElement, spec: Dict[str, object]) -> None:
-        """Populate a diagram with resolved elements and restore graphics."""
+        """Populate a diagram with resolved elements and restore graphics.
+
+        Merge mode on an existing diagram (any live nodes): live geometry wins,
+        YAML graphics add nodes only for elements the diagram does not show,
+        and ``populate_diagram`` fills elements that have neither a live node
+        nor a YAML graphic. A diagram without live nodes takes today's path.
+        """
         typed_diagram = cast(IRPDiagram, diagram)
+        existing_nodes: Set[str] = set()
+        if self.import_mode == "merge":
+            existing_nodes = self._live_node_names(typed_diagram)
+        merging = self.import_mode == "merge" and bool(existing_nodes)
         resolved: List[IRPModelElement] = []
         for name in cast(List[str], spec.get("elements", [])):
             resolved_element = self.resolve_classifier(name)
@@ -1020,19 +1080,13 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 continue
             resolved.append(resolved_element)
         graphics = cast(List[Dict[str, object]], spec.get(ExchangeSchema.GRAPHICS_KEY, []))
+        graphic_names = {str(graphic.get("model_element")).split("::")[-1] for graphic in graphics if graphic.get("model_element")}
         has_geometry = any(isinstance(g, dict) and g.get(ExchangeSchema.GEOMETRY_KEY) is not None for g in graphics)
-        if resolved and not has_geometry:
-            try:
-                elements = self.app.create_new_collection()
-                relations = self.app.create_new_collection()
-                for resolved_element in resolved:
-                    elements.add_item(resolved_element)
-                self._try_call(
-                    f"populate diagram '{typed_diagram.name}'",
-                    partial(typed_diagram.populate_diagram, elements, relations, "among"),
-                )
-            except Exception as exc:
-                self._warn("Cannot populate diagram '%s' (%s); skipped", typed_diagram.name, exc)
+        if merging:
+            missing = [resolved_element for resolved_element in resolved if resolved_element.name not in existing_nodes and resolved_element.name not in graphic_names]
+            self._populate(typed_diagram, missing)
+        elif resolved and not has_geometry:
+            self._populate(typed_diagram, resolved)
         for graphic in graphics:
             if graphic.get("type") == "IRPGraphEdge":
                 # Edges are relations between restored nodes; Rhapsody rejects
@@ -1046,6 +1100,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
             if model_element is None:
                 self._warn("Cannot resolve graphic model element '%s' for diagram '%s'; skipped", name, typed_diagram.name)
                 continue
+            if merging and model_element.name in existing_nodes:
+                continue  # live geometry wins (spec §5)
             x, y, width, height = self._geometry_tuple(graphic, name, typed_diagram.name)
             self._try_call(
                 f"restore graphic for '{name}'",

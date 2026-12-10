@@ -2063,3 +2063,112 @@ class TestMergeReferenceAppliers:
         requirement.requirement_id = "REQ-1"
         importer._apply_requirement_extras(requirement, {"requirement_id": "REQ-2"})
         assert requirement.requirement_id == "REQ-1"
+
+
+class TestMergeDiagrams:
+    """Merge mode keeps existing diagrams and adds only missing nodes."""
+
+    def _merge_importer(self) -> RhapsodyImporter:
+        importer = _make_importer(MagicMock())
+        importer.import_mode = "merge"
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wiring_created = False
+        return importer
+
+    def test_existing_diagram_is_not_deleted_in_merge(self) -> None:
+        importer = self._merge_importer()
+        existing = MagicMock()
+        existing.name = "D"
+        parent = MagicMock()
+        importer.find_child_by_name = MagicMock(return_value=existing)  # type: ignore[assignment]
+        triples: List[Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement], bool]] = []
+        importer._flush_diagrams([(parent, {"name": "D", "type": "ObjectModelDiagram"})], triples)
+        existing.delete_from_project.assert_not_called()
+        assert triples[-1][2] is existing
+        assert triples[-1][3] is False
+
+    def test_existing_diagram_is_replaced_in_apply(self) -> None:
+        importer = _make_importer(MagicMock())
+        importer.import_mode = "apply"
+        existing = MagicMock()
+        existing.name = "D"
+        parent = MagicMock()
+        importer.find_child_by_name = MagicMock(return_value=existing)  # type: ignore[assignment]
+        created = MagicMock()
+        importer._create_element = MagicMock(return_value=created)  # type: ignore[method-assign]
+        triples: List[Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement], bool]] = []
+        importer._flush_diagrams([(parent, {"name": "D", "type": "ObjectModelDiagram"})], triples)
+        existing.delete_from_project.assert_called_once()
+
+    def test_merge_keeps_live_geometry_and_adds_missing_nodes(self) -> None:
+        importer = self._merge_importer()
+        diagram = MagicMock()
+        diagram.name = "D"
+
+        def node(name: str) -> MagicMock:
+            node_item = MagicMock()
+            node_item.model_object.name = name
+            return node_item
+
+        graphics = MagicMock()
+        graphics.count = 2
+        graphics.get_item.side_effect = [node("Live"), node("Other")]
+        diagram.graphical_elements = graphics
+        yaml_target = MagicMock()
+        yaml_target.name = "New"
+        importer.resolve_classifier = MagicMock(return_value=yaml_target)  # type: ignore[assignment]
+        importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "graphics": [{"type": "IRPGraphNode", "model_element": "P::New", "geometry": {"x": 5, "y": 6, "width": 7, "height": 8}}]})
+        diagram.add_new_node_for_element.assert_called_once()
+        args = diagram.add_new_node_for_element.call_args.args
+        assert args[0] is yaml_target
+        assert args[1:] == (5, 6, 7, 8)
+
+    def test_merge_skips_graphics_for_live_nodes(self) -> None:
+        importer = self._merge_importer()
+        diagram = MagicMock()
+        diagram.name = "D"
+
+        def node(name: str) -> MagicMock:
+            node_item = MagicMock()
+            node_item.model_object.name = name
+            return node_item
+
+        graphics = MagicMock()
+        graphics.count = 1
+        graphics.get_item.side_effect = [node("Live")]
+        diagram.graphical_elements = graphics
+        yaml_target = MagicMock()
+        yaml_target.name = "Live"
+        importer.resolve_classifier = MagicMock(return_value=yaml_target)  # type: ignore[assignment]
+        importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "graphics": [{"type": "IRPGraphNode", "model_element": "P::Live"}]})
+        diagram.add_new_node_for_element.assert_not_called()
+
+    def test_merge_populates_only_elements_missing_from_live(self) -> None:
+        importer = self._merge_importer()
+        diagram = MagicMock()
+        diagram.name = "D"
+
+        def node(name: str) -> MagicMock:
+            node_item = MagicMock()
+            node_item.model_object.name = name
+            return node_item
+
+        graphics = MagicMock()
+        graphics.count = 1
+        graphics.get_item.side_effect = [node("Live")]
+        diagram.graphical_elements = graphics
+        live_element = MagicMock()
+        live_element.name = "Live"
+        new_element = MagicMock()
+        new_element.name = "New"
+        importer.resolve_classifier = MagicMock(side_effect=lambda name: live_element if name.endswith("Live") else new_element)  # type: ignore[assignment]
+
+        class _ListCollection(list):
+            def add_item(self, item: object) -> None:
+                self.append(item)
+
+        importer.app.create_new_collection.side_effect = _ListCollection
+        importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "elements": ["P::Live", "P::New"]})
+        populate_args = diagram.populate_diagram.call_args.args
+        added = list(populate_args[0])
+        assert [item.name for item in added] == ["New"]
