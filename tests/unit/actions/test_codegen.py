@@ -7,6 +7,8 @@ COM. build/clean have no element-level equivalent → validation error on
 `--scope element`.
 """
 
+import argparse
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -111,3 +113,38 @@ def test_root_parser_accepts_dry_run_for_every_codegen_subcommand() -> None:
     for subcommand in ("generate", "build", "clean"):
         namespace = parser.parse_args(["codegen", subcommand, "--dry-run"])
         assert namespace.dry_run is True
+
+
+def test_clean_rejects_scope_option() -> None:
+    """`codegen clean --scope` is rejected with a validation hint."""
+    import argparse
+
+    from rhapsody_cli.actions.codegen import CodegenCleanAction
+    from rhapsody_cli.exceptions import CliExecutionError
+
+    action = CodegenCleanAction()
+    args = argparse.Namespace(scope="element", dry_run=False, format="table")
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(args)
+
+    assert "codegen clean supports --scope project only" in str(exc_info.value)
+    assert "Omit --scope." in str(exc_info.value.hint)
+
+
+def test_clean_dry_run_prints_the_plan_without_com(capsys: pytest.CaptureFixture) -> None:
+    """--dry-run prints the planned COM call and never connects."""
+    import argparse
+
+    from rhapsody_cli.actions.codegen import CodegenCleanAction
+
+    action = CodegenCleanAction()
+    app = MagicMock()
+    args = argparse.Namespace(scope=None, dry_run=True, format="json")
+
+    with patch.object(action, "_connect_app", return_value=app):
+        action.execute(args)
+
+    app.clean.assert_not_called()
+    payload = json.loads(capsys.readouterr().out)
+    assert payload == {"planned": "clean()"}
