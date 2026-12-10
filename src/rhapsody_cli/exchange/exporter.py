@@ -81,12 +81,26 @@ class RhapsodyExporter(RhapsodyModelHelper):
         self._root_path = root_path if isinstance(root_path, str) else ""
         project_name = self._get_project_name(wrapped)
         children = self._collect_children(wrapped)
+        self.logger.info("Exporting package '%s'", self._root_path or "(unnamed)")
         model_list: List[Dict[str, object]] = []
-        for child in children:
+        total = len(children)
+        for index, child in enumerate(children, start=1):
             spec = self._export_element(child)
             if spec is not None:
                 self.exchange_stats["elements"] += 1
                 model_list.append(spec)
+            child_wrapper = self._wrap_if_needed(child)
+            try:
+                child_meta: Optional[str] = child_wrapper.meta_class
+            except Exception:
+                child_meta = None
+            self.logger.info(
+                "Exporting %d/%d: %s %s",
+                index,
+                total,
+                child_meta or "?",
+                self._safe_name(child_wrapper) or "?",
+            )
         return {
             ExchangeSchema.VERSION_KEY: ExchangeSchema.SCHEMA_VERSION,
             ExchangeSchema.PROJECT_KEY: project_name,

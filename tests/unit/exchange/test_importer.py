@@ -36,7 +36,8 @@ UTS_XCH_00100: the element description round-trips as a common field
 UTS_XCH_00102: a malformed document is rejected before anything is created
 """
 
-from typing import Dict, List, Optional, Tuple, cast
+import logging
+from typing import Dict, Generator, List, Optional, Tuple, cast
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
@@ -109,7 +110,7 @@ class TestGuardedOperationExtras:
         project = MagicMock()
         project.get_nested_elements.return_value = [classifier]
         importer = _make_importer(project=project)
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         operation = _UnsupportedFieldElement()
 
         # return_type resolves; the assignment itself must not raise out of here.
@@ -121,7 +122,7 @@ class TestGuardedOperationExtras:
 
     def test_rejected_is_static_warns_and_continues(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         operation = _UnsupportedFieldElement()
 
         importer._apply_operation_extras(cast("IRPOperation", operation), {"is_static": True})
@@ -158,7 +159,7 @@ class TestApplyRequirementExtrasGuarded:
 
     def test_body_warns_without_crashing(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         requirement = MagicMock()
         requirement.name = "swconfigreq_0"
 
@@ -175,7 +176,7 @@ class TestApplyTableViewUseOwnerScope:
 
     def test_use_owner_scope_warns_and_never_calls_the_stub(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         view = MagicMock()
         view.name = "SwPV09"
         view.set_use_owner_scope.side_effect = NotImplementedError("setUseOwnerScope is not exposed")
@@ -217,7 +218,7 @@ class TestApplyTagReadOnlyMembers:
 
     def test_base_and_from_profile_are_ignored_without_warning(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         tag = MagicMock()
         tag.name = "InputPackage"
 
@@ -247,7 +248,7 @@ class TestApplyTagsUsesTagValue:
     def test_missing_local_tag_is_skipped_silently(self) -> None:
         """Mirrors Java setModelElementTagVaue: no getTag result means no write."""
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         element = MagicMock()
         element.name = "SwSubSysName"
         element.get_tag.return_value = None
@@ -274,7 +275,7 @@ class TestApplyTagsUsesTagValue:
 
     def test_tag_rejection_is_warned_and_skipped(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         element = MagicMock()
         element.name = "SwSubSysName"
         tag = MagicMock()
@@ -344,7 +345,7 @@ class TestResolveClassifierByPath:
         importer = _make_importer(project=MagicMock())
         port = MagicMock()
         port.name = "p1"
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
 
         importer._apply_port_extras(cast("IRPPort", port), {"provided_interfaces": ["Missing::Iface"]})
 
@@ -355,7 +356,7 @@ class TestResolveClassifierByPath:
 
     def test_document_project_name_is_not_recorded_as_unresolved(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._document_project_name = "SomeProject"
 
         assert importer.resolve_classifier("SomeProject") is None
@@ -424,7 +425,7 @@ class TestApplyStereotypesGuarded:
 
     def test_rejected_stereotype_is_skipped_and_warned(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         element = MagicMock()
         element.name = "SwSubSysName"
         element.meta_class = "Package"
@@ -464,7 +465,7 @@ class TestDiagramExtrasWarnOnUnresolvedElements:
 
     def test_unresolved_element_name_is_warned(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         diagram = MagicMock()
         diagram.name = "omd"
 
@@ -476,7 +477,7 @@ class TestDiagramExtrasWarnOnUnresolvedElements:
 
     def test_unresolved_graphic_model_element_is_warned(self) -> None:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         diagram = MagicMock()
         diagram.name = "seq"
 
@@ -492,7 +493,7 @@ class TestDiagramGeometryImport:
 
     def _diagram_with_target(self) -> Tuple[MagicMock, MagicMock, RhapsodyImporter]:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         diagram = MagicMock()
         diagram.name = "omd"
         target = MagicMock()
@@ -565,7 +566,7 @@ class TestDiagramImportOrder:
 
     def _importer_with_root(self) -> Tuple[RhapsodyImporter, MagicMock]:
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         root = MagicMock()
         root.get_nested_elements.return_value = []
         return importer, root
@@ -964,7 +965,7 @@ class TestApplyObjectExtras:
 
     def test_already_typed_object_skips_rejected_com_write(self) -> None:
         importer = _make_importer(project=self._project_with_class("SwSubSysName"))
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         obj = self._AlreadyTypedObject("SwSubSysName")
 
         importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
@@ -983,7 +984,7 @@ class TestApplyObjectExtras:
 
     def test_different_classifier_is_deferred_until_the_final_pass(self) -> None:
         importer = _make_importer(project=self._project_with_class("SwSubSysName"))
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._deferred_classifiers = []
         obj = self._AlreadyTypedObject("OtherClass")
 
@@ -1056,7 +1057,7 @@ class TestApplyGeneralizationExtras:
         assert generalization.derived_class is parent
         assert generalization.base_class is base
         assert generalization.visibility == "public"
-        assert generalization.is_virtual is True
+        assert generalization.is_virtual == True  # noqa: E712 - wrapper stores int(0/1)
 
     def test_unsupported_fields_are_skipped(self) -> None:
         """A COM build without these members must not abort the import."""
@@ -1177,7 +1178,7 @@ class TestApplyPortExtras:
         project = MagicMock()
         project.get_nested_elements.return_value = [contract]
         importer = _make_importer(project=project)
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._deferred_contracts = []
         port = MagicMock()
         port.name = "p1"
@@ -1218,7 +1219,7 @@ class TestApplyPortExtras:
         project = MagicMock()
         project.get_nested_elements.return_value = [iface]
         importer = _make_importer(project=project)
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._deferred_interfaces = []
         port = MagicMock()
         port.name = "p1"
@@ -1521,7 +1522,7 @@ class TestNewMetaclasses:
     def test_requirement_extras_set_id_and_warn_on_body(self) -> None:
         """requirement_id is written; body warns (pywin32 has no IRPRequirement.body)."""
         importer = _make_importer()
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         requirement = MagicMock()
 
         importer._apply_requirement_extras(cast("IRPRequirement", requirement), {"requirement_id": "REQ-7", "body": "text"})
@@ -1838,7 +1839,7 @@ class TestRejectedTagDoesNotAbortImport:
         element.name = "SwSys"
         element.get_tag.return_value = MagicMock()
         element.set_tag_value.side_effect = [RhapsodyRuntimeException("0x80040002"), None]
-        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
 
         importer.apply_tags(element, {"IntendedUse": "SwSystem", "Other": "x"})
 
@@ -1858,3 +1859,352 @@ class TestAssociationEndCreationMetaclass:
         importer._process_element(parent, {"name": "link", "type": "Association"})
 
         parent.add_new_aggr.assert_called_once_with("Association", "link")
+
+
+class TestMergeGates:
+    """Merge mode fills gaps only; apply mode writes unconditionally."""
+
+    def _merge_importer(self, project: Optional[IRPModelElement] = None) -> RhapsodyImporter:
+        importer = _make_importer(project)
+        importer.import_mode = "merge"
+        return importer
+
+    def test_should_fill_lets_empty_values_through(self) -> None:
+        assert self._merge_importer()._should_fill(None) is True
+        assert self._merge_importer()._should_fill("") is True
+
+    def test_should_fill_blocks_set_values_in_merge_mode(self) -> None:
+        importer = self._merge_importer()
+        assert importer._should_fill("public") is False
+
+    def test_apply_mode_always_fills(self) -> None:
+        importer = _make_importer()
+        importer.import_mode = "apply"
+        assert importer._should_fill("public") is True
+
+    def test_bool_gate_is_upgrade_only(self) -> None:
+        importer = self._merge_importer()
+        assert importer._should_fill_bool(False, True) is True
+        assert importer._should_fill_bool(0, True) is True
+        assert importer._should_fill_bool(True, False) is False
+        assert importer._should_fill_bool(False, False) is False
+
+    def test_description_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer(project=MagicMock())
+        element = MagicMock()
+        element.name = "X"
+        element.description = ""
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wire_element(MagicMock(), {"name": "X", "type": "Class", "description": "from yaml"}, element, False)
+        assert element.description == "from yaml"
+        assert importer.exchange_stats["filled"] == 1
+
+    def test_description_kept_when_live_set(self) -> None:
+        importer = self._merge_importer(project=MagicMock())
+        element = MagicMock()
+        element.name = "X"
+        element.description = "live text"
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wire_element(MagicMock(), {"name": "X", "type": "Class", "description": "from yaml"}, element, False)
+        assert element.description == "live text"
+        assert importer.exchange_stats["filled"] == 0
+
+    def test_tags_keep_nonempty_live_values_in_merge(self) -> None:
+        importer = self._merge_importer(project=MagicMock())
+        element = MagicMock()
+        element.name = "X"
+        live_tag = MagicMock()
+        live_tag.value = "live"
+        element.get_tag.return_value = live_tag
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wire_element(MagicMock(), {"name": "X", "type": "Class", "tags": {"status": "yaml"}}, element, False)
+        element.set_tag_value.assert_not_called()
+
+
+class TestMergeStructuralAppliers:
+    """Merge gates on Operation/Attribute/Argument/Type/Object fields."""
+
+    def _merge_importer(self) -> RhapsodyImporter:
+        importer = _make_importer(MagicMock())
+        importer.import_mode = "merge"
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wiring_created = False
+        return importer
+
+    def test_operation_is_static_upgrade_only(self) -> None:
+        importer = self._merge_importer()
+        operation = MagicMock()
+        operation.name = "run"
+        operation.is_static = 0
+        importer._apply_operation_extras(operation, {"is_static": True})
+        assert operation.is_static == True  # noqa: E712 - gate opened for the upgrade
+
+    def test_operation_is_static_never_downgrades(self) -> None:
+        importer = self._merge_importer()
+        operation = MagicMock()
+        operation.name = "run"
+        operation.is_static = 1
+        importer._apply_operation_extras(operation, {"is_static": False})
+        assert operation.is_static == 1
+
+    def test_attribute_multiplicity_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer()
+        attribute = MagicMock()
+        attribute.name = "speed"
+        attribute.multiplicity = ""
+        importer._apply_attribute_extras(attribute, {"multiplicity": "0..*"})
+        assert attribute.multiplicity == "0..*"
+        assert importer.exchange_stats is not None
+        assert importer.exchange_stats["filled"] == 1
+
+    def test_attribute_multiplicity_kept_when_live_set(self) -> None:
+        importer = self._merge_importer()
+        attribute = MagicMock()
+        attribute.name = "speed"
+        attribute.multiplicity = "1"
+        importer._apply_attribute_extras(attribute, {"multiplicity": "0..*"})
+        assert attribute.multiplicity == "1"
+        assert importer.exchange_stats is not None
+        assert importer.exchange_stats["filled"] == 0
+
+    def test_type_kind_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer()
+        type_element = MagicMock()
+        type_element.name = "Colors"
+        type_element.kind = ""
+        importer._apply_type_extras(type_element, {"kind": "Enumeration"})
+        assert type_element.kind == "Enumeration"
+
+    def test_type_kind_kept_when_live_set(self) -> None:
+        importer = self._merge_importer()
+        type_element = MagicMock()
+        type_element.name = "Colors"
+        type_element.kind = "Structure"
+        importer._apply_type_extras(type_element, {"kind": "Enumeration"})
+        assert type_element.kind == "Structure"
+
+    def test_object_classifier_kept_when_live_has_one(self) -> None:
+        importer = self._merge_importer()
+        obj = MagicMock()
+        obj.name = "part"
+        live_class = MagicMock()
+        live_class.name = "LiveClass"
+        obj.other_class = live_class
+        yaml_class = MagicMock()
+        yaml_class.name = "YamlClass"
+        importer.resolve_classifier = MagicMock(return_value=yaml_class)  # type: ignore[method-assign]
+        importer._apply_object_extras(obj, {"classifier": "YamlClass"})
+        assert importer._deferred_classifiers == []
+
+
+class TestMergeReferenceAppliers:
+    """Merge gates on reference and scalar appliers."""
+
+    def _merge_importer(self) -> RhapsodyImporter:
+        importer = _make_importer(MagicMock())
+        importer.import_mode = "merge"
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wiring_created = False
+        return importer
+
+    def test_dependency_depends_on_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer()
+        dependency = MagicMock()
+        dependency.name = "dep"
+        dependency.depends_on = None
+        target = MagicMock()
+        target.name = "Target"
+        importer.resolve_classifier = MagicMock(return_value=target)  # type: ignore[method-assign]
+        importer._apply_dependency_extras(dependency, {"depends_on": "Target"}, MagicMock())
+        assert dependency.depends_on == target
+
+    def test_dependency_depends_on_kept_when_live_set(self) -> None:
+        importer = self._merge_importer()
+        dependency = MagicMock()
+        dependency.name = "dep"
+        live = MagicMock()
+        live.name = "Live"
+        dependency.depends_on = live
+        importer.resolve_classifier = MagicMock(return_value=MagicMock())  # type: ignore[method-assign]
+        importer._apply_dependency_extras(dependency, {"depends_on": "Other"}, MagicMock())
+        assert dependency.depends_on == live
+
+    def test_generalization_visibility_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer()
+        generalization = MagicMock()
+        generalization.name = "gen"
+        generalization.visibility = ""
+        generalization.base_class = None
+        generalization.is_virtual = 0
+        importer.resolve_classifier = MagicMock(return_value=MagicMock())  # type: ignore[method-assign]
+        importer._apply_generalization_extras(generalization, {"visibility": "public", "base_class": "Base"}, MagicMock())
+        assert generalization.visibility == "public"
+
+    def test_relation_is_navigable_upgrade_only(self) -> None:
+        importer = self._merge_importer()
+        relation = MagicMock()
+        relation.name = "rel"
+        relation.is_navigable = 0
+        importer._apply_relation_extras(relation, {"is_navigable": True}, MagicMock())
+        assert relation.is_navigable == True  # noqa: E712
+
+    def test_hyperlink_url_filled_when_live_empty(self) -> None:
+        importer = self._merge_importer()
+        link = MagicMock()
+        link.name = "link"
+        link.url = ""
+        link.target = None
+        importer._apply_hyperlink_extras(link, {"url": "https://example.com", "target": "T"})
+        assert link.url == "https://example.com"
+
+    def test_requirement_id_kept_when_live_set(self) -> None:
+        importer = self._merge_importer()
+        requirement = MagicMock()
+        requirement.name = "req"
+        requirement.requirement_id = "REQ-1"
+        importer._apply_requirement_extras(requirement, {"requirement_id": "REQ-2"})
+        assert requirement.requirement_id == "REQ-1"
+
+
+class TestMergeDiagrams:
+    """Merge mode keeps existing diagrams and adds only missing nodes."""
+
+    def _merge_importer(self) -> RhapsodyImporter:
+        importer = _make_importer(MagicMock())
+        importer.import_mode = "merge"
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wiring_created = False
+        return importer
+
+    def test_existing_diagram_is_not_deleted_in_merge(self) -> None:
+        importer = self._merge_importer()
+        existing = MagicMock()
+        existing.name = "D"
+        parent = MagicMock()
+        importer.find_child_by_name = MagicMock(return_value=existing)  # type: ignore[method-assign]
+        triples: List[Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement], bool]] = []
+        importer._flush_diagrams([(parent, {"name": "D", "type": "ObjectModelDiagram"})], triples)
+        existing.delete_from_project.assert_not_called()
+        assert triples[-1][2] is existing
+        assert triples[-1][3] is False
+
+    def test_existing_diagram_is_replaced_in_apply(self) -> None:
+        importer = _make_importer(MagicMock())
+        importer.import_mode = "apply"
+        existing = MagicMock()
+        existing.name = "D"
+        parent = MagicMock()
+        importer.find_child_by_name = MagicMock(return_value=existing)  # type: ignore[method-assign]
+        created = MagicMock()
+        importer._create_element = MagicMock(return_value=created)  # type: ignore[method-assign]
+        triples: List[Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement], bool]] = []
+        importer._flush_diagrams([(parent, {"name": "D", "type": "ObjectModelDiagram"})], triples)
+        existing.delete_from_project.assert_called_once()
+
+    def test_merge_keeps_live_geometry_and_adds_missing_nodes(self) -> None:
+        importer = self._merge_importer()
+        diagram = MagicMock()
+        diagram.name = "D"
+
+        def node(name: str) -> MagicMock:
+            node_item = MagicMock()
+            node_item.model_object.name = name
+            return node_item
+
+        graphics = MagicMock()
+        graphics.count = 2
+        graphics.get_item.side_effect = [node("Live"), node("Other")]
+        diagram.graphical_elements = graphics
+        yaml_target = MagicMock()
+        yaml_target.name = "New"
+        importer.resolve_classifier = MagicMock(return_value=yaml_target)  # type: ignore[method-assign]
+        graphic = {"type": "IRPGraphNode", "model_element": "P::New", "geometry": {"x": 5, "y": 6, "width": 7, "height": 8}}
+        importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "graphics": [graphic]})
+        diagram.add_new_node_for_element.assert_called_once()
+        args = diagram.add_new_node_for_element.call_args.args
+        assert args[0] is yaml_target
+        assert args[1:] == (5, 6, 7, 8)
+
+    def test_merge_skips_graphics_for_live_nodes(self) -> None:
+        importer = self._merge_importer()
+        diagram = MagicMock()
+        diagram.name = "D"
+
+        def node(name: str) -> MagicMock:
+            node_item = MagicMock()
+            node_item.model_object.name = name
+            return node_item
+
+        graphics = MagicMock()
+        graphics.count = 1
+        graphics.get_item.side_effect = [node("Live")]
+        diagram.graphical_elements = graphics
+        yaml_target = MagicMock()
+        yaml_target.name = "Live"
+        importer.resolve_classifier = MagicMock(return_value=yaml_target)  # type: ignore[method-assign]
+        importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "graphics": [{"type": "IRPGraphNode", "model_element": "P::Live"}]})
+        diagram.add_new_node_for_element.assert_not_called()
+
+    def test_merge_populates_only_elements_missing_from_live(self) -> None:
+        importer = self._merge_importer()
+        diagram = MagicMock()
+        diagram.name = "D"
+
+        def node(name: str) -> MagicMock:
+            node_item = MagicMock()
+            node_item.model_object.name = name
+            return node_item
+
+        graphics = MagicMock()
+        graphics.count = 1
+        graphics.get_item.side_effect = [node("Live")]
+        diagram.graphical_elements = graphics
+        live_element = MagicMock()
+        live_element.name = "Live"
+        new_element = MagicMock()
+        new_element.name = "New"
+        importer.resolve_classifier = MagicMock(side_effect=lambda name: live_element if name.endswith("Live") else new_element)  # type: ignore[method-assign]
+
+        class _ListCollection(List[object]):
+            def add_item(self, item: object) -> None:
+                self.append(item)
+
+        cast(MagicMock, importer.app).create_new_collection.side_effect = _ListCollection
+        importer._apply_diagram_extras(diagram, {"name": "D", "type": "ObjectModelDiagram", "elements": ["P::Live", "P::New"]})
+        populate_args = diagram.populate_diagram.call_args.args
+        added = list(populate_args[0])
+        assert [item.name for item in added] == ["New"]
+
+
+class TestImportProgress:
+    """Progress counters: per-top-level INFO lines with cumulative element counts."""
+
+    @pytest.fixture(autouse=True)
+    def _restore_propagation(self) -> "Generator[None, None, None]":
+        """CliLoggingConfigurator.configure() sets rhapsody_cli.propagate=False globally;
+        caplog needs propagation to root, so re-enable it for the duration of the test."""
+        chain_logger = logging.getLogger("rhapsody_cli")
+        core_logger = logging.getLogger("rhapsody_cli.exchange.core")
+        saved = (chain_logger.propagate, core_logger.propagate)
+        chain_logger.propagate = True
+        core_logger.propagate = True
+        yield
+        chain_logger.propagate, core_logger.propagate = saved
+
+    def test_top_level_progress_lines(self, caplog: pytest.LogCaptureFixture) -> None:
+        importer = _make_importer(MagicMock())
+        importer.import_mode = "apply"
+        packages: Dict[str, object] = {}
+
+        def fake_create_package(parent: object, name: str) -> object:
+            importer._record(True)  # creation paths record exactly once
+            return packages.setdefault(name, MagicMock(name=name))
+
+        importer.find_or_create_package = fake_create_package  # type: ignore[assignment]
+        importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._progress_total = 2
+        importer._progress_top_total = 2
+        importer._progress_top_done = 0
+        with caplog.at_level("INFO", logger="rhapsody_cli.exchange.core"):
+            importer._create_tree(MagicMock(), {"name": "A", "type": "Package"}, [], [], top_level=True)
+        assert "Processing 1/2 top-level (1/2 elements): Package A" in caplog.text

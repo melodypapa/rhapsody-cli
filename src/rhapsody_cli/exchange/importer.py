@@ -10,12 +10,13 @@ SWR_XCH_015: Diagram exchange order and graphical geometry
 """
 
 from functools import partial
-from typing import Callable, Dict, List, Optional, Tuple, TypedDict, Union, cast
+from typing import Callable, Dict, List, Optional, Set, Tuple, TypedDict, TypeVar, cast
 
 from rhapsody_cli.exceptions import RhapsodyRuntimeException
 from rhapsody_cli.exchange.core import RhapsodyModelHelper
 from rhapsody_cli.exchange.schema import ExchangeSchema
 from rhapsody_cli.exchange.validation import ExchangeDocumentValidator
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_argument import IRPArgument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_attribute import IRPAttribute
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
@@ -24,6 +25,8 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_dependency import IRPDe
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_diagram import IRPDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event import IRPEvent
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_event_reception import IRPEventReception
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_generalization import IRPGeneralization
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_graph_element import IRPGraphElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_hyperlink import IRPHyperLink
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_instance import IRPInstance
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
@@ -36,12 +39,15 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_table_view import IRPTa
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_tag import IRPTag
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_type import IRPType
 
-# (owning container, element document, found/created element — None when skipped)
-_Triple = Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement]]
+# (owning container, element document, found/created element — None when skipped,
+# created flag — False when the element already existed)
+_Triple = Tuple[IRPModelElement, Dict[str, object], Optional[IRPModelElement], bool]
 _DeferredInterface = Tuple[IRPPort, IRPClass, str, bool]
 _DeferredClassifier = Tuple[IRPInstance, IRPClassifier, str]
 _DeferredContract = Tuple[IRPPort, IRPClass, str]
 _DiagramTask = Tuple[IRPModelElement, Dict[str, object]]
+
+_T = TypeVar("_T")
 
 
 class _ImportStats(TypedDict):
@@ -50,6 +56,7 @@ class _ImportStats(TypedDict):
     created: int
     found: int
     skipped: int
+    filled: int
     warnings: List[str]
     unresolved: List[Dict[str, str]]
 
@@ -73,6 +80,20 @@ class RhapsodyImporter(RhapsodyModelHelper):
 
     #: Document project name; references to it are container metadata, not elements.
     _document_project_name: str = ""
+
+    #: Set by _wire_element; merge tallies only fill writes on pre-existing elements.
+    _wiring_created: bool = True
+
+    #: Progress counters (set by import_template; 0 outside a full import).
+    _progress_total: int = 0
+    _progress_top_total: int = 0
+    _progress_top_done: int = 0
+
+    #: Wiring semantics: "apply" overwrites fields and replaces matching diagrams
+    #: (legacy behavior); "merge" keeps live values and only fills gaps.
+    #: Class default is "apply" so direct API users keep legacy semantics; the
+    #: CLI forwards its own --mode default (merge) explicitly on every run.
+    import_mode: str = "apply"
 
     def import_template(self, data: Dict[str, object], root_element: IRPModelElement) -> _ImportStats:
         """Import elements from data['rhapsody-model'] as children of root_element.
@@ -101,17 +122,21 @@ class RhapsodyImporter(RhapsodyModelHelper):
         ExchangeDocumentValidator.validate_document(data)
         project_name = data.get(ExchangeSchema.PROJECT_KEY)
         self._document_project_name = str(project_name) if isinstance(project_name, str) else ""
-        self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": []}
+        self.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         self._deferred_interfaces = []
         self._deferred_classifiers = []
         self._deferred_contracts = []
         self.project = root_element  # type: ignore[assignment]
         triples: List[_Triple] = []
         diagrams: List[_DiagramTask] = []
-        for spec in cast(List[Dict[str, object]], data.get(ExchangeSchema.RHAPSODY_MODEL_KEY, [])):
-            self._create_tree(root_element, spec, triples, diagrams)
-        for parent, spec, element in triples:
-            self._wire_element(parent, spec, element)
+        top_specs = cast(List[Dict[str, object]], data.get(ExchangeSchema.RHAPSODY_MODEL_KEY, []))
+        self._progress_total = sum(ExchangeDocumentValidator.count_elements(spec) for spec in top_specs)
+        self._progress_top_total = len(top_specs)
+        self._progress_top_done = 0
+        for spec in top_specs:
+            self._create_tree(root_element, spec, triples, diagrams, top_level=True)
+        for parent, spec, element, created in triples:
+            self._wire_element(parent, spec, element, created)
         for port, iface, name, provided in self._deferred_interfaces:
             call = partial(port.add_provided_interface if provided else port.add_required_interface, iface)
             self._try_call(f"add {'provided' if provided else 'required'} interface '{name}'", call)
@@ -139,30 +164,37 @@ class RhapsodyImporter(RhapsodyModelHelper):
         if self.exchange_stats is not None:
             self.exchange_stats["created" if created else "found"] += 1
 
-    def _set_field(self, element: IRPModelElement, field: str, value: Union[str, bool, int, IRPModelElement], description: str) -> None:
-        """Assign an optional COM field with explicit named access; skip rejections.
-
-        Legacy helper for the handlers outside the typed restructure scope
-        (Generalization, Argument). In-scope handlers assign wrapper properties
-        directly under their own guarded try/except blocks.
-        """
+    def _read_current(self, read: Callable[[], "_T"]) -> Optional["_T"]:
+        """Read one live value for the merge gate; unreadable counts as unset."""
         try:
-            if field == "description":
-                element.description = cast(str, value)
-            elif field == "type":
-                element.type = value  # type: ignore[attr-defined]
-            elif field == "visibility":
-                element.visibility = value  # type: ignore[attr-defined]
-            elif field == "is_virtual":
-                element.is_virtual = cast(bool, value)  # type: ignore[attr-defined]
-            elif field == "derived_class":
-                element.derived_class = cast(IRPModelElement, value)  # type: ignore[attr-defined]
-            elif field == "base_class":
-                element.base_class = cast(IRPModelElement, value)  # type: ignore[attr-defined]
-            else:
-                self._warn("Cannot set %s on '%s' (field '%s' has no named setter); skipped", description, element.name, field)
-        except (AttributeError, RhapsodyRuntimeException) as exc:
-            self._warn("Cannot set %s on '%s' (%s); skipped", description, element.name, exc)
+            return read()
+        except (AttributeError, RhapsodyRuntimeException):
+            return None
+
+    def _should_fill(self, current: object) -> bool:
+        """Merge gate for plain fields: apply always writes; merge writes only when live is unset."""
+        if self.import_mode != "merge":
+            return True
+        if current is None or current == "":
+            self._tally_fill()
+            return True
+        return False
+
+    def _should_fill_bool(self, current: object, value: object) -> bool:
+        """Merge gate for bool fields: upgrade-only (False is the unset state)."""
+        if self.import_mode != "merge":
+            return True
+        if value is not True:
+            return False
+        if not current:
+            self._tally_fill()
+            return True
+        return False
+
+    def _tally_fill(self) -> None:
+        """Count one gate-opened write on a pre-existing element (merge mode only)."""
+        if self.import_mode == "merge" and not self._wiring_created and self.exchange_stats is not None:
+            self.exchange_stats["filled"] += 1
 
     def apply_tags(self, element: IRPModelElement, tags: Dict[str, str]) -> None:
         """Apply tags one by one, so one rejected key cannot abort the import.
@@ -184,6 +216,13 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 continue
             if tag is None:
                 continue
+            if self.import_mode == "merge":
+                try:
+                    current_value = tag.value
+                except (AttributeError, RhapsodyRuntimeException):
+                    current_value = None
+                if current_value not in (None, ""):
+                    continue  # live tag value wins (spec §3)
             try:
                 element.set_tag_value(tag, str(value))
             except (AttributeError, RhapsodyRuntimeException) as exc:
@@ -278,46 +317,73 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 self.exchange_stats["unresolved"].append({"name": name})
         return element
 
-    def _create_tree(self, parent: IRPModelElement, spec: Dict[str, object], triples: "List[_Triple]", diagrams: "Optional[List[_DiagramTask]]" = None) -> None:
+    def _create_tree(self, parent: IRPModelElement, spec: Dict[str, object], triples: "List[_Triple]", diagrams: "Optional[List[_DiagramTask]]" = None, top_level: bool = False) -> None:
         """Phase 1: create non-diagram elements; queue diagrams for the last pass."""
         if diagrams is None:
             diagrams = []
         if ExchangeSchema.is_diagram_type(cast(str, spec.get(ExchangeSchema.TYPE_KEY, ""))):
             diagrams.append((parent, spec))
             return
+        created_before = self.exchange_stats["created"] if self.exchange_stats is not None else 0
+        found_before = self.exchange_stats["found"] if self.exchange_stats is not None else 0
         try:
             element = self._create_element(parent, spec)
         except RhapsodyRuntimeException as exc:
             # Rhapsody refused this type under this container: report it, drop
             # its subtree and keep importing the siblings.
             self._skip(parent, spec, exc)
-            triples.append((parent, spec, None))
+            triples.append((parent, spec, None, False))
             return
-        triples.append((parent, spec, element))
+        created = not (self.exchange_stats is not None and self.exchange_stats["found"] > found_before and self.exchange_stats["created"] == created_before)
+        triples.append((parent, spec, element, created))
+        if top_level:
+            self._progress_top_done += 1
+            done_elements = 0
+            if self.exchange_stats is not None:
+                done_elements = self.exchange_stats["created"] + self.exchange_stats["found"]
+            self.logger.info(
+                "Processing %d/%d top-level (%d/%d elements): %s %s",
+                self._progress_top_done,
+                self._progress_top_total,
+                done_elements,
+                self._progress_total,
+                spec.get(ExchangeSchema.TYPE_KEY),
+                spec.get(ExchangeSchema.NAME_KEY),
+            )
         for child_spec in cast(List[Dict[str, object]], spec.get(ExchangeSchema.CHILDREN_KEY, [])):
             self._create_tree(element, child_spec, triples, diagrams)
 
     def _flush_diagrams(self, diagrams: List[_DiagramTask], triples: "List[_Triple]") -> None:
-        """Last import pass: replace old diagrams, then create and wire new ones."""
+        """Last import pass: merge or replace diagrams, then create and wire new ones."""
         while diagrams:
             parent, spec = diagrams.pop(0)
             element_type = cast(str, spec[ExchangeSchema.TYPE_KEY])
             name = cast(str, spec[ExchangeSchema.NAME_KEY])
             try:
                 existing = self.find_child_by_name(parent, element_type, name)
-                if existing is not None:
-                    existing.delete_from_project()
             except (AttributeError, RhapsodyRuntimeException) as exc:
                 self._skip(parent, spec, exc)
                 continue
+            if existing is not None and self.import_mode == "merge":
+                # Merge mode: the live diagram stays; wiring fills missing nodes.
+                self._record(False)
+                triples.append((parent, spec, existing, False))
+                self._wire_element(parent, spec, existing, False)
+                continue
+            if existing is not None:
+                try:
+                    existing.delete_from_project()
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._skip(parent, spec, exc)
+                    continue
             try:
                 element = self._create_element(parent, spec)
             except RhapsodyRuntimeException as exc:
                 self._skip(parent, spec, exc)
-                triples.append((parent, spec, None))
+                triples.append((parent, spec, None, False))
                 continue
             start = len(triples)
-            triples.append((parent, spec, element))
+            triples.append((parent, spec, element, True))
             for child_spec in cast(List[Dict[str, object]], spec.get(ExchangeSchema.CHILDREN_KEY, [])):
                 self._create_tree(element, child_spec, triples, diagrams)
             for triple in triples[start:]:
@@ -409,20 +475,23 @@ class RhapsodyImporter(RhapsodyModelHelper):
             return self.find_or_create_constraint(parent, name)
         return self._create_generic(parent, element_type, name)
 
-    def _wire_element(self, parent: IRPModelElement, spec: Dict[str, object], element: Optional[IRPModelElement]) -> None:
+    def _wire_element(self, parent: IRPModelElement, spec: Dict[str, object], element: Optional[IRPModelElement], created: bool = True) -> None:
         """Phase 2: apply common properties and type-specific reference wiring."""
         if element is None:
             return
+        self._wiring_created = created
         element_type = ExchangeSchema.normalize_type(cast(str, spec[ExchangeSchema.TYPE_KEY]))
 
         # Common properties
         self.apply_stereotypes(element, cast(List[str], spec.get("stereotypes", [])))
         self.apply_tags(element, cast(Dict[str, str], spec.get("tags", {})))
         if ExchangeSchema.DESCRIPTION_KEY in spec:
-            try:
-                element.description = cast(str, spec[ExchangeSchema.DESCRIPTION_KEY])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set description on '%s' (%s); skipped", element.name, exc)
+            current_description = self._read_current(lambda: element.description)
+            if self._should_fill(current_description):
+                try:
+                    element.description = cast(str, spec[ExchangeSchema.DESCRIPTION_KEY])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set description on '%s' (%s); skipped", element.name, exc)
 
         # Type-specific extras
         if element_type == "Operation":
@@ -470,89 +539,114 @@ class RhapsodyImporter(RhapsodyModelHelper):
         triples: List[_Triple] = []
         diagrams: List[_DiagramTask] = []
         self._create_tree(parent, spec, triples, diagrams)
-        for triple_parent, triple_spec, element in triples:
-            self._wire_element(triple_parent, triple_spec, element)
+        for triple_parent, triple_spec, element, created in triples:
+            self._wire_element(triple_parent, triple_spec, element, created)
         self._flush_diagrams(diagrams, triples)
         return triples[0][2] if triples else None
 
     def _apply_operation_extras(self, operation: IRPOperation, spec: Dict[str, object]) -> None:
         """Apply Operation-specific fields: return_type, is_static, arguments."""
         if "return_type" in spec:
-            return_type = cast(str, spec["return_type"])
-            classifier = self.resolve_classifier(return_type, "Type")
-            if classifier is not None:
-                try:
-                    operation.returns = cast(IRPClassifier, classifier)
-                except (AttributeError, RhapsodyRuntimeException) as exc:
-                    self._warn("Cannot set return_type on '%s' (%s); skipped", operation.name, exc)
-            else:
-                self._warn(
-                    "Cannot resolve return_type '%s' for operation '%s'",
-                    return_type,
-                    operation.name,
-                )
+            current_returns = self._read_current(lambda: operation.returns)
+            if self._should_fill(current_returns):
+                return_type = cast(str, spec["return_type"])
+                classifier = self.resolve_classifier(return_type, "Type")
+                if classifier is not None:
+                    try:
+                        operation.returns = cast(IRPClassifier, classifier)
+                    except (AttributeError, RhapsodyRuntimeException) as exc:
+                        self._warn("Cannot set return_type on '%s' (%s); skipped", operation.name, exc)
+                else:
+                    self._warn(
+                        "Cannot resolve return_type '%s' for operation '%s'",
+                        return_type,
+                        operation.name,
+                    )
         if "is_static" in spec:
-            try:
-                operation.is_static = cast(bool, spec["is_static"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set is_static on '%s' (%s); skipped", operation.name, exc)
+            current_is_static = self._read_current(lambda: operation.is_static)
+            if self._should_fill_bool(current_is_static, cast(bool, spec["is_static"])):
+                try:
+                    operation.is_static = cast(bool, spec["is_static"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set is_static on '%s' (%s); skipped", operation.name, exc)
         for arg_spec in cast(List[Dict[str, object]], spec.get("arguments", [])):
             arg = self.find_or_create_argument(operation, cast(str, arg_spec["name"]))
             self._apply_argument_extras(arg, arg_spec)
 
     def _apply_argument_extras(self, arg: IRPModelElement, spec: Dict[str, object]) -> None:
         """Apply Argument-specific fields: data_type, direction, stereotypes, tags."""
+        argument = cast(IRPArgument, arg)
         if "data_type" in spec:
-            data_type = cast(str, spec["data_type"])
-            classifier = self.resolve_classifier(data_type)
-            if classifier is not None:
-                arg.type = classifier  # type: ignore[attr-defined]
-            else:
-                self._warn(
-                    "Cannot resolve data_type '%s' for argument '%s'",
-                    data_type,
-                    arg.name,
-                )
+            current_type = self._read_current(lambda: argument.type)
+            if self._should_fill(current_type):
+                data_type = cast(str, spec["data_type"])
+                classifier = self.resolve_classifier(data_type)
+                if classifier is not None:
+                    argument.type = cast(IRPClassifier, classifier)
+                else:
+                    self._warn(
+                        "Cannot resolve data_type '%s' for argument '%s'",
+                        data_type,
+                        argument.name,
+                    )
         if "direction" in spec:
-            arg.argument_direction = cast(str, spec["direction"])  # type: ignore[attr-defined]
-        # Common properties (parity with _process_element path)
+            current_direction = self._read_current(lambda: argument.argument_direction)
+            if self._should_fill(current_direction):
+                argument.argument_direction = cast(str, spec["direction"])
+        # Common properties (parity with the nested-argument path)
         self.apply_stereotypes(arg, cast(List[str], spec.get("stereotypes", [])))
         self.apply_tags(arg, cast(Dict[str, str], spec.get("tags", {})))
 
     def _apply_attribute_extras(self, attribute: IRPAttribute, spec: Dict[str, object]) -> None:
         """Apply Attribute-specific fields: data_type, visibility, multiplicity, is_static."""
         if "data_type" in spec:
-            data_type = cast(str, spec["data_type"])
-            classifier = self.resolve_classifier(data_type, "Type")
-            if classifier is not None:
-                try:
-                    attribute.type = cast(IRPClassifier, classifier)
-                except (AttributeError, RhapsodyRuntimeException) as exc:
-                    self._warn("Cannot set data_type on '%s' (%s); skipped", attribute.name, exc)
-            else:
-                self._warn(
-                    "Cannot resolve data_type '%s' for attribute '%s'",
-                    data_type,
-                    attribute.name,
-                )
+            current_type = self._read_current(lambda: attribute.type)
+            if self._should_fill(current_type):
+                data_type = cast(str, spec["data_type"])
+                classifier = self.resolve_classifier(data_type, "Type")
+                if classifier is not None:
+                    try:
+                        attribute.type = cast(IRPClassifier, classifier)
+                    except (AttributeError, RhapsodyRuntimeException) as exc:
+                        self._warn("Cannot set data_type on '%s' (%s); skipped", attribute.name, exc)
+                else:
+                    self._warn(
+                        "Cannot resolve data_type '%s' for attribute '%s'",
+                        data_type,
+                        attribute.name,
+                    )
         if "visibility" in spec:
-            try:
-                attribute.visibility = cast(str, spec["visibility"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set visibility on '%s' (%s); skipped", attribute.name, exc)
+            current_visibility = self._read_current(lambda: attribute.visibility)
+            if self._should_fill(current_visibility):
+                try:
+                    attribute.visibility = cast(str, spec["visibility"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set visibility on '%s' (%s); skipped", attribute.name, exc)
         if "multiplicity" in spec:
-            try:
-                attribute.multiplicity = cast(str, spec["multiplicity"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set multiplicity on '%s' (%s); skipped", attribute.name, exc)
+            current_multiplicity = self._read_current(lambda: attribute.multiplicity)
+            if self._should_fill(current_multiplicity):
+                try:
+                    attribute.multiplicity = cast(str, spec["multiplicity"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set multiplicity on '%s' (%s); skipped", attribute.name, exc)
         if "is_static" in spec:
-            try:
-                attribute.is_static = cast(bool, spec["is_static"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set is_static on '%s' (%s); skipped", attribute.name, exc)
+            current_is_static = self._read_current(lambda: attribute.is_static)
+            if self._should_fill_bool(current_is_static, cast(bool, spec["is_static"])):
+                try:
+                    attribute.is_static = cast(bool, spec["is_static"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set is_static on '%s' (%s); skipped", attribute.name, exc)
 
     def _apply_type_extras(self, type_element: IRPType, spec: Dict[str, object]) -> None:
-        """Apply Type-specific fields: enumeration literals (kind already set in find_or_create_type)."""
+        """Apply Type-specific fields: kind (merge-only fill), enumeration literals."""
+        if "kind" in spec and self.import_mode == "merge":
+            current_kind = self._read_current(lambda: type_element.kind)
+            if current_kind in (None, ""):
+                try:
+                    type_element.kind = cast(str, spec["kind"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set kind on '%s' (%s); skipped", type_element.name, exc)
+                self._tally_fill()
         if spec.get("kind") == "Enumeration":
             for literal_spec in cast(List[Dict[str, object]], spec.get("literals", [])):
                 literal = self.find_or_create_enumeration_literal(type_element, cast(str, literal_spec["name"]))
@@ -566,6 +660,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
         ``ofClass`` is fixed by the owning Class at creation and cannot be
         reassigned, while ``otherClass`` is the reference to the component's
         Class. Apply it in the final pass, after every Class exists.
+        Merge mode keeps a live other-class reference; apply mode overwrites
+        when the name differs (legacy).
         """
         if "classifier" in spec:
             classifier_name = cast(str, spec["classifier"])
@@ -573,10 +669,14 @@ class RhapsodyImporter(RhapsodyModelHelper):
             if classifier is not None:
                 try:
                     current = obj.other_class
-                    if current is None or current.name != classifier.name:
-                        self._deferred_classifiers.append((obj, cast(IRPClassifier, classifier), classifier_name))
                 except (AttributeError, RhapsodyRuntimeException) as exc:
                     self._warn("Cannot read other class on '%s' (%s); skipped", obj.name, exc)
+                    return
+                if self.import_mode == "merge" and current is not None:
+                    return  # live classifier wins (spec §3)
+                if current is None or current.name != classifier.name:
+                    self._tally_fill()
+                    self._deferred_classifiers.append((obj, cast(IRPClassifier, classifier), classifier_name))
             else:
                 self._warn(
                     "Cannot resolve classifier '%s' for object '%s'",
@@ -591,38 +691,63 @@ class RhapsodyImporter(RhapsodyModelHelper):
         except (AttributeError, RhapsodyRuntimeException) as exc:
             self._warn("Cannot set dependency source on '%s' (%s); skipped", dependency.name, exc)
         if "depends_on" in spec:
-            depends_on = cast(str, spec["depends_on"])
-            target = self.resolve_classifier(depends_on)
-            if target is not None:
-                try:
-                    dependency.depends_on = target
-                except (AttributeError, RhapsodyRuntimeException) as exc:
-                    self._warn("Cannot set depends_on on '%s' (%s); skipped", dependency.name, exc)
-            else:
-                self._warn(
-                    "Cannot resolve depends_on '%s' for dependency '%s'",
-                    depends_on,
-                    dependency.name,
-                )
+            current_target = self._read_current(lambda: dependency.depends_on)
+            if self._should_fill(current_target):
+                depends_on = cast(str, spec["depends_on"])
+                target = self.resolve_classifier(depends_on)
+                if target is not None:
+                    try:
+                        dependency.depends_on = target
+                    except (AttributeError, RhapsodyRuntimeException) as exc:
+                        self._warn("Cannot set depends_on on '%s' (%s); skipped", dependency.name, exc)
+                else:
+                    self._warn(
+                        "Cannot resolve depends_on '%s' for dependency '%s'",
+                        depends_on,
+                        dependency.name,
+                    )
 
     def _apply_generalization_extras(self, generalization: IRPModelElement, spec: Dict[str, object], parent: IRPModelElement) -> None:
-        """Apply Generalization-specific fields: derived_class (parent), base_class, visibility, is_virtual."""
-        self._set_field(generalization, "derived_class", parent, "derived_class")
+        """Apply Generalization-specific fields: derived_class (parent), base_class, visibility, is_virtual.
+
+        Typed against IRPGeneralization with merge gates; ``derived_class`` is
+        structural (the owning parent) and is written unconditionally in both modes.
+        """
+        typed_generalization = cast(IRPGeneralization, generalization)
+        try:
+            typed_generalization.derived_class = cast(IRPClassifier, parent)
+        except (AttributeError, RhapsodyRuntimeException) as exc:
+            self._warn("Cannot set derived_class on '%s' (%s); skipped", typed_generalization.name, exc)
         if "base_class" in spec:
-            base_class = cast(str, spec["base_class"])
-            target = self.resolve_classifier(base_class)
-            if target is not None:
-                self._set_field(generalization, "base_class", target, "base_class")
-            else:
-                self._warn(
-                    "Cannot resolve base_class '%s' for generalization '%s'",
-                    base_class,
-                    generalization.name,
-                )
+            current_base = self._read_current(lambda: typed_generalization.base_class)
+            if self._should_fill(current_base):
+                base_class = cast(str, spec["base_class"])
+                target = self.resolve_classifier(base_class)
+                if target is not None:
+                    try:
+                        typed_generalization.base_class = cast(IRPClassifier, target)
+                    except (AttributeError, RhapsodyRuntimeException) as exc:
+                        self._warn("Cannot set base_class on '%s' (%s); skipped", typed_generalization.name, exc)
+                else:
+                    self._warn(
+                        "Cannot resolve base_class '%s' for generalization '%s'",
+                        base_class,
+                        typed_generalization.name,
+                    )
         if "visibility" in spec:
-            self._set_field(generalization, "visibility", cast(str, spec["visibility"]), "visibility")
+            current_visibility = self._read_current(lambda: typed_generalization.visibility)
+            if self._should_fill(current_visibility):
+                try:
+                    typed_generalization.visibility = cast(str, spec["visibility"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set visibility on '%s' (%s); skipped", typed_generalization.name, exc)
         if "is_virtual" in spec:
-            self._set_field(generalization, "is_virtual", cast(bool, spec["is_virtual"]), "is_virtual")
+            current_is_virtual = self._read_current(lambda: typed_generalization.is_virtual)
+            if self._should_fill_bool(current_is_virtual, cast(bool, spec["is_virtual"])):
+                try:
+                    typed_generalization.is_virtual = int(cast(bool, spec["is_virtual"]))
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set is_virtual on '%s' (%s); skipped", typed_generalization.name, exc)
 
     def _apply_relation_extras(self, relation: IRPRelation, spec: Dict[str, object], parent: IRPModelElement) -> None:
         """Apply Relation-specific fields: from (source), to (target), relation_type, multiplicity, etc."""
@@ -638,44 +763,56 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 source = parent
         else:
             source = parent
-        try:
-            relation.of_class = cast(IRPClassifier, source)
-        except (AttributeError, RhapsodyRuntimeException) as exc:
-            self._warn("Cannot set relation source on '%s' (%s); skipped", relation.name, exc)
+        current_source = self._read_current(lambda: relation.of_class)
+        if self._should_fill(current_source):
+            try:
+                relation.of_class = cast(IRPClassifier, source)
+            except (AttributeError, RhapsodyRuntimeException) as exc:
+                self._warn("Cannot set relation source on '%s' (%s); skipped", relation.name, exc)
         if "to" in spec:
-            to_name = cast(str, spec["to"])
-            target = self.resolve_classifier(to_name)
-            if target is not None:
-                try:
-                    relation.other_class = cast(IRPClassifier, target)
-                except (AttributeError, RhapsodyRuntimeException) as exc:
-                    self._warn("Cannot set relation target on '%s' (%s); skipped", relation.name, exc)
-            else:
-                self._warn(
-                    "Cannot resolve to '%s' for relation '%s'",
-                    to_name,
-                    relation.name,
-                )
+            current_target = self._read_current(lambda: relation.other_class)
+            if self._should_fill(current_target):
+                to_name = cast(str, spec["to"])
+                target = self.resolve_classifier(to_name)
+                if target is not None:
+                    try:
+                        relation.other_class = cast(IRPClassifier, target)
+                    except (AttributeError, RhapsodyRuntimeException) as exc:
+                        self._warn("Cannot set relation target on '%s' (%s); skipped", relation.name, exc)
+                else:
+                    self._warn(
+                        "Cannot resolve to '%s' for relation '%s'",
+                        to_name,
+                        relation.name,
+                    )
         if "relation_type" in spec:
-            try:
-                relation.relation_type = cast(str, spec["relation_type"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set relation_type on '%s' (%s); skipped", relation.name, exc)
+            current_relation_type = self._read_current(lambda: relation.relation_type)
+            if self._should_fill(current_relation_type):
+                try:
+                    relation.relation_type = cast(str, spec["relation_type"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set relation_type on '%s' (%s); skipped", relation.name, exc)
         if "multiplicity" in spec:
-            try:
-                relation.multiplicity = cast(str, spec["multiplicity"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set multiplicity on '%s' (%s); skipped", relation.name, exc)
+            current_multiplicity = self._read_current(lambda: relation.multiplicity)
+            if self._should_fill(current_multiplicity):
+                try:
+                    relation.multiplicity = cast(str, spec["multiplicity"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set multiplicity on '%s' (%s); skipped", relation.name, exc)
         if "is_navigable" in spec:
-            try:
-                relation.is_navigable = cast(bool, spec["is_navigable"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set is_navigable on '%s' (%s); skipped", relation.name, exc)
+            current_is_navigable = self._read_current(lambda: relation.is_navigable)
+            if self._should_fill_bool(current_is_navigable, cast(bool, spec["is_navigable"])):
+                try:
+                    relation.is_navigable = cast(bool, spec["is_navigable"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set is_navigable on '%s' (%s); skipped", relation.name, exc)
         if "role" in spec:
-            try:
-                relation.relation_role_name = cast(str, spec["role"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set role on '%s' (%s); skipped", relation.name, exc)
+            current_role = self._read_current(lambda: relation.relation_role_name)
+            if self._should_fill(current_role):
+                try:
+                    relation.relation_role_name = cast(str, spec["role"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set role on '%s' (%s); skipped", relation.name, exc)
         if "visibility" in spec:
             self._warn(
                 "pywin32 exposes IRPRelation.visibility read-only; skipped visibility for relation '%s'",
@@ -685,30 +822,36 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_port_extras(self, port: IRPPort, spec: Dict[str, object]) -> None:
         """Apply Port-specific fields: is_behavioral, is_reversed, contract, provided/required_interfaces."""
         if "is_behavioral" in spec:
-            try:
-                port.is_behavioral = cast(bool, spec["is_behavioral"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set is_behavioral on '%s' (%s); skipped", port.name, exc)
-        if "is_reversed" in spec:
-            try:
-                port.is_reversed = cast(bool, spec["is_reversed"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set is_reversed on '%s' (%s); skipped", port.name, exc)
-        if "contract" in spec:
-            contract_name = cast(str, spec["contract"])
-            classifier = self.resolve_classifier(contract_name, "Class")
-            if classifier is not None:
+            current_is_behavioral = self._read_current(lambda: port.is_behavioral)
+            if self._should_fill_bool(current_is_behavioral, cast(bool, spec["is_behavioral"])):
                 try:
-                    port.port_contract = cast(IRPClass, classifier)
-                except (AttributeError, RhapsodyRuntimeException):
-                    # The contract Class may still be mid-wiring; retry at the end.
-                    self._deferred_contracts.append((port, cast(IRPClass, classifier), contract_name))
-            else:
-                self._warn(
-                    "Cannot resolve contract '%s' for port '%s'",
-                    contract_name,
-                    port.name,
-                )
+                    port.is_behavioral = cast(bool, spec["is_behavioral"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set is_behavioral on '%s' (%s); skipped", port.name, exc)
+        if "is_reversed" in spec:
+            current_is_reversed = self._read_current(lambda: port.is_reversed)
+            if self._should_fill_bool(current_is_reversed, cast(bool, spec["is_reversed"])):
+                try:
+                    port.is_reversed = cast(bool, spec["is_reversed"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set is_reversed on '%s' (%s); skipped", port.name, exc)
+        if "contract" in spec:
+            current_contract = self._read_current(lambda: port.port_contract)
+            if self._should_fill(current_contract):
+                contract_name = cast(str, spec["contract"])
+                classifier = self.resolve_classifier(contract_name, "Class")
+                if classifier is not None:
+                    try:
+                        port.port_contract = cast(IRPClass, classifier)
+                    except (AttributeError, RhapsodyRuntimeException):
+                        # The contract Class may still be mid-wiring; retry at the end.
+                        self._deferred_contracts.append((port, cast(IRPClass, classifier), contract_name))
+                else:
+                    self._warn(
+                        "Cannot resolve contract '%s' for port '%s'",
+                        contract_name,
+                        port.name,
+                    )
         for iface_name in cast(List[str], spec.get("provided_interfaces", [])):
             iface = self.resolve_classifier(iface_name, "Class")
             if iface is None:
@@ -737,50 +880,56 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_event_extras(self, event: IRPEvent, spec: Dict[str, object]) -> None:
         """Apply Event-specific fields: base_event, super_event."""
         if "base_event" in spec:
-            base_event_name = cast(str, spec["base_event"])
-            target = self.resolve_classifier(base_event_name, "Event")
-            if target is not None:
-                try:
-                    event.base_event = cast(IRPEvent, target)
-                except (AttributeError, RhapsodyRuntimeException) as exc:
-                    self._warn("Cannot set base_event on '%s' (%s); skipped", event.name, exc)
-            else:
-                self._warn(
-                    "Cannot resolve base_event '%s' for event '%s'",
-                    base_event_name,
-                    event.name,
-                )
+            current_base = self._read_current(lambda: event.base_event)
+            if self._should_fill(current_base):
+                base_event_name = cast(str, spec["base_event"])
+                target = self.resolve_classifier(base_event_name, "Event")
+                if target is not None:
+                    try:
+                        event.base_event = cast(IRPEvent, target)
+                    except (AttributeError, RhapsodyRuntimeException) as exc:
+                        self._warn("Cannot set base_event on '%s' (%s); skipped", event.name, exc)
+                else:
+                    self._warn(
+                        "Cannot resolve base_event '%s' for event '%s'",
+                        base_event_name,
+                        event.name,
+                    )
         if "super_event" in spec:
-            super_event_name = cast(str, spec["super_event"])
-            target = self.resolve_classifier(super_event_name, "Event")
-            if target is not None:
-                try:
-                    event.super_event = cast(IRPEvent, target)
-                except (AttributeError, RhapsodyRuntimeException) as exc:
-                    self._warn("Cannot set super_event on '%s' (%s); skipped", event.name, exc)
-            else:
-                self._warn(
-                    "Cannot resolve super_event '%s' for event '%s'",
-                    super_event_name,
-                    event.name,
-                )
+            current_super = self._read_current(lambda: event.super_event)
+            if self._should_fill(current_super):
+                super_event_name = cast(str, spec["super_event"])
+                target = self.resolve_classifier(super_event_name, "Event")
+                if target is not None:
+                    try:
+                        event.super_event = cast(IRPEvent, target)
+                    except (AttributeError, RhapsodyRuntimeException) as exc:
+                        self._warn("Cannot set super_event on '%s' (%s); skipped", event.name, exc)
+                else:
+                    self._warn(
+                        "Cannot resolve super_event '%s' for event '%s'",
+                        super_event_name,
+                        event.name,
+                    )
 
     def _apply_event_reception_extras(self, reception: IRPEventReception, spec: Dict[str, object]) -> None:
         """Apply EventReception-specific fields: event reference."""
         if "event" in spec:
-            event_name = cast(str, spec["event"])
-            target = self.resolve_classifier(event_name, "Event")
-            if target is not None:
-                try:
-                    reception.set_event(cast(IRPEvent, target))
-                except (AttributeError, RhapsodyRuntimeException) as exc:
-                    self._warn("Cannot set event '%s' on reception '%s' (%s); skipped", event_name, reception.name, exc)
-            else:
-                self._warn(
-                    "Cannot resolve event '%s' for reception '%s'",
-                    event_name,
-                    reception.name,
-                )
+            current_event = self._read_current(reception.get_event)
+            if self._should_fill(current_event):
+                event_name = cast(str, spec["event"])
+                target = self.resolve_classifier(event_name, "Event")
+                if target is not None:
+                    try:
+                        reception.set_event(cast(IRPEvent, target))
+                    except (AttributeError, RhapsodyRuntimeException) as exc:
+                        self._warn("Cannot set event '%s' on reception '%s' (%s); skipped", event_name, reception.name, exc)
+                else:
+                    self._warn(
+                        "Cannot resolve event '%s' for reception '%s'",
+                        event_name,
+                        reception.name,
+                    )
 
     def _apply_tag_extras(self, tag: IRPTag, spec: Dict[str, object]) -> None:
         """Apply Tag-specific fields.
@@ -791,38 +940,48 @@ class RhapsodyImporter(RhapsodyModelHelper):
         informational and ignored on import (the export side still reads them).
         """
         if "value" in spec:
-            try:
-                tag.value = cast(str, spec["value"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set value on '%s' (%s); skipped", tag.name, exc)
+            current_value = self._read_current(lambda: tag.value)
+            if self._should_fill(current_value):
+                try:
+                    tag.value = cast(str, spec["value"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set value on '%s' (%s); skipped", tag.name, exc)
         if "multiplicity" in spec:
-            try:
-                tag.multiplicity = cast(str, spec["multiplicity"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set multiplicity on '%s' (%s); skipped", tag.name, exc)
+            current_multiplicity = self._read_current(lambda: tag.multiplicity)
+            if self._should_fill(current_multiplicity):
+                try:
+                    tag.multiplicity = cast(str, spec["multiplicity"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set multiplicity on '%s' (%s); skipped", tag.name, exc)
         if "tag_meta_class" in spec:
-            try:
-                tag.tag_meta_class = cast(str, spec["tag_meta_class"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set tag_meta_class on '%s' (%s); skipped", tag.name, exc)
+            current_meta_class = self._read_current(lambda: tag.tag_meta_class)
+            if self._should_fill(current_meta_class):
+                try:
+                    tag.tag_meta_class = cast(str, spec["tag_meta_class"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set tag_meta_class on '%s' (%s); skipped", tag.name, exc)
 
     def _apply_hyperlink_extras(self, link: IRPHyperLink, spec: Dict[str, object]) -> None:
         """Apply HyperLink-specific fields: url, target."""
         if "url" in spec:
-            try:
-                link.url = cast(str, spec["url"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set url on '%s' (%s); skipped", link.name, exc)
+            current_url = self._read_current(lambda: link.url)
+            if self._should_fill(current_url):
+                try:
+                    link.url = cast(str, spec["url"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set url on '%s' (%s); skipped", link.name, exc)
         if "target" in spec:
-            target_name = cast(str, spec["target"])
-            target = self.resolve_classifier(target_name)
-            if target is None:
-                self._warn("Cannot resolve target '%s' for hyperlink '%s'", target_name, link.name)
-                return
-            try:
-                link.target = target
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set target on '%s' (%s); skipped", link.name, exc)
+            current_target = self._read_current(lambda: link.target)
+            if self._should_fill(current_target):
+                target_name = cast(str, spec["target"])
+                target = self.resolve_classifier(target_name)
+                if target is None:
+                    self._warn("Cannot resolve target '%s' for hyperlink '%s'", target_name, link.name)
+                    return
+                try:
+                    link.target = target
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set target on '%s' (%s); skipped", link.name, exc)
 
     def _apply_table_view_extras(self, view: IRPTableView, spec: Dict[str, object]) -> None:
         """Apply TableView-specific fields.
@@ -830,18 +989,33 @@ class RhapsodyImporter(RhapsodyModelHelper):
         ``use_owner_scope`` is not exposed by pywin32 at all — the wrapper's
         ``get/set_use_owner_scope`` are JavaDoc-only stubs (documented
         unavailable), so the key is warned and skipped, never invoked.
+        Merge mode unions the live scope with the YAML scope instead of
+        replacing it.
         """
         if "include_descendants" in spec:
-            try:
-                view.include_descendants = int(cast(int, spec["include_descendants"]))
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set include_descendants on '%s' (%s); skipped", view.name, exc)
+            current_include = self._read_current(lambda: view.include_descendants)
+            if self.import_mode != "merge" or current_include in (None, 0):
+                try:
+                    view.include_descendants = int(cast(int, spec["include_descendants"]))
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set include_descendants on '%s' (%s); skipped", view.name, exc)
+                self._tally_fill()
         if "use_owner_scope" in spec:
             self._warn(
                 "pywin32 does not expose IRPTableView.useOwnerScope (JavaDoc-only stub); skipped use_owner_scope for table view '%s'",
                 view.name,
             )
-        scope_names = cast(List[str], spec.get("scope", []))
+        scope_names = list(cast(List[str], spec.get("scope", [])))
+        if self.import_mode == "merge":
+            live_scope = self._read_current(view.get_scope)
+            if live_scope is not None:
+                try:
+                    for index in range(1, int(live_scope.count) + 1):
+                        live_name = cast(str, live_scope.get_item(index).name)
+                        if live_name not in scope_names:
+                            scope_names.append(live_name)
+                except (AttributeError, RhapsodyRuntimeException, TypeError):
+                    pass
         targets = [target for name in scope_names if (target := self.resolve_classifier(name)) is not None]
         if not targets:
             return
@@ -869,9 +1043,58 @@ class RhapsodyImporter(RhapsodyModelHelper):
             return defaults
         return cast(Tuple[int, int, int, int], values)
 
+    def _live_node_names(self, typed_diagram: IRPDiagram) -> Set[str]:
+        """Collect the element names that already have nodes in a live diagram.
+
+        Compared by leaf name (conservative): an unresolved path or a name
+        collision skips the YAML graphic instead of duplicating a node.
+        """
+        names: Set[str] = set()
+        graphics = self._read_current(lambda: typed_diagram.graphical_elements)
+        if graphics is None:
+            return names
+        try:
+            count = int(graphics.count)
+        except (AttributeError, TypeError, RhapsodyRuntimeException):
+            return names
+        for index in range(1, count + 1):
+            try:
+                node = cast(IRPGraphElement, graphics.get_item(index))
+                model = node.model_object
+                names.add(model.name)
+            except (AttributeError, TypeError, RhapsodyRuntimeException):
+                continue
+        return names
+
+    def _populate(self, typed_diagram: IRPDiagram, elements: List[IRPModelElement]) -> None:
+        """Add ``elements`` to a diagram via populate_diagram (guarded)."""
+        if not elements:
+            return
+        try:
+            element_collection = self.app.create_new_collection()
+            relations = self.app.create_new_collection()
+            for resolved_element in elements:
+                element_collection.add_item(resolved_element)
+            self._try_call(
+                f"populate diagram '{typed_diagram.name}'",
+                partial(typed_diagram.populate_diagram, element_collection, relations, "among"),
+            )
+        except Exception as exc:
+            self._warn("Cannot populate diagram '%s' (%s); skipped", typed_diagram.name, exc)
+
     def _apply_diagram_extras(self, diagram: IRPModelElement, spec: Dict[str, object]) -> None:
-        """Populate a diagram with resolved elements and restore graphics."""
+        """Populate a diagram with resolved elements and restore graphics.
+
+        Merge mode on an existing diagram (any live nodes): live geometry wins,
+        YAML graphics add nodes only for elements the diagram does not show,
+        and ``populate_diagram`` fills elements that have neither a live node
+        nor a YAML graphic. A diagram without live nodes takes today's path.
+        """
         typed_diagram = cast(IRPDiagram, diagram)
+        existing_nodes: Set[str] = set()
+        if self.import_mode == "merge":
+            existing_nodes = self._live_node_names(typed_diagram)
+        merging = self.import_mode == "merge" and bool(existing_nodes)
         resolved: List[IRPModelElement] = []
         for name in cast(List[str], spec.get("elements", [])):
             resolved_element = self.resolve_classifier(name)
@@ -880,19 +1103,13 @@ class RhapsodyImporter(RhapsodyModelHelper):
                 continue
             resolved.append(resolved_element)
         graphics = cast(List[Dict[str, object]], spec.get(ExchangeSchema.GRAPHICS_KEY, []))
+        graphic_names = {str(graphic.get("model_element")).split("::")[-1] for graphic in graphics if graphic.get("model_element")}
         has_geometry = any(isinstance(g, dict) and g.get(ExchangeSchema.GEOMETRY_KEY) is not None for g in graphics)
-        if resolved and not has_geometry:
-            try:
-                elements = self.app.create_new_collection()
-                relations = self.app.create_new_collection()
-                for resolved_element in resolved:
-                    elements.add_item(resolved_element)
-                self._try_call(
-                    f"populate diagram '{typed_diagram.name}'",
-                    partial(typed_diagram.populate_diagram, elements, relations, "among"),
-                )
-            except Exception as exc:
-                self._warn("Cannot populate diagram '%s' (%s); skipped", typed_diagram.name, exc)
+        if merging:
+            missing = [resolved_element for resolved_element in resolved if resolved_element.name not in existing_nodes and resolved_element.name not in graphic_names]
+            self._populate(typed_diagram, missing)
+        elif resolved and not has_geometry:
+            self._populate(typed_diagram, resolved)
         for graphic in graphics:
             if graphic.get("type") == "IRPGraphEdge":
                 # Edges are relations between restored nodes; Rhapsody rejects
@@ -906,6 +1123,8 @@ class RhapsodyImporter(RhapsodyModelHelper):
             if model_element is None:
                 self._warn("Cannot resolve graphic model element '%s' for diagram '%s'; skipped", name, typed_diagram.name)
                 continue
+            if merging and model_element.name in existing_nodes:
+                continue  # live geometry wins (spec §5)
             x, y, width, height = self._geometry_tuple(graphic, name, typed_diagram.name)
             self._try_call(
                 f"restore graphic for '{name}'",
@@ -924,10 +1143,12 @@ class RhapsodyImporter(RhapsodyModelHelper):
     def _apply_requirement_extras(self, requirement: IRPRequirement, spec: Dict[str, object]) -> None:
         """Apply Requirement-specific fields: requirement_id (body is pywin32-unavailable)."""
         if "requirement_id" in spec:
-            try:
-                requirement.requirement_id = cast(str, spec["requirement_id"])
-            except (AttributeError, RhapsodyRuntimeException) as exc:
-                self._warn("Cannot set requirement_id on '%s' (%s); skipped", requirement.name, exc)
+            current_id = self._read_current(lambda: requirement.requirement_id)
+            if self._should_fill(current_id):
+                try:
+                    requirement.requirement_id = cast(str, spec["requirement_id"])
+                except (AttributeError, RhapsodyRuntimeException) as exc:
+                    self._warn("Cannot set requirement_id on '%s' (%s); skipped", requirement.name, exc)
         if "body" in spec:
             self._warn(
                 "pywin32 exposes no IRPRequirement.body member; skipped body for requirement '%s'",
