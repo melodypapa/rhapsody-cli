@@ -3,17 +3,24 @@
 Windows + Rhapsody only. These tests answer what the unit fakes cannot:
 
 - which ``getMetaClass()`` strings Rhapsody really reports (the exporter writes
-  them as ``type`` and the importer feeds them back to ``addNewAggr``), and
+  them as ``type`` and the importer feeds them back to ``addNewAggr``),
 - that an element type with no curated handler round-trips and re-imports
-  without duplicates.
+  without duplicates, and
+- that a Package/Class sibling-name collision is rejected before the importer
+  asks the live server to create either element.
 """
 
+import argparse
 import uuid
+from pathlib import Path
 from typing import Dict, Iterator, List, cast
+from unittest.mock import patch
 
 import pytest
 
+from rhapsody_cli.actions.transfer.importer import ImportAction
 from rhapsody_cli.application import RhapsodyApplication
+from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.exporter import RhapsodyExporter
 from rhapsody_cli.exchange.importer import RhapsodyImporter
 from rhapsody_cli.exchange.schema import ExchangeSchema
@@ -63,6 +70,47 @@ class TestGenericExchange:
             assert again["found"] == len(specs)
         finally:
             source.delete_from_project()
+            target.delete_from_project()
+
+    def test_sibling_package_class_collision_is_rejected_before_creation(self, rhapsody_app: RhapsodyApplication, test_project: IRPProject, tmp_path: Path) -> None:
+        """A same-named Package and Class sibling is rejected with source lines
+        before import_template runs, leaving the live target package untouched.
+        """
+        target = test_project.add_package(self._unique("XchCollisionTarget"))
+        document = tmp_path / "collision.yaml"
+        document.write_text(
+            """version: 3
+rhapsody-model:
+  - name: HAL
+    type: Package
+    children:
+      - name: HAL
+        type: Class
+      - name: HAL
+        type: Package
+""",
+            encoding="utf-8",
+        )
+        args = argparse.Namespace(
+            path=target.name,
+            file=[str(document)],
+            file_format=None,
+            mode="apply",
+            format="json",
+            dry_run=False,
+            no_save=True,
+            strict=False,
+            yes=True,
+        )
+        action = ImportAction()
+        try:
+            with patch.object(action, "_connect_app", return_value=rhapsody_app), patch.object(action, "_resolve_and_validate_package", return_value=target):
+                with pytest.raises(CliExecutionError, match=r"collision\.yaml:8: name 'HAL' \(Package\) conflicts with sibling 'HAL' \(Class\) at .*collision\.yaml:6"):
+                    action.execute(args)
+
+            assert target.find_nested_element("HAL", "Package") is None
+            assert target.find_nested_element("HAL", "Class") is None
+        finally:
             target.delete_from_project()
 
     def test_live_relation_takes_the_curated_exporter(self, rhapsody_app: RhapsodyApplication, test_project: IRPProject) -> None:
