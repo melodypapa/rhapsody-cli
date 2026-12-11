@@ -548,6 +548,9 @@ class RhapsodyImporter(RhapsodyModelHelper):
         """Apply Operation-specific fields: return_type, is_static, arguments."""
         if "return_type" in spec:
             current_returns = self._read_current(lambda: operation.returns)
+            if current_returns is not None and current_returns.name == "void":
+                # Rhapsody's creation default is a placeholder, not a live value.
+                current_returns = None
             if self._should_fill(current_returns):
                 return_type = cast(str, spec["return_type"])
                 classifier = self.resolve_classifier(return_type, "Type")

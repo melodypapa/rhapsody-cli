@@ -807,6 +807,27 @@ class TestApplyOperationExtras:
 
         assert op.returns is classifier
 
+    def test_merge_fills_rhapsody_default_void_return_type(self) -> None:
+        """Rhapsody's default 'void' is an unset return type, not a live value."""
+        classifier = MagicMock()
+        classifier.name = "int"
+        project = MagicMock()
+        project.get_nested_elements.return_value = [classifier]
+        importer = _make_importer(project=project)
+        importer.import_mode = "merge"
+        importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
+        importer._wiring_created = False
+        void = MagicMock()
+        void.name = "void"
+        op = MagicMock()
+        op.name = "reset"
+        op.returns = void
+
+        importer._apply_operation_extras(cast("IRPOperation", op), {"return_type": "int"})
+
+        assert op.returns is classifier
+        assert importer.exchange_stats["filled"] == 1
+
     def test_warns_when_return_type_unresolvable(self) -> None:
         project = MagicMock()
         project.get_nested_elements.return_value = []
