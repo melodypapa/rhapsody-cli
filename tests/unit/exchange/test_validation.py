@@ -10,6 +10,7 @@ import pytest
 
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.validation import ExchangeDocumentValidator
+from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
 
 
 def test_counts_types_at_every_depth() -> None:
@@ -105,3 +106,108 @@ def test_count_elements_counts_the_whole_subtree() -> None:
 
     assert ExchangeDocumentValidator.count_elements(spec) == 3
     assert ExchangeDocumentValidator.count_elements({"name": "op", "type": "Operation"}) == 1
+
+
+def test_rejects_package_name_colliding_with_sibling_class() -> None:
+    """A nested Package cannot reuse a sibling element's name: Rhapsody rejects the
+    creation, so the importer would silently skip the whole subtree."""
+    data = {
+        "version": 3,
+        "rhapsody-model": [
+            {
+                "name": "HAL",
+                "type": "Package",
+                "children": [
+                    {"name": "HAL", "type": "Class"},
+                    {"name": "HAL", "type": "Package", "children": [{"name": "HAL", "type": "Class"}]},
+                ],
+            },
+        ],
+    }
+
+    with pytest.raises(CliExecutionError, match=r"name 'HAL' \(Package\) conflicts with sibling 'HAL' \(Class\) at rhapsody-model\[0\]\.children\[0\]"):
+        ExchangeDocumentValidator.validate_document(data)
+
+
+def test_reports_full_path_of_nested_name_conflict() -> None:
+    """The error points at both the offending child and the sibling it collides with."""
+    data = {
+        "version": 3,
+        "rhapsody-model": [
+            {
+                "name": "Root",
+                "type": "Package",
+                "children": [
+                    {
+                        "name": "Mid",
+                        "type": "Package",
+                        "children": [
+                            {"name": "X", "type": "Class"},
+                            {"name": "X", "type": "Package"},
+                        ],
+                    },
+                ],
+            },
+        ],
+    }
+
+    with pytest.raises(
+        CliExecutionError,
+        match=(r"rhapsody-model\[0\]\.children\[0\]\.children\[1\]: name 'X' \(Package\) " r"conflicts with sibling 'X' \(Class\) at rhapsody-model\[0\]\.children\[0\]\.children\[0\]"),
+    ):
+        ExchangeDocumentValidator.validate_document(data)
+
+
+def test_accepts_same_name_siblings_of_same_type() -> None:
+    """Duplicate same-type siblings are merged by find-or-create, not a conflict."""
+    data = {
+        "version": 3,
+        "rhapsody-model": [
+            {"name": "Pkg", "type": "Package", "children": [{"name": "A", "type": "Class"}, {"name": "A", "type": "Class"}]},
+        ],
+    }
+
+    assert ExchangeDocumentValidator.validate_document(data) == {"Package": 1, "Class": 2}
+
+
+def test_accepts_same_name_elements_in_different_containers() -> None:
+    """Names only need to be unique among siblings, not across the document."""
+    data = {
+        "version": 3,
+        "rhapsody-model": [
+            {"name": "A", "type": "Package", "children": [{"name": "X", "type": "Class"}]},
+            {"name": "B", "type": "Package", "children": [{"name": "X", "type": "Package"}]},
+        ],
+    }
+
+    assert ExchangeDocumentValidator.validate_document(data) == {"Package": 3, "Class": 1}
+
+
+def test_conflict_error_uses_source_line_numbers() -> None:
+    """When the raw document is available, the error points at source lines."""
+    text = """{
+  "version": 3,
+  "rhapsody-model": [
+    {
+      "name": "HAL",
+      "type": "Package",
+      "children": [
+        {"name": "HAL", "type": "Class"},
+        {"name": "HAL", "type": "Package"}
+      ]
+    }
+  ]
+}"""
+    data = RhapsodyYaml().loads(text, "hal.json", "json")
+
+    with pytest.raises(CliExecutionError, match=r"hal.json:9: name 'HAL' \(Package\) conflicts with sibling 'HAL' \(Class\) at hal.json:8"):
+        ExchangeDocumentValidator.validate_document(data, text=text, source="hal.json")
+
+
+def test_malformed_spec_error_uses_source_line_number() -> None:
+    """The same location formatting applies to field validation errors."""
+    text = "version: 3\nrhapsody-model:\n  - name: Pkg\n    type: Package\n    children:\n      - name: A\n        type: 7\n"
+    data = RhapsodyYaml().loads(text, "bad.yaml", "yaml")
+
+    with pytest.raises(CliExecutionError, match=r"bad.yaml:6: 'type' must be a string, got 7"):
+        ExchangeDocumentValidator.validate_document(data, text=text, source="bad.yaml")
