@@ -259,3 +259,10 @@ def test_import_mode_apply_is_explicit() -> None:
     parser = build_root_parser(build_registry())
     namespace = parser.parse_args(["import", "--file", "model.yaml", "--mode", "apply"])
     assert namespace.mode == "apply"
+
+
+def test_main_module_reexports_the_entry_point() -> None:
+    """cli.main exists so `python -m rhapsody_cli` resolves the entry point."""
+    import rhapsody_cli.cli.main as cli_main
+
+    assert callable(cli_main.main)

@@ -234,3 +234,45 @@ def test_print_summary_csv(capsys: pytest.CaptureFixture[str]) -> None:
     out = capsys.readouterr().out
     assert "Field,Value" in out
     assert "name,unit" in out
+
+
+def test_expect_steps_rejects_negative_totals() -> None:
+    """A negative declared total is a caller bug."""
+    runner = DemoRunner("support")
+    with pytest.raises(ValueError, match="total steps cannot be negative"):
+        runner.expect_steps(-1)
+
+
+def test_cleanup_refuses_directories_outside_the_run_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A project directory outside DEMO_ROOT/<name> is never removed."""
+    monkeypatch.setattr(DemoRunner, "DEMO_ROOT", tmp_path)
+    runner = DemoRunner("support")
+    runner.set_project_directory(tmp_path / "elsewhere" / "run")
+    app = MagicMock()
+    project = MagicMock()
+
+    with pytest.raises(RuntimeError, match="refusing to remove demo directory outside"):
+        runner.cleanup(app, project, keep=False)
+
+    project.close.assert_called_once_with()
+    assert not (tmp_path / "elsewhere").exists()
+
+
+def test_find_reporterplus_template_returns_none_for_missing_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An override directory without the template yields None."""
+    monkeypatch.setenv("RHAPSODY_REPORTERPLUS_TEMPLATES", str(tmp_path))
+    assert DemoEnvironment.find_reporterplus_template() is None
+
+
+def test_find_reporterplus_template_scans_glob_patterns(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without an override, the Windows glob patterns decide; a hit returns the candidate."""
+    monkeypatch.delenv("RHAPSODY_REPORTERPLUS_TEMPLATES", raising=False)
+    monkeypatch.setattr("rhapsody_cli.actions.demo.support.glob.glob", lambda pattern: [str(tmp_path / "Rhapsody 10.0.3")])
+    template = tmp_path / "Rhapsody 10.0.3" / "Rhapsody HTML Exporter.tpl"
+    template.parent.mkdir()
+    template.write_text("tpl", encoding="utf-8")
+
+    assert DemoEnvironment.find_reporterplus_template() == template
+
+    monkeypatch.setattr("rhapsody_cli.actions.demo.support.glob.glob", lambda pattern: [])
+    assert DemoEnvironment.find_reporterplus_template() is None

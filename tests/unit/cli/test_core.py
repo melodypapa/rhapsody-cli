@@ -57,3 +57,53 @@ def test_formatter_csv() -> None:
     output = OutputFormatter.csv_format(headers, rows)
     assert "Name,Type" in output or "Name, Type" in output
     assert "MyClass" in output
+
+
+class TestPlainFormatShapes:
+    """plain_format renders nested dicts, lists, and scalars."""
+
+    def test_list_of_dicts(self) -> None:
+        output = OutputFormatter.plain_format([{"name": "A", "count": 1}])
+        assert "- name: A" in output
+        assert "- count: 1" in output
+
+    def test_nested_list_of_lists(self) -> None:
+        output = OutputFormatter.plain_format([["a", "b"]])
+        assert "a" in output and "b" in output
+
+    def test_empty_list_renders_none_placeholder(self) -> None:
+        assert OutputFormatter.plain_format([]).endswith("(none)")
+
+    def test_scalar_payload(self) -> None:
+        assert OutputFormatter.plain_format("just a string") == "just a string"
+
+    def test_nested_dict_values_render_as_sub_blocks(self) -> None:
+        output = OutputFormatter.plain_format({"outer": {"inner": 1}})
+        assert "outer:" in output
+        assert "inner: 1" in output
+
+
+class TestFormatRouter:
+    """format() dispatches to the matching renderer."""
+
+    def test_json_route(self) -> None:
+        assert OutputFormatter.format({"k": 1}, "json") == '{\n  "k": 1\n}'
+
+    def test_plain_route(self) -> None:
+        assert "k: 1" in OutputFormatter.format({"k": 1}, "plain")
+
+    def test_csv_route_defaults_empty_headers(self) -> None:
+        output = OutputFormatter.format(["a", "b"], "csv")
+        assert output.splitlines()[0].strip() == "Name" or output.startswith("\r\n") or "," in output
+
+    def test_csv_route_with_scalar_payload(self) -> None:
+        output = OutputFormatter.format(5, "csv", headers=["Value"])
+        assert "5" in output
+
+    def test_table_route_is_default(self) -> None:
+        output = OutputFormatter.format([["a"]], "table", headers=["Name"])
+        assert "a" in output and "Name" in output
+
+    def test_table_route_with_scalar_payload(self) -> None:
+        output = OutputFormatter.format(7, "unknown-format", headers=["Value"])
+        assert "7" in output

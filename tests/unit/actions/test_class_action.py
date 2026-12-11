@@ -943,3 +943,449 @@ class TestClassUpdateAction:
             action.execute(args)
 
         assert "Either --path or --guid is required" in str(exc_info.value)
+
+    def test_update_class_input_file_not_found(self, tmp_path: Any) -> None:
+        """A missing --input file raises a user-facing error."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = str(tmp_path / "missing.json")
+            args.attributes = None
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "File not found" in str(exc_info.value)
+
+    def test_update_class_input_file_invalid_json(self, tmp_path: Any) -> None:
+        """An --input file with broken JSON raises a parse error."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        json_file = tmp_path / "broken.json"
+        json_file.write_text("{not json")
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = str(json_file)
+            args.attributes = None
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_class_attributes_argument_invalid_json(self) -> None:
+        """An inline attributes argument with broken JSON raises a parse error."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = "{not json"
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_class_attributes_argument_from_file(self, tmp_path: Any) -> None:
+        """A non-JSON attributes argument is treated as a JSON file path."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        json_file = tmp_path / "payload.json"
+        json_file.write_text('{"name":"Renamed"}')
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = str(json_file)
+
+            action.execute(args)
+
+            assert mock_class.name == "Renamed"
+
+    def test_update_class_attributes_argument_file_not_found(self) -> None:
+        """A non-JSON attributes argument pointing at a missing file raises."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = "no/such/file.json"
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "File not found" in str(exc_info.value)
+
+    def test_update_class_attributes_argument_file_invalid_json(self, tmp_path: Any) -> None:
+        """A non-JSON attributes argument pointing at broken JSON raises."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        json_file = tmp_path / "broken.json"
+        json_file.write_text("[not, json")
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = str(json_file)
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_class_stereotypes_and_tags(self) -> None:
+        """UTS_CLS_00007: stereotype list and tag map are applied to the class."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = '{"stereotypes":["Sensor","Device"],"tags":{"Strictness":"high"}}'
+
+            action.execute(args)
+
+            mock_class.add_stereotype.assert_any_call("Sensor", "Class")
+            mock_class.add_stereotype.assert_any_call("Device", "Class")
+            mock_class.set_property_value.assert_called_once_with("Strictness", "high")
+
+    def test_update_registration(self) -> None:
+        """The update subcommand registers with path, --guid, --input, and inline attributes."""
+        import argparse
+
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        assert action.command_id == "update"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["update", "--guid", "{ABC-123}", "--input", "x.json"])
+        assert args.guid == "{ABC-123}"
+        assert args.input == "x.json"
+        assert args.attributes is None
+
+    def test_update_class_without_any_data_is_a_noop(self) -> None:
+        """Neither --input nor attributes yields empty data; the element is untouched."""
+        from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+        action = ClassUpdateAction()
+        mock_class = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_class", return_value=mock_class):
+            args = MagicMock()
+            args.path = "Sensors/MyClass"
+            args.guid = None
+            args.input = None
+            args.attributes = None
+
+            action.execute(args)
+
+            mock_class.assert_not_called()
+
+    def test_list_writes_output_file(self, tmp_path: Any) -> None:
+        """The --output option writes the rendered table to the file."""
+
+        from rhapsody_cli.actions.classifier import ClassListAction
+
+        action = ClassListAction()
+        mock_parent = MagicMock()
+        mock_parent.meta_class = "Package"
+        item = MagicMock()
+        item.name = "First"
+        mock_parent.classes = [item]
+
+        output_file = tmp_path / "out.txt"
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.format = "table"
+            args.output = str(output_file)
+
+            action.execute(args)
+
+        content = output_file.read_text(encoding="utf-8")
+        assert "First" in content
+
+    def test_list_wraps_unexpected_errors(self) -> None:
+        """A collection error is wrapped into a CliExecutionError."""
+
+        from rhapsody_cli.actions.classifier import ClassListAction
+
+        action = ClassListAction()
+        mock_parent = MagicMock()
+        mock_parent.meta_class = "Package"
+
+        with patch.object(action, "_collect_class_names", side_effect=RuntimeError("com exploded")):
+            with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+                args = MagicMock()
+                args.path = "Sensors"
+                args.format = "table"
+                args.output = None
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+        assert "com exploded" in str(exc_info.value)
+        assert str(exc_info.value).startswith("Error:")
+
+    def test_list_registration(self) -> None:
+        """The list subcommand registers with a required path and an optional --output."""
+        import argparse
+
+        from rhapsody_cli.actions.classifier import ClassListAction
+
+        action = ClassListAction()
+        assert action.command_id == "list"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["list", "--path", "Sensors", "--output", "out.txt"])
+        assert args.path == "Sensors"
+        assert args.output == "out.txt"
+
+
+def test_link_rejects_both_path_and_guid() -> None:
+    """Passing --path together with --guid raises."""
+    from rhapsody_cli.actions.classifier import ClassLinkAction
+
+    action = ClassLinkAction()
+    args = MagicMock()
+    args.path = "Sensors/Camera"
+    args.guid = "{ABC-123}"
+    args.add = "StillsCamera"
+    args.remove = None
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(args)
+
+    assert "Only one of --path or --guid" in str(exc_info.value)
+
+
+def test_link_requires_path_or_guid() -> None:
+    """Neither --path nor --guid raises."""
+    from rhapsody_cli.actions.classifier import ClassLinkAction
+
+    action = ClassLinkAction()
+    args = MagicMock()
+    args.path = None
+    args.guid = None
+    args.add = "StillsCamera"
+    args.remove = None
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(args)
+
+    assert "Either --path or --guid" in str(exc_info.value)
+
+
+def test_link_rejects_both_add_and_remove() -> None:
+    """Passing --add together with --remove raises."""
+    from rhapsody_cli.actions.classifier import ClassLinkAction
+
+    action = ClassLinkAction()
+    args = MagicMock()
+    args.path = "Sensors/Camera"
+    args.guid = None
+    args.add = "StillsCamera"
+    args.remove = "StillsCamera"
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(args)
+
+    assert "Only one of --add or --remove" in str(exc_info.value)
+
+
+def test_link_requires_add_or_remove() -> None:
+    """Neither --add nor --remove raises."""
+    from rhapsody_cli.actions.classifier import ClassLinkAction
+
+    action = ClassLinkAction()
+    args = MagicMock()
+    args.path = "Sensors/Camera"
+    args.guid = None
+    args.add = None
+    args.remove = None
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(args)
+
+    assert "Either --add or --remove" in str(exc_info.value)
+
+
+def test_link_falls_back_to_recursive_walk_when_finder_is_absent() -> None:
+    """An owner without the classifier finder falls back to _find_nested_by_name."""
+    from rhapsody_cli.actions.classifier import ClassLinkAction
+
+    action = ClassLinkAction()
+    source = MagicMock()
+    owner = MagicMock()
+    owner.find_nested_classifier_recursive.side_effect = AttributeError("no finder")
+    source.owner = owner
+    target = MagicMock()
+    mock_package = MagicMock()
+
+    with patch.object(action, "_resolve_and_validate_class", return_value=source):
+        with patch.object(action, "_find_nested_by_name", return_value=target) as mock_walk:
+            with patch.object(action, "_get_active_root", return_value=mock_package):
+                with patch.object(action, "emit_result") as mock_emit:
+                    args = MagicMock()
+                    args.path = "Sensors/Camera"
+                    args.guid = None
+                    args.add = "StillsCamera"
+                    args.remove = None
+                    args.type = "generalization"
+
+                    action.execute(args)
+
+    mock_walk.assert_called_once_with(owner, "StillsCamera")
+    source.add_generalization.assert_called_once_with(target)
+    assert mock_emit.call_args.args[0] == "Added generalization: Sensors/Camera -> StillsCamera"
+
+
+def test_link_wraps_generalization_failures() -> None:
+    """A failing COM generalization call is wrapped into a CliExecutionError."""
+    from rhapsody_cli.actions.classifier import ClassLinkAction
+
+    action = ClassLinkAction()
+    source = MagicMock()
+    owner = MagicMock()
+    target = MagicMock()
+    owner.find_nested_classifier_recursive.return_value = target
+    source.owner = owner
+    source.add_generalization.side_effect = RuntimeError("com exploded")
+
+    with patch.object(action, "_resolve_and_validate_class", return_value=source):
+        args = MagicMock()
+        args.path = "Sensors/Camera"
+        args.guid = None
+        args.add = "StillsCamera"
+        args.remove = None
+        args.type = "generalization"
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+    assert "com exploded" in str(exc_info.value)
+
+
+def test_link_registration() -> None:
+    """The link subcommand registers --path, --guid, --add, --remove, and --type."""
+    import argparse
+
+    from rhapsody_cli.actions.classifier import ClassLinkAction
+
+    action = ClassLinkAction()
+    assert action.command_id == "link"
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="subcommand")
+    action.init_arguments(sub)
+    args = parser.parse_args(["link", "--path", "Sensors/Camera", "--add", "StillsCamera"])
+    assert args.path == "Sensors/Camera"
+    assert args.add == "StillsCamera"
+    assert args.remove is None
+    assert args.type == "generalization"
+
+
+def test_find_nested_by_name_walks_recursively() -> None:
+    """The fallback finds elements at depth before falling through to None."""
+    from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+    action = ClassUpdateAction()
+    leaf = MagicMock()
+    leaf.name = "Target"
+    mid = MagicMock()
+    mid.name = "Mid"
+    mid.get_nested_elements.return_value = [leaf]
+    top = MagicMock()
+    top.name = "Top"
+    top.get_nested_elements.return_value = [mid]
+
+    assert action._find_nested_by_name(top, "Target") is leaf
+    assert action._find_nested_by_name(top, "Mid") is mid
+    assert action._find_nested_by_name(top, "Nowhere") is None
+
+
+def test_find_nested_by_name_survives_unwalkable_owners() -> None:
+    """Owners without get_nested_elements (or failing ones) end the walk with None."""
+    from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+    action = ClassUpdateAction()
+    unwalkable = MagicMock(spec=["name"])
+    unwalkable.name = "Blind"
+
+    assert action._find_nested_by_name(unwalkable, "Target") is None
+
+    exploding = MagicMock()
+    exploding.name = "Boom"
+    exploding.get_nested_elements.side_effect = RuntimeError("com exploded")
+
+    assert action._find_nested_by_name(exploding, "Target") is None
+
+
+def test_resolve_class_by_guid_returns_none_element_raises() -> None:
+    """A GUID that resolves to nothing raises a user-facing error."""
+    from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+    action = ClassUpdateAction()
+    mock_project = MagicMock()
+    mock_project.find_element_by_guid.return_value = None
+
+    with patch.object(ElementManagementAction, "_get_active_project", return_value=mock_project):
+        with pytest.raises(CliExecutionError) as exc_info:
+            action._resolve_class_by_guid("{ABC-123}")
+
+    assert "No element found with GUID '{ABC-123}'" in str(exc_info.value)
+
+
+def test_resolve_class_by_guid_wraps_finder_failures() -> None:
+    """A failing GUID lookup is wrapped into a CliExecutionError."""
+    from rhapsody_cli.actions.classifier import ClassUpdateAction
+
+    action = ClassUpdateAction()
+    mock_project = MagicMock()
+    mock_project.find_element_by_guid.side_effect = RuntimeError("com exploded")
+
+    with patch.object(ElementManagementAction, "_get_active_project", return_value=mock_project):
+        with pytest.raises(CliExecutionError) as exc_info:
+            action._resolve_class_by_guid("{ABC-123}")
+
+    assert "com exploded" in str(exc_info.value)
