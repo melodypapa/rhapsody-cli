@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Dict, Optional, Tuple, cast
 
 import yaml
-from yaml.nodes import MappingNode, Node, SequenceNode
 
 from rhapsody_cli.exceptions import CliExecutionError
 
@@ -118,9 +117,9 @@ class RhapsodyYaml:
         return result
 
     @staticmethod
-    def _collect_line_numbers(node: Node, path: str, result: Dict[str, int]) -> None:
+    def _collect_line_numbers(node: yaml.Node, path: str, result: Dict[str, int]) -> None:
         """Record the ``name`` line for each element mapping and recurse."""
-        if isinstance(node, MappingNode):
+        if isinstance(node, yaml.MappingNode):
             for key_node, value_node in node.value:
                 key = str(key_node.value)
                 child_path = f"{path}.{key}" if path else key
@@ -129,7 +128,7 @@ class RhapsodyYaml:
                 else:
                     result[child_path] = value_node.start_mark.line + 1
                 RhapsodyYaml._collect_line_numbers(value_node, child_path, result)
-        elif isinstance(node, SequenceNode):
+        elif isinstance(node, yaml.SequenceNode):
             for index, item in enumerate(node.value):
                 item_path = f"{path}[{index}]"
                 result[item_path] = item.start_mark.line + 1
