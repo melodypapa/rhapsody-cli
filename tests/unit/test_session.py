@@ -3,7 +3,8 @@
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
+from unittest.mock import patch
 
 import pytest
 
@@ -54,7 +55,7 @@ class TestSessionManagerLoad:
         from rhapsody_cli.session import SessionManager
 
         session_dir = tmp_path / ".rhapsody-cli"
-        session_dir.mkdir(parents=True)
+        session_dir.mkdir(parents=True, exist_ok=True)
         session_file = session_dir / "session.json"
         session_data = {
             "connected": True,
@@ -79,7 +80,7 @@ class TestSessionManagerLoad:
         from rhapsody_cli.session import SessionManager
 
         session_dir = tmp_path / ".rhapsody-cli"
-        session_dir.mkdir(parents=True)
+        session_dir.mkdir(parents=True, exist_ok=True)
         session_file = session_dir / "session.json"
         session_file.write_text("{ invalid json }")
 
@@ -131,7 +132,7 @@ class TestSessionManagerClear:
         from rhapsody_cli.session import SessionManager
 
         session_dir = tmp_path / ".rhapsody-cli"
-        session_dir.mkdir(parents=True)
+        session_dir.mkdir(parents=True, exist_ok=True)
         session_file = session_dir / "session.json"
         session_file.write_text(json.dumps({"connected": True}))
 
@@ -262,3 +263,73 @@ class TestSessionManagerUpdateActivity:
         last_activity = datetime.fromisoformat(session["last_activity"])
         now = datetime.now()
         assert (now - last_activity).total_seconds() < 1.0
+
+
+class TestSessionLoadEdgeCases:
+    """load() treats malformed sessions as absent, with warnings."""
+
+    def test_load_session_missing_required_fields(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        from rhapsody_cli.session import SessionManager
+
+        session_dir = tmp_path / ".rhapsody-cli"
+        session_dir.mkdir(parents=True, exist_ok=True)
+        (session_dir / "session.json").write_text(json.dumps({"connected": True}), encoding="utf-8")
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        assert SessionManager().load() is None
+
+    def test_load_session_unreadable_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        from rhapsody_cli.session import SessionManager
+
+        session_dir = tmp_path / ".rhapsody-cli"
+        session_dir.mkdir(parents=True, exist_ok=True)
+        (session_dir / "session.json").write_text("not json at all", encoding="utf-8")
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        assert SessionManager().load() is None
+
+    def test_load_session_os_error_is_swallowed(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        from rhapsody_cli.session import SessionManager
+
+        session_dir = tmp_path / ".rhapsody-cli"
+        session_dir.mkdir(parents=True, exist_ok=True)
+        session_file = session_dir / "session.json"
+        session_file.write_text("{}", encoding="utf-8")
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", session_dir)
+
+        with patch.object(Path, "read_text", side_effect=OSError("disk exploded")):
+            assert SessionManager().load() is None
+
+
+class TestSessionValidityEdgeCases:
+    """is_valid() treats bad timestamps as an invalid session."""
+
+    def test_negative_timeout_means_no_expiry(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from rhapsody_cli.session import Session, SessionManager
+
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", Path("/nonexistent-test-dir"))
+        manager = SessionManager()
+        session: Session = {"connected": True, "instance_type": "attach", "connected_at": "2026-01-01T00:00:00", "last_activity": "2026-01-01T00:00:00", "timeout_minutes": -3}
+
+        assert manager.is_valid(session) is True
+
+    def test_bad_timestamp_is_invalid(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from rhapsody_cli.session import Session, SessionManager
+
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", Path("/nonexistent-test-dir"))
+        manager = SessionManager()
+        session: Session = {"connected": True, "instance_type": "attach", "connected_at": "2026-01-01T00:00:00", "last_activity": "not-a-timestamp", "timeout_minutes": 30}
+
+        assert manager.is_valid(session) is False
+
+    def test_missing_timestamp_is_invalid(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from rhapsody_cli.session import Session, SessionManager
+
+        monkeypatch.setattr(SessionManager, "SESSION_DIR", Path("/nonexistent-test-dir"))
+        manager = SessionManager()
+        session = cast(
+            Session,
+            {"connected": True, "instance_type": "attach", "connected_at": "2026-01-01T00:00:00", "timeout_minutes": 30},
+        )
+
+        assert manager.is_valid(session) is False

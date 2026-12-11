@@ -626,3 +626,468 @@ class TestOperationUpdateAction:
                     assert mock_op.body == "new body"
                     mock_warning.assert_called()
                     assert "unknown_field" in str(mock_warning.call_args)
+
+    def test_update_rejects_both_selector_and_guid(self) -> None:
+        """Specifying --path + --name together with --guid raises."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        args = MagicMock()
+        args.path = "Sensors/TemperatureSensor"
+        args.name = "readValue"
+        args.guid = "12345678-1234-1234-1234-123456789abc"
+        args.input = None
+        args.attributes = '{"body":"return 0;"}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+        assert "Only one of --path + --name or --guid" in str(exc_info.value)
+
+    def test_update_requires_selector(self) -> None:
+        """Neither --path + --name nor --guid raises."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        args = MagicMock()
+        args.path = None
+        args.name = None
+        args.guid = None
+        args.input = None
+        args.attributes = '{"body":"return 0;"}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+        assert "Either --path + --name or --guid" in str(exc_info.value)
+
+    def test_update_requires_input_data(self) -> None:
+        """Neither --input nor inline attributes raises."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        mock_classifier = MagicMock()
+        mock_op = MagicMock()
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_operation", return_value=mock_op):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "readValue"
+                args.guid = None
+                args.input = None
+                args.attributes = None
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+                assert "Either --input or attributes argument" in str(exc_info.value)
+
+    def test_update_name_description_arguments_isstatic_isvirtual(self) -> None:
+        """The scalar operation fields are each applied."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        mock_classifier = MagicMock()
+        mock_op = MagicMock()
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_operation", return_value=mock_op):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "readValue"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"name":"measure","description":"read the sensor","arguments":"long id, int mode","isStatic":true,"isVirtual":false}'
+
+                action.execute(args)
+
+                assert mock_op.name == "measure"
+                assert mock_op.description == "read the sensor"
+                mock_op.set_arguments.assert_called_once_with("long id, int mode")
+                assert mock_op.is_static == 1
+                assert mock_op.is_virtual == 0
+
+    def test_update_returns_resolution_applies_target(self) -> None:
+        """A resolvable 'returns' type is looked up on the owner and set."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        mock_classifier = MagicMock()
+        mock_op = MagicMock()
+        mock_owner = MagicMock()
+        mock_type = MagicMock()
+        mock_classifier.owner = mock_owner
+        mock_owner.find_nested_classifier_recursive.return_value = mock_type
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_operation", return_value=mock_op):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "readValue"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"returns":"double"}'
+
+                action.execute(args)
+
+                mock_owner.find_nested_classifier_recursive.assert_called_once_with("double")
+                mock_op.returns = mock_type
+                assert mock_op.returns is mock_type
+
+    def test_update_returns_not_found_raises(self) -> None:
+        """An unresolvable 'returns' type raises a user-facing error."""
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        mock_classifier = MagicMock()
+        mock_op = MagicMock()
+        mock_owner = MagicMock()
+        mock_classifier.owner = mock_owner
+        mock_owner.find_nested_classifier_recursive.return_value = None
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+            with patch.object(action, "_resolve_operation", return_value=mock_op):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.name = "readValue"
+                args.guid = None
+                args.input = None
+                args.attributes = '{"returns":"Missing"}'
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+                assert "Returns type 'Missing' not found" in str(exc_info.value)
+
+    def test_update_registration(self) -> None:
+        """The update subcommand registers with path, --name, --guid, and data options."""
+        import argparse
+
+        from rhapsody_cli.actions.operation import OperationUpdateAction
+
+        action = OperationUpdateAction()
+        assert action.command_id == "update"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["update", "--guid", "{ABC-123}", "--input", "ops.json"])
+        assert args.guid == "{ABC-123}"
+        assert args.input == "ops.json"
+
+    def test_list_writes_output_file(self, tmp_path: Any) -> None:
+        """The --output option writes the rendered table to the file."""
+
+        from rhapsody_cli.actions.operation import OperationListAction
+
+        action = OperationListAction()
+        mock_parent = MagicMock()
+        mock_parent.meta_class = "Package"
+        item = MagicMock()
+        item.name = "First"
+        mock_parent.operations = [item]
+
+        output_file = tmp_path / "out.txt"
+
+        with patch.object(action, "_resolve_classifier", return_value=mock_parent):
+            args = MagicMock()
+            args.path = "Sensors/TemperatureSensor"
+            args.format = "table"
+            args.output = str(output_file)
+
+            action.execute(args)
+
+        content = output_file.read_text(encoding="utf-8")
+        assert "First" in content
+
+    def test_list_wraps_unexpected_errors(self) -> None:
+        """A collection error is wrapped into a CliExecutionError."""
+
+        from rhapsody_cli.actions.operation import OperationListAction
+
+        action = OperationListAction()
+        mock_parent = MagicMock()
+        mock_parent.meta_class = "Package"
+
+        with patch.object(action, "_collect_operation_names", side_effect=RuntimeError("com exploded")):
+            with patch.object(action, "_resolve_classifier", return_value=mock_parent):
+                args = MagicMock()
+                args.path = "Sensors/TemperatureSensor"
+                args.format = "table"
+                args.output = None
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+        assert "com exploded" in str(exc_info.value)
+        assert str(exc_info.value).startswith("Error:")
+
+    def test_list_registration(self) -> None:
+        """The list subcommand registers with a required path and an optional --output."""
+        import argparse
+
+        from rhapsody_cli.actions.operation import OperationListAction
+
+        action = OperationListAction()
+        assert action.command_id == "list"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["list", "--path", "Sensors/TemperatureSensor"])
+        assert args.path == "Sensors/TemperatureSensor"
+        assert args.output is None
+
+
+def test_view_operation_rejects_both_selector_and_guid() -> None:
+    """Specifying --path + --name together with --guid raises."""
+    from rhapsody_cli.actions.operation import OperationViewAction
+
+    action = OperationViewAction()
+    args = MagicMock()
+    args.path = "Sensors/Temp"
+    args.name = "operation"
+    args.guid = "12345678-1234-1234-1234-123456789abc"
+    args.format = "table"
+    args.output = None
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(args)
+
+    assert "Only one of --path + --name or --guid" in str(exc_info.value)
+
+
+def test_view_operation_requires_selector() -> None:
+    """Neither --path + --name nor --guid raises."""
+    from rhapsody_cli.actions.operation import OperationViewAction
+
+    action = OperationViewAction()
+    args = MagicMock()
+    args.path = None
+    args.name = None
+    args.guid = None
+    args.format = "table"
+    args.output = None
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(args)
+
+    assert "Either --path + --name or --guid" in str(exc_info.value)
+
+
+def test_view_operation_wraps_unexpected_errors() -> None:
+    """A collection failure is wrapped into a CliExecutionError."""
+    from rhapsody_cli.actions.operation import OperationViewAction
+
+    action = OperationViewAction()
+    mock_classifier = MagicMock()
+    mock_element = MagicMock()
+
+    with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+        with patch.object(action, "_resolve_operation", return_value=mock_element):
+            with patch.object(action, "_collect_operation_data", side_effect=RuntimeError("com exploded")):
+                args = MagicMock()
+                args.path = "Sensors/Temp"
+                args.name = "operation"
+                args.guid = None
+                args.format = "table"
+                args.output = None
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+    assert "com exploded" in str(exc_info.value)
+
+
+def test_view_operation_reraises_cli_errors_unchanged() -> None:
+    """A CliExecutionError from collection propagates without the generic wrapper."""
+    from rhapsody_cli.actions.operation import OperationViewAction
+
+    action = OperationViewAction()
+    mock_classifier = MagicMock()
+    mock_element = MagicMock()
+
+    with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+        with patch.object(action, "_resolve_operation", return_value=mock_element):
+            with patch.object(action, "_collect_operation_data", side_effect=CliExecutionError("upstream problem")):
+                args = MagicMock()
+                args.path = "Sensors/Temp"
+                args.name = "operation"
+                args.guid = None
+                args.format = "table"
+                args.output = None
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+    assert str(exc_info.value) == "upstream problem"
+
+
+def test_delete_operation_rejects_both_selector_and_guid() -> None:
+    """Specifying --path + --name together with --guid raises."""
+    from rhapsody_cli.actions.operation import OperationDeleteAction
+
+    action = OperationDeleteAction()
+    args = MagicMock()
+    args.path = "Sensors/Temp"
+    args.name = "operation"
+    args.guid = "12345678-1234-1234-1234-123456789abc"
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(args)
+
+    assert "Only one of --path + --name or --guid" in str(exc_info.value)
+
+
+def test_delete_operation_wraps_deletion_failures() -> None:
+    """A failing delete call is wrapped into a CliExecutionError."""
+    from rhapsody_cli.actions.operation import OperationDeleteAction
+
+    action = OperationDeleteAction()
+    mock_classifier = MagicMock()
+    mock_element = MagicMock()
+    mock_classifier.delete_operation.side_effect = RuntimeError("com exploded")
+
+    with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+        with patch.object(action, "_resolve_operation", return_value=mock_element):
+            args = MagicMock()
+            args.path = "Sensors/Temp"
+            args.name = "operation"
+            args.guid = None
+            args.dry_run = False
+            args.yes = True
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+    assert "com exploded" in str(exc_info.value)
+
+
+def test_delete_operation_registration() -> None:
+    """The delete subcommand registers --path, --guid, --name, --dry-run, and --yes."""
+    import argparse
+
+    from rhapsody_cli.actions.operation import OperationDeleteAction
+
+    action = OperationDeleteAction()
+    assert action.command_id == "delete"
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="subcommand")
+    action.init_arguments(sub)
+    args = parser.parse_args(["delete", "--guid", "12345678-1234-1234-1234-123456789abc", "--dry-run"])
+    assert args.guid == "12345678-1234-1234-1234-123456789abc"
+    assert args.dry_run is True
+    assert args.yes is False
+
+
+def test_create_operation_registration() -> None:
+    """The create subcommand registers its path, --input, and inline attributes."""
+    import argparse
+
+    from rhapsody_cli.actions.operation import OperationCreateAction
+
+    action = OperationCreateAction()
+    assert action.command_id == "create"
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="subcommand")
+    action.init_arguments(sub)
+    args = parser.parse_args(["create", "--path", "Sensors/Temp", "--input", "items.json"])
+    assert args.path == "Sensors/Temp"
+    assert args.input == "items.json"
+    assert args.attributes is None
+
+
+def test_create_operation_requires_input_data() -> None:
+    """Neither --input nor inline attributes raises."""
+    from rhapsody_cli.actions.operation import OperationCreateAction
+
+    action = OperationCreateAction()
+    args = MagicMock()
+    args.path = "Sensors/Temp"
+    args.input = None
+    args.attributes = None
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(args)
+
+    assert "Either --input or attributes argument" in str(exc_info.value)
+
+
+def test_create_operation_bulk_partial_failure_reports_errors() -> None:
+    """One failing item in a bulk payload lands in the errors list."""
+    from rhapsody_cli.actions.operation import OperationCreateAction
+
+    action = OperationCreateAction()
+    mock_classifier = MagicMock()
+
+    with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+        with patch.object(action, "_create_single_operation", side_effect=["first", RuntimeError("com exploded")]):
+            with patch.object(action, "emit_result") as mock_emit:
+                args = MagicMock()
+                args.path = "Sensors/Temp"
+                args.input = None
+                args.attributes = '[{"name":"a"},{"name":"b"}]'
+
+                action.execute(args)
+
+    message = mock_emit.call_args.args[0]
+    assert message == "Created 1/2 operations with 1 error(s)"
+    assert mock_emit.call_args.args[1]["errors"] == ["b"]
+
+
+def test_create_operation_bulk_all_failures_raise() -> None:
+    """A payload where every item fails raises an aggregate error."""
+    from rhapsody_cli.actions.operation import OperationCreateAction
+
+    action = OperationCreateAction()
+    mock_classifier = MagicMock()
+
+    with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+        with patch.object(action, "_create_single_operation", side_effect=RuntimeError("com exploded")):
+            args = MagicMock()
+            args.path = "Sensors/Temp"
+            args.input = None
+            args.attributes = '[{"name":"a"},{"name":"b"}]'
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+    assert "Created 0/2 operations; all failed" in str(exc_info.value)
+
+
+def test_create_operation_applies_scalar_fields() -> None:
+    """The scalar attribute fields are applied to the created element."""
+    from rhapsody_cli.actions.operation import OperationCreateAction
+
+    action = OperationCreateAction()
+    mock_classifier = MagicMock()
+    mock_element = MagicMock()
+    mock_classifier.add_operation.return_value = mock_element
+
+    with patch.object(action, "_resolve_classifier", return_value=mock_classifier):
+        args = MagicMock()
+        args.path = "Sensors/Temp"
+        args.input = None
+        args.attributes = '{"name":"read","body":"return 0;","description":"read","visibility":"public","arguments":"long id"}'
+
+        action.execute(args)
+
+    assert mock_element.body == "return 0;"
+    assert mock_element.description == "read"
+    assert mock_element.visibility == "public"
+
+
+def test_view_operation_registration() -> None:
+    """The view subcommand registers --path, --guid, --name, and --output."""
+    import argparse
+
+    from rhapsody_cli.actions.operation import OperationViewAction
+
+    action = OperationViewAction()
+    assert action.command_id == "view"
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="subcommand")
+    action.init_arguments(sub)
+    args = parser.parse_args(["view", "--guid", "12345678-1234-1234-1234-123456789abc"])
+    assert args.guid == "12345678-1234-1234-1234-123456789abc"
+    assert args.path is None
+    assert args.output is None

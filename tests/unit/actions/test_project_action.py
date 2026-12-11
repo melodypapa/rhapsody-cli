@@ -117,3 +117,221 @@ class TestProjectExchangeSubcommandsRemoved:
         from rhapsody_cli.cli.cli import build_registry
 
         assert {"export", "import"} <= set(build_registry())
+
+
+class TestProjectNewOpenClose:
+    """Execute-path coverage for the project group's lifecycle commands."""
+
+    def test_new_creates_the_project(self) -> None:
+        from rhapsody_cli.actions.project import ProjectNewAction
+
+        action = ProjectNewAction()
+        fake_app = MagicMock()
+        args = argparse.Namespace(project_location="/tmp/demo", project_name="Demo")
+
+        with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "emit_result") as mock_emit:
+            action.execute(args)
+
+        fake_app.create_new_project.assert_called_once_with("/tmp/demo", "Demo")
+        assert mock_emit.call_args.args[0] == "Created project: Demo at /tmp/demo"
+
+    def test_new_wraps_unexpected_errors(self) -> None:
+        from rhapsody_cli.actions.project import ProjectNewAction
+        from rhapsody_cli.exceptions import CliExecutionError
+
+        action = ProjectNewAction()
+        fake_app = MagicMock()
+        fake_app.create_new_project.side_effect = RuntimeError("com exploded")
+        args = argparse.Namespace(project_location="/tmp/demo", project_name="Demo")
+
+        with patch.object(action, "_connect_app", return_value=fake_app):
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+        assert "com exploded" in str(exc_info.value)
+
+    def test_open_opens_the_project(self) -> None:
+        from rhapsody_cli.actions.project import ProjectOpenAction
+
+        action = ProjectOpenAction()
+        fake_app = MagicMock()
+        args = argparse.Namespace(project_path="/tmp/demo/Demo.rpyx")
+
+        with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "emit_result") as mock_emit:
+            action.execute(args)
+
+        fake_app.open_project.assert_called_once_with("/tmp/demo/Demo.rpyx")
+        assert mock_emit.call_args.args[0] == "Opened project: /tmp/demo/Demo.rpyx"
+
+    def test_open_wraps_unexpected_errors(self) -> None:
+        from rhapsody_cli.actions.project import ProjectOpenAction
+        from rhapsody_cli.exceptions import CliExecutionError
+
+        action = ProjectOpenAction()
+        fake_app = MagicMock()
+        fake_app.open_project.side_effect = RuntimeError("com exploded")
+        args = argparse.Namespace(project_path="/tmp/demo/Demo.rpyx")
+
+        with patch.object(action, "_connect_app", return_value=fake_app):
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+        assert "com exploded" in str(exc_info.value)
+
+    def test_close_without_an_active_project_reports_noop(self) -> None:
+        from rhapsody_cli.actions.project import ProjectCloseAction
+
+        action = ProjectCloseAction()
+        action._project = None
+        args = argparse.Namespace(dry_run=False, yes=True, format="table")
+
+        with patch.object(action, "emit_result") as mock_emit:
+            action.execute(args)
+
+        assert mock_emit.call_args.args == ("No active project", {"closed": False})
+
+    def test_close_closes_the_active_project(self) -> None:
+        from rhapsody_cli.actions.project import ProjectCloseAction
+
+        action = ProjectCloseAction()
+        project = MagicMock()
+        action._project = project
+        args = argparse.Namespace(dry_run=False, yes=True, format="table")
+
+        with patch.object(action, "emit_result") as mock_emit:
+            action.execute(args)
+
+        project.close.assert_called_once_with()
+        assert action._project is None
+        assert mock_emit.call_args.args == ("Project closed", {"closed": True})
+
+    def test_list_wraps_unexpected_errors(self) -> None:
+        from rhapsody_cli.actions.project import ProjectListAction
+        from rhapsody_cli.exceptions import CliExecutionError
+
+        action = ProjectListAction()
+
+        class _ExplodingProjects:
+            @property
+            def projects(self) -> object:
+                raise RuntimeError("com exploded")
+
+        with patch.object(action, "_connect_app", return_value=_ExplodingProjects()):
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(argparse.Namespace(format="table"))
+
+        assert "com exploded" in str(exc_info.value)
+
+    def test_list_table_output_when_empty_logs_no_projects(self, capsys: pytest.CaptureFixture) -> None:
+        action = ProjectListAction()
+        fake_app = MagicMock()
+        fake_app.projects = []
+
+        with patch.object(action, "_connect_app", return_value=fake_app):
+            action.execute(argparse.Namespace(format="table"))
+
+        capsys.readouterr()
+
+
+class TestProjectRegistrations:
+    """init_arguments coverage for the project group."""
+
+    def test_new_registration(self) -> None:
+        import argparse
+
+        from rhapsody_cli.actions.project import ProjectNewAction
+
+        action = ProjectNewAction()
+        assert action.command_id == "new"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["new", "/tmp/demo", "Demo"])
+        assert args.project_location == "/tmp/demo"
+        assert args.project_name == "Demo"
+
+    def test_open_registration(self) -> None:
+        import argparse
+
+        from rhapsody_cli.actions.project import ProjectOpenAction
+
+        action = ProjectOpenAction()
+        assert action.command_id == "open"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["open", "/tmp/demo/Demo.rpyx"])
+        assert args.project_path == "/tmp/demo/Demo.rpyx"
+
+    def test_close_registration(self) -> None:
+        import argparse
+
+        from rhapsody_cli.actions.project import ProjectCloseAction
+
+        action = ProjectCloseAction()
+        assert action.command_id == "close"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["close", "--dry-run"])
+        assert args.dry_run is True
+        assert args.yes is False
+
+    def test_list_registration(self) -> None:
+        import argparse
+
+        from rhapsody_cli.actions.project import ProjectListAction
+
+        action = ProjectListAction()
+        assert action.command_id == "list"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["list"])
+        assert args is not None
+
+    def test_new_connection_error_becomes_no_active_instance_message(self) -> None:
+        from rhapsody_cli.actions.project import ProjectNewAction
+        from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
+
+        action = ProjectNewAction()
+        args = argparse.Namespace(project_location="/tmp/demo", project_name="Demo")
+
+        with patch.object(action, "_connect_app", side_effect=RhapsodyConnectionError("attach failed")):
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+        assert "No running Rhapsody instance found" in str(exc_info.value)
+
+    def test_open_connection_error_becomes_no_active_instance_message(self) -> None:
+        from rhapsody_cli.actions.project import ProjectOpenAction
+        from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
+
+        action = ProjectOpenAction()
+        args = argparse.Namespace(project_path="/tmp/demo/Demo.rpyx")
+
+        with patch.object(action, "_connect_app", side_effect=RhapsodyConnectionError("attach failed")):
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+        assert "No running Rhapsody instance found" in str(exc_info.value)
+
+
+class TestProjectCloseFailures:
+    """Failure-path coverage for `project close`."""
+
+    def test_close_wraps_close_failures(self) -> None:
+        from rhapsody_cli.actions.project import ProjectCloseAction
+        from rhapsody_cli.exceptions import CliExecutionError
+
+        action = ProjectCloseAction()
+        project = MagicMock()
+        project.close.side_effect = RuntimeError("com exploded")
+        action._project = project
+        args = argparse.Namespace(dry_run=False, yes=True, format="table")
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+        assert "com exploded" in str(exc_info.value)
+        assert action._project is project

@@ -1232,3 +1232,174 @@ class TestExportProgress:
                         exporter.export(child)
         assert "Exporting package '" in caplog.text
         assert "Exporting 1/1: Class Sensors" in caplog.text
+
+
+class TestExporterGuardedHelpers:
+    """Every collection/reference read degrades instead of raising."""
+
+    def test_wrap_if_needed_returns_wrappers_verbatim(self) -> None:
+        exporter = _make_exporter()
+        wrapped = MagicMock(spec=IRPModelElement)
+
+        assert exporter._wrap_if_needed(wrapped) is wrapped
+
+    def test_export_collection_none_is_empty(self) -> None:
+        exporter = _make_exporter()
+
+        assert exporter._export_collection(None) == []
+
+    def test_export_collection_unreadable_is_empty(self) -> None:
+        exporter = _make_exporter()
+        collection = MagicMock()
+        collection.__iter__ = MagicMock(side_effect=RuntimeError("gone"))
+
+        assert exporter._export_collection(collection) == []
+
+    def test_collection_names_skip_unreadable_item_names(self) -> None:
+        exporter = _make_exporter()
+        unreadable = MagicMock()
+        type(unreadable).name = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+        readable = MagicMock()
+        readable.name = "Sensors"
+        collection = MagicMock()
+        collection.count = 2
+        collection.get_item.side_effect = [unreadable, readable]
+
+        assert exporter._collection_names(collection) == ["Sensors"]
+
+    def test_collection_names_survive_collection_failure(self) -> None:
+        exporter = _make_exporter()
+        collection = MagicMock()
+        type(collection).count = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+
+        assert exporter._collection_names(collection) == []
+
+    def test_collection_references_survive_collection_failure(self) -> None:
+        exporter = _make_exporter()
+        collection = MagicMock()
+        type(collection).count = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+
+        assert exporter._collection_references(collection) == []
+
+    def test_export_stereotypes_survive_collection_failure(self) -> None:
+        exporter = _make_exporter()
+        element = MagicMock()
+        type(element).stereotypes = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+
+        assert exporter._export_stereotypes(element) == []
+
+    def test_export_stereotypes_skip_unreadable_names(self) -> None:
+        exporter = _make_exporter()
+        unreadable = MagicMock()
+        type(unreadable).name = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+        element = MagicMock()
+        element.stereotypes = [unreadable]
+
+        assert exporter._export_stereotypes(element) == []
+
+    def test_export_tags_survive_collection_failure(self) -> None:
+        exporter = _make_exporter()
+        element = MagicMock()
+        type(element).all_tags = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+
+        assert exporter._export_tags(element) == {}
+
+    def test_export_tags_skip_unreadable_entries(self) -> None:
+        exporter = _make_exporter()
+        unreadable = MagicMock()
+        type(unreadable).name = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+        element = MagicMock()
+        element.all_tags = [unreadable]
+
+        assert exporter._export_tags(element) == {}
+
+    def test_interface_names_none_is_empty(self) -> None:
+        exporter = _make_exporter()
+
+        assert exporter._interface_names(None) == []
+
+    def test_interface_names_survive_collection_failure(self) -> None:
+        exporter = _make_exporter()
+        collection = MagicMock()
+        collection.__iter__ = MagicMock(side_effect=RuntimeError("gone"))
+
+        assert exporter._interface_names(collection) == []
+
+    def test_reference_without_root_prefix_is_kept_verbatim(self) -> None:
+        exporter = _make_exporter()
+        exporter._root_path = ""
+        element = MagicMock()
+        element.name = "Sensors"
+        element.owner = None
+
+        assert exporter._reference(element) == "Sensors"
+
+    def test_export_graphics_unreadable_graphical_elements_is_empty(self) -> None:
+        exporter = _make_exporter()
+        diagram = MagicMock()
+        type(diagram).graphical_elements = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+
+        assert exporter._export_graphics(diagram) == []
+
+    def test_export_graphics_skip_unreadable_model_objects(self) -> None:
+        exporter = _make_exporter()
+        graphic = MagicMock()
+        type(graphic).model_object = property(lambda self: (_ for _ in ()).throw(RuntimeError("gone")))
+        graphic.__class__.__name__ = "IRPGraphNode"
+        graphic.get_graphical_property.return_value = None
+        diagram = MagicMock()
+        graphics = MagicMock()
+        graphics.count = 1
+        graphics.get_item.return_value = graphic
+        diagram.graphical_elements = graphics
+
+        entries = exporter._export_graphics(diagram)
+
+        assert len(entries) == 1
+        assert "model_element" not in entries[0]
+
+    def test_read_geometry_missing_value_returns_none(self) -> None:
+        exporter = _make_exporter()
+        position = MagicMock()
+        position.value = "10,20"
+        width = MagicMock()
+        width.value = None
+        item = MagicMock()
+        item.get_graphical_property.side_effect = lambda key: {"Position": position, "Width": width}.get(key)
+
+        assert exporter._read_geometry(item) is None
+
+    def test_export_tag_includes_base_and_profile_names(self) -> None:
+        exporter = _make_exporter()
+        base = MagicMock()
+        base.name = "BaseTag"
+        profile = MagicMock()
+        profile.name = "SensorProfile"
+        tag = MagicMock()
+        tag.name = "Strictness"
+        tag.value = "high"
+        tag.multiplicity = "1"
+        tag.tag_meta_class = "Class"
+        tag.base = base
+        tag.from_profile = profile
+
+        spec = exporter._export_tag(tag)
+
+        assert spec["base"] == "BaseTag"
+        assert spec["from_profile"] == "SensorProfile"
+        assert spec["value"] == "high"
+
+    def test_export_diagram_includes_description(self) -> None:
+        exporter = _make_exporter()
+        diagram = MagicMock()
+        diagram.name = "Classes"
+        diagram.description = "the class diagram"
+        diagram.get_elements_in_diagram.return_value = MagicMock(count=0)
+        graphics = MagicMock()
+        graphics.count = 0
+        diagram.graphical_elements = graphics
+
+        spec = exporter._export_diagram(diagram, "ObjectModelDiagram")
+
+        assert spec["description"] == "the class diagram"
+        assert spec["type"] == "ObjectModelDiagram"

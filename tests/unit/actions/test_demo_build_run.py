@@ -1,6 +1,7 @@
 """Unit tests for the build-run demo action (PDF sections 14-19)."""
 
 import argparse
+import json
 from pathlib import Path
 from typing import Optional, cast
 from unittest.mock import MagicMock
@@ -9,7 +10,7 @@ import pytest
 
 from rhapsody_cli.actions.demo import DEMO_ACTIONS
 from rhapsody_cli.actions.demo.build_run import BuildRunDemo, BuildRunDemoAction
-from rhapsody_cli.actions.demo.support import DemoEnvironment, DemoRunner
+from rhapsody_cli.actions.demo.support import DemoEnvironment, DemoRunner, DemoSummary
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 
@@ -125,3 +126,80 @@ def test_build_run_restores_open_projects_after_demo(tmp_path: Path, monkeypatch
     previous_project.close.assert_called_once_with()
     app.open_project.assert_called_once_with(str(tmp_path / "Existing.rpyx"))
     restored_project.become_active_project.assert_called_once_with()
+
+
+def test_build_run_restores_active_project_missing_from_open_projects(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An active project that is not among the open projects is closed and reopened, then made active."""
+    app = MagicMock()
+    app.language = "C++"
+    open_project_mock = MagicMock()
+    open_project_mock.current_directory = str(tmp_path)
+    open_project_mock.filename = "Open.rpyx"
+    active = MagicMock()
+    active.current_directory = str(tmp_path)
+    active.filename = "Active.rpyx"
+    app.projects = [open_project_mock]
+    app.active_project.return_value = active
+
+    demo_project = MagicMock()
+    package = MagicMock()
+    writer = MagicMock()
+    operation = MagicMock()
+    demo_project.add_package.return_value = package
+    package.add_class.return_value = writer
+    writer.add_operation.return_value = operation
+    demo_project.active_configuration = MagicMock()
+    demo_project.active_component = MagicMock()
+    app.create_new_project.return_value = demo_project
+    restored = MagicMock()
+    app.open_project.side_effect = lambda filename: restored
+
+    monkeypatch.setattr(DemoRunner, "DEMO_ROOT", tmp_path)
+    monkeypatch.setattr(DemoRunner, "cleanup", MagicMock())
+    monkeypatch.setattr(DemoEnvironment, "find_java_toolchain", lambda: tmp_path)
+
+    summary = BuildRunDemo(cast(RhapsodyApplication, app)).run()
+
+    assert summary["results"]["ran"] == "True"
+    active.close.assert_called_once_with()
+    opened_files = [call.args[0] for call in app.open_project.call_args_list]
+    assert str(tmp_path / "Active.rpyx") in opened_files
+    restored.become_active_project.assert_called_once_with()
+    assert app.language == "C++"
+
+
+def test_build_run_still_restores_when_the_demo_project_never_opened(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A failed open still runs the restore path and leaves the language untouched."""
+    app = MagicMock()
+    app.language = "C++"
+    app.projects = []
+    app.active_project.return_value = None
+
+    def failing_open_project(self: DemoRunner, app_arg: RhapsodyApplication, example_name: str, language: Optional[str] = None) -> IRPProject:
+        raise RuntimeError("open failed")
+
+    monkeypatch.setattr(DemoRunner, "open_project", failing_open_project)
+    monkeypatch.setattr(DemoRunner, "cleanup", MagicMock())
+    monkeypatch.setattr(DemoEnvironment, "find_java_toolchain", lambda: tmp_path)
+
+    with pytest.raises(RuntimeError, match="open failed"):
+        BuildRunDemo(cast(RhapsodyApplication, app)).run()
+
+    assert app.language == "C++"
+    app.open_project.assert_not_called()
+
+
+def test_action_execute_connects_and_prints_summary(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """execute() validates the session, connects, runs the demo, and prints its summary."""
+    app = MagicMock()
+    summary: DemoSummary = {"name": "build-run", "steps": ["OK   [1/16] step"], "results": {"ran": "True"}, "skipped": []}
+    monkeypatch.setattr(RhapsodyApplication, "connect", lambda: app)
+    monkeypatch.setattr(BuildRunDemo, "run", lambda self: summary)
+    monkeypatch.setattr(BuildRunDemoAction, "validate_session", lambda self: None)
+
+    action = BuildRunDemoAction()
+    action.output_format = "json"
+    action.execute(argparse.Namespace(format="json", verbose=False, keep=False))
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["results"] == {"ran": "True"}

@@ -15,6 +15,7 @@ from rhapsody_cli.actions.package import (
     AbstractPackageAction,
     PackageCreateAction,
 )
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
 
 
@@ -682,3 +683,586 @@ class TestPackageUpdateAction:
             action.execute(args)
 
         assert "Either --path or --guid is required" in str(exc_info.value)
+
+    def test_update_package_guid_not_found(self) -> None:
+        """A --guid that resolves to nothing raises a user-facing error."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_root = MagicMock()
+        mock_root.find_element_by_guid.return_value = None
+
+        with patch.object(ElementManagementAction, "_get_active_root", return_value=mock_root):
+            args = MagicMock()
+            args.path = None
+            args.guid = "{ABC-123}"
+            args.input = None
+            args.attributes = '{"description":"x"}'
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "GUID '{ABC-123}' not found" in str(exc_info.value)
+
+    def test_update_package_input_file_not_found(self, tmp_path: Any) -> None:
+        """A missing --input file raises a user-facing error."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = str(tmp_path / "missing.json")
+            args.attributes = None
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "File not found" in str(exc_info.value)
+
+    def test_update_package_input_file_invalid_json(self, tmp_path: Any) -> None:
+        """An --input file with broken JSON raises a parse error."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        json_file = tmp_path / "broken.json"
+        json_file.write_text("{not json")
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = str(json_file)
+            args.attributes = None
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_package_attributes_argument_invalid_json(self) -> None:
+        """An inline attributes argument with broken JSON raises a parse error."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = "{not json"
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_package_attributes_argument_from_file(self, tmp_path: Any) -> None:
+        """A non-JSON attributes argument is treated as a JSON file path."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        json_file = tmp_path / "payload.json"
+        json_file.write_text('{"display_name":"Sensors Package"}')
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = str(json_file)
+
+            action.execute(args)
+
+            assert mock_package.display_name == "Sensors Package"
+
+    def test_update_package_attributes_argument_file_not_found(self) -> None:
+        """A non-JSON attributes argument pointing at a missing file raises."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = "no/such/file.json"
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "File not found" in str(exc_info.value)
+
+    def test_update_package_attributes_argument_file_invalid_json(self, tmp_path: Any) -> None:
+        """A non-JSON attributes argument pointing at broken JSON raises."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        json_file = tmp_path / "broken.json"
+        json_file.write_text("[not, json")
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = str(json_file)
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+            assert "Invalid JSON" in str(exc_info.value)
+
+    def test_update_package_name_stereotypes_and_properties(self) -> None:
+        """Name, stereotype list, and property map are applied to the package."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = '{"name":"SensorPkg","stereotypes":["Sensor"],"properties":{"CG_Visibility":"public"}}'
+
+            action.execute(args)
+
+            assert mock_package.name == "SensorPkg"
+            mock_package.add_stereotype.assert_called_once_with("Sensor", "Package")
+            mock_package.set_property_value.assert_called_once_with("CG_Visibility", "public")
+
+    def test_update_package_tags(self) -> None:
+        """The tags map is applied through set_property_value."""
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        mock_package = MagicMock()
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.guid = None
+            args.input = None
+            args.attributes = '{"tags":{"Owner":"platform team"}}'
+
+            action.execute(args)
+
+            mock_package.set_property_value.assert_called_once_with("Owner", "platform team")
+
+    def test_update_package_registration(self) -> None:
+        """The update subcommand registers with path, --guid, --input, and inline attributes."""
+        import argparse
+
+        from rhapsody_cli.actions.package import PackageUpdateAction
+
+        action = PackageUpdateAction()
+        assert action.command_id == "update"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["update", "--path", "Sensors", "--input", "pkg.json"])
+        assert args.path == "Sensors"
+        assert args.input == "pkg.json"
+        assert args.guid is None
+        assert args.attributes is None
+
+    def test_list_writes_output_file(self, tmp_path: Any) -> None:
+        """The --output option writes the rendered table to the file."""
+
+        from rhapsody_cli.actions.package import PackageListAction
+
+        action = PackageListAction()
+        mock_parent = MagicMock()
+        mock_parent.meta_class = "Package"
+        item = MagicMock()
+        item.name = "First"
+        mock_parent.packages = [item]
+
+        output_file = tmp_path / "out.txt"
+
+        with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+            args = MagicMock()
+            args.path = "Model"
+            args.format = "table"
+            args.output = str(output_file)
+
+            action.execute(args)
+
+        content = output_file.read_text(encoding="utf-8")
+        assert "First" in content
+
+    def test_list_wraps_unexpected_errors(self) -> None:
+        """A collection error is wrapped into a CliExecutionError."""
+
+        from rhapsody_cli.actions.package import PackageListAction
+
+        action = PackageListAction()
+        mock_parent = MagicMock()
+        mock_parent.meta_class = "Package"
+
+        with patch.object(action, "_collect_nested_package_names", side_effect=RuntimeError("com exploded")):
+            with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+                args = MagicMock()
+                args.path = "Model"
+                args.format = "table"
+                args.output = None
+
+                with pytest.raises(CliExecutionError) as exc_info:
+                    action.execute(args)
+
+        assert "com exploded" in str(exc_info.value)
+        assert str(exc_info.value).startswith("Error:")
+
+    def test_list_registration(self) -> None:
+        """The list subcommand registers with a required path and an optional --output."""
+        import argparse
+
+        from rhapsody_cli.actions.package import PackageListAction
+
+        action = PackageListAction()
+        assert action.command_id == "list"
+        parser = argparse.ArgumentParser()
+        sub = parser.add_subparsers(dest="subcommand")
+        action.init_arguments(sub)
+        args = parser.parse_args(["list", "--path", "Model"])
+        assert args.path == "Model"
+        assert args.output is None
+
+
+def test_create_package_registration() -> None:
+    """The create subcommand registers an optional path, --input, and inline attributes."""
+    import argparse
+
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    assert action.command_id == "create"
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="subcommand")
+    action.init_arguments(sub)
+    args = parser.parse_args(["create", "--path", "Sensors", "--input", "pkgs.json"])
+    assert args.path == "Sensors"
+    assert args.input == "pkgs.json"
+    assert args.attributes is None
+
+
+def test_create_package_requires_input_data() -> None:
+    """Neither --input nor inline attributes raises."""
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    args = MagicMock()
+    args.path = "Sensors"
+    args.input = None
+    args.attributes = None
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(args)
+
+    assert "Either --input or attributes argument" in str(exc_info.value)
+
+
+def test_create_package_at_project_root_uses_add_package() -> None:
+    """Without a path the container is the project root and addPackage is used."""
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    mock_root = MagicMock()
+
+    with patch.object(action, "_get_active_root", return_value=mock_root):
+        args = MagicMock()
+        args.path = None
+        args.input = None
+        args.attributes = '{"name":"TopLevel"}'
+        args.format = "json"
+
+        action.execute(args)
+
+    mock_root.add_package.assert_called_once_with("TopLevel")
+
+
+def test_create_package_duplicate_check_raises_for_existing_name() -> None:
+    """A sibling package with the same name blocks creation before addNestedPackage."""
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    existing = MagicMock()
+    existing.name = "Vehicles"
+    mock_parent = MagicMock()
+    mock_parent.name = "Model"
+    mock_parent.packages = [existing]
+
+    with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+        args = MagicMock()
+        args.path = "Model"
+        args.input = None
+        args.attributes = '{"name":"Vehicles"}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+    assert "Package 'Vehicles' already exists in package 'Model'" in str(exc_info.value)
+    mock_parent.add_nested_package.assert_not_called()
+
+
+def test_create_package_duplicate_check_failure_is_not_fatal() -> None:
+    """An error while enumerating siblings defers to the creation attempt."""
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    mock_parent = MagicMock()
+    mock_parent.name = "Model"
+    mock_parent.packages = MagicMock(side_effect=RuntimeError("cannot enumerate"))
+    mock_parent.add_nested_package.return_value = MagicMock()
+
+    with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+        args = MagicMock()
+        args.path = "Model"
+        args.input = None
+        args.attributes = '{"name":"Vehicles"}'
+        args.format = "json"
+
+        action.execute(args)
+
+    mock_parent.add_nested_package.assert_called_once_with("Vehicles")
+
+
+def test_create_package_maps_com_duplicate_error() -> None:
+    """A COM duplicate error code is translated into an already-exists message."""
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    mock_parent = MagicMock()
+    mock_parent.name = "Model"
+    mock_parent.packages = []
+    mock_parent.add_nested_package.side_effect = RuntimeError("COM call failed -2147221495")
+
+    with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+        args = MagicMock()
+        args.path = "Model"
+        args.input = None
+        args.attributes = '{"name":"Vehicles"}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+    assert "Package 'Vehicles' already exists in parent package" in str(exc_info.value)
+
+
+def test_create_package_wraps_generic_com_error() -> None:
+    """A non-duplicate COM failure is wrapped with its message."""
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    mock_parent = MagicMock()
+    mock_parent.name = "Model"
+    mock_parent.packages = []
+    mock_parent.add_nested_package.side_effect = RuntimeError("server exploded")
+
+    with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+        args = MagicMock()
+        args.path = "Model"
+        args.input = None
+        args.attributes = '{"name":"Vehicles"}'
+
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(args)
+
+    assert "Failed to create package 'Vehicles': server exploded" in str(exc_info.value)
+
+
+def test_create_package_attribute_failure_does_not_fail_the_creation() -> None:
+    """A failing attribute setter logs a warning but the package still counts as created."""
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    mock_parent = MagicMock()
+    mock_parent.name = "Model"
+    mock_parent.packages = []
+    created_pkg = MagicMock()
+    created_pkg.set_property_value.side_effect = RuntimeError("property exploded")
+    mock_parent.add_nested_package.return_value = created_pkg
+
+    with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+        with patch.object(action.logger, "warning") as mock_warning:
+            args = MagicMock()
+            args.path = "Model"
+            args.input = None
+            args.attributes = '{"name":"Vehicles","properties":{"Key":"value"}}'
+            args.format = "json"
+
+            action.execute(args)
+
+    assert mock_warning.call_count >= 1
+    assert "property exploded" in str(mock_warning.call_args)
+
+
+def test_create_package_applies_rich_attribute_fields() -> None:
+    """The description/display-name variants, properties, and stereotype/tag appliers run."""
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    mock_parent = MagicMock()
+    mock_parent.name = "Model"
+    mock_parent.packages = []
+    created_pkg = MagicMock()
+    mock_parent.add_nested_package.return_value = created_pkg
+
+    with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+        with patch.object(ActionSupport, "apply_stereotypes") as mock_stereo, patch.object(ActionSupport, "apply_tags") as mock_tags:
+            args = MagicMock()
+            args.path = "Model"
+            args.input = None
+            args.attributes = (
+                '{"name":"Vehicles","description":"cars","description_html":"<b>cars</b>",'
+                '"description_rtf":"cars","display_name":"VehiclesPkg","display_name_rtf":"VehiclesPkg",'
+                '"properties":{"Key":"value"},"stereotypes":["Domain"],"tags":{"Owner":"team"}}'
+            )
+            args.format = "json"
+
+            action.execute(args)
+
+    assert created_pkg.description == "cars"
+    created_pkg.set_description_html.assert_called_once_with("<b>cars</b>")
+    assert created_pkg.description_rtf == "cars"
+    assert created_pkg.display_name == "VehiclesPkg"
+    created_pkg.set_display_name_rtf.assert_called_once_with("VehiclesPkg")
+    created_pkg.set_property_value.assert_called_once_with("Key", "value")
+    stereo_args = mock_stereo.call_args.args
+    assert stereo_args[0] is created_pkg
+    assert stereo_args[2] == "Package"
+    assert stereo_args[1]["stereotypes"] == ["Domain"]
+    mock_tags.assert_called_once()
+
+
+def test_create_package_bulk_partial_failure_reports_errors() -> None:
+    """One failing item in a bulk payload lands in the errors list."""
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    mock_parent = MagicMock()
+    mock_parent.name = "Model"
+    mock_parent.packages = []
+
+    with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+        with patch.object(action, "_create_single_package", side_effect=["first", RuntimeError("com exploded")]):
+            with patch.object(action, "emit_result") as mock_emit:
+                args = MagicMock()
+                args.path = "Model"
+                args.input = None
+                args.attributes = '[{"name":"a"},{"name":"b"}]'
+                args.format = "json"
+
+                action.execute(args)
+
+    message = mock_emit.call_args.args[0]
+    assert message == "Created 1/2 packages with 1 error(s)"
+    assert mock_emit.call_args.args[1]["errors"] == ["b"]
+
+
+def test_create_package_bulk_all_failures_raise() -> None:
+    """A payload where every item fails raises an aggregate error."""
+    from rhapsody_cli.actions.package import PackageCreateAction
+
+    action = PackageCreateAction()
+    mock_parent = MagicMock()
+
+    with patch.object(action, "_resolve_and_validate_package", return_value=mock_parent):
+        with patch.object(action, "_create_single_package", side_effect=RuntimeError("com exploded")):
+            args = MagicMock()
+            args.path = "Model"
+            args.input = None
+            args.attributes = '[{"name":"a"},{"name":"b"}]'
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+    assert "Created 0/2 packages; all failed" in str(exc_info.value)
+
+
+def test_delete_package_registration() -> None:
+    """The delete subcommand registers its path, --guid, --dry-run, and --yes."""
+    import argparse
+
+    from rhapsody_cli.actions.package import PackageDeleteAction
+
+    action = PackageDeleteAction()
+    assert action.command_id == "delete"
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="subcommand")
+    action.init_arguments(sub)
+    args = parser.parse_args(["delete", "--path", "Sensors", "--yes"])
+    assert args.path == "Sensors"
+    assert args.yes is True
+    assert args.dry_run is False
+
+
+def test_view_package_wraps_unexpected_errors() -> None:
+    """A collection failure is wrapped into a CliExecutionError."""
+    from rhapsody_cli.actions.package import PackageViewAction
+
+    action = PackageViewAction()
+    mock_package = MagicMock()
+
+    with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+        with patch.object(action, "_collect_package_data", side_effect=RuntimeError("com exploded")):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.format = "table"
+            args.output = None
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+    assert "com exploded" in str(exc_info.value)
+
+
+def test_view_package_reraises_cli_errors_unchanged() -> None:
+    """A CliExecutionError from collection propagates without the generic wrapper."""
+    from rhapsody_cli.actions.package import PackageViewAction
+
+    action = PackageViewAction()
+    mock_package = MagicMock()
+
+    with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+        with patch.object(action, "_collect_package_data", side_effect=CliExecutionError("upstream problem")):
+            args = MagicMock()
+            args.path = "Sensors"
+            args.format = "table"
+            args.output = None
+
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
+
+    assert str(exc_info.value) == "upstream problem"
+
+
+def test_view_package_registration() -> None:
+    """The view subcommand registers its path and --output."""
+    import argparse
+
+    from rhapsody_cli.actions.package import PackageViewAction
+
+    action = PackageViewAction()
+    assert action.command_id == "view"
+    parser = argparse.ArgumentParser()
+    sub = parser.add_subparsers(dest="subcommand")
+    action.init_arguments(sub)
+    args = parser.parse_args(["view", "--path", "Sensors", "--output", "out.txt"])
+    assert args.path == "Sensors"
+    assert args.output == "out.txt"
