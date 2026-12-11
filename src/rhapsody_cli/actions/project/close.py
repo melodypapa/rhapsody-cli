@@ -4,6 +4,7 @@ import argparse
 
 from rhapsody_cli.actions.abstract_action import RhapsodyContextAction
 from rhapsody_cli.actions.support import ActionSupport
+from rhapsody_cli.exceptions import RhapsodyConnectionError
 
 
 class ProjectCloseAction(RhapsodyContextAction):
@@ -21,13 +22,20 @@ class ProjectCloseAction(RhapsodyContextAction):
 
     def execute(self, args: argparse.Namespace) -> None:
         """Close active project."""
+        self.output_format = args.format
         ActionSupport.confirm_or_dry_run(args, "close the active project")
         try:
-            if self._project is None:
+            app = self._connect_app()
+            # In subprocess mode self._project is never populated; the live
+            # server is the only source of truth for the active project.
+            project = app.active_project()
+            if project is None:
                 self.emit_result("No active project", {"closed": False})
                 return
-            self._project.close()
+            project.close()
             self._project = None
             self.emit_result("Project closed", {"closed": True})
+        except RhapsodyConnectionError as e:
+            self._handle_connection_error(e, "Failed to close project")
         except Exception as e:
             self._handle_execution_error(e, "Failed to close project")
