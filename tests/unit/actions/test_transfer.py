@@ -84,7 +84,7 @@ class TestImportAction:
             with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                 mock_yaml = MagicMock()
                 mock_yaml_cls.return_value = mock_yaml
-                mock_yaml.read.return_value = payload
+                mock_yaml.read_with_source.return_value = (payload, "")
 
                 mock_importer = MagicMock()
                 mock_importer_cls.return_value = mock_importer
@@ -102,10 +102,56 @@ class TestImportAction:
                     action.execute(args)
 
                 mock_yaml_cls.assert_called_once()
-                mock_yaml.read.assert_called_once_with("sensors.yaml", None)
+                mock_yaml.read_with_source.assert_called_once_with("sensors.yaml", None)
                 mock_importer_cls.assert_called_once_with(app=fake_app)
                 mock_importer.import_template.assert_called_once_with(payload, fake_package)
                 fake_app.save_all.assert_called_once()
+
+    def test_import_aborts_on_sibling_name_conflict(self) -> None:
+        """A Package/Class name collision is reported before import_template runs."""
+        action = ImportAction()
+        payload: dict[str, Any] = {
+            "version": 3,
+            "rhapsody-model": [
+                {
+                    "name": "HAL",
+                    "type": "Package",
+                    "children": [
+                        {"name": "HAL", "type": "Class"},
+                        {"name": "HAL", "type": "Package"},
+                    ],
+                },
+            ],
+        }
+        args = MagicMock()
+        args.path = None
+        args.file = ["hal.json"]
+        args.file_format = None
+        args.dry_run = False
+        args.format = "table"
+        args.no_save = True
+        args.strict = False
+        text = """{
+  "version": 3,
+  "rhapsody-model": [
+    {
+      "name": "HAL",
+      "type": "Package",
+      "children": [
+        {"name": "HAL", "type": "Class"},
+        {"name": "HAL", "type": "Package"}
+      ]
+    }
+  ]
+}"""
+
+        with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls, patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
+            mock_yaml_cls.return_value.read_with_source.return_value = (payload, text)
+            with patch.object(action, "_connect_app", return_value=MagicMock()), patch.object(action, "_get_active_root", return_value=MagicMock()):
+                with pytest.raises(CliExecutionError, match=r"hal.json:9: name 'HAL' \(Package\) conflicts with sibling 'HAL' \(Class\) at hal.json:8"):
+                    action.execute(args)
+
+        mock_importer_cls.return_value.import_template.assert_not_called()
 
     def test_import_output_is_plain_text_by_default(self, capsys: pytest.CaptureFixture) -> None:
         action = ImportAction()
@@ -119,7 +165,7 @@ class TestImportAction:
         stats = {"created": 1, "found": 0, "skipped": 0, "warnings": ["bad reference"], "unresolved": [{"name": "Missing"}], "filled": 0}
 
         with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls, patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
-            mock_yaml_cls.return_value.read.return_value = {"version": 1, "project": "P", "rhapsody-model": []}
+            mock_yaml_cls.return_value.read_with_source.return_value = ({"version": 1, "project": "P", "rhapsody-model": []}, "")
             mock_importer_cls.return_value.import_template.return_value = stats
             with patch.object(action, "_connect_app", return_value=MagicMock()), patch.object(action, "_get_active_root", return_value=MagicMock()):
                 action.execute(args)
@@ -139,7 +185,7 @@ class TestImportAction:
         with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml"), patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter"):
             args = MagicMock()
             args.path = "Nonexistent"
-            args.file = "in.yaml"
+            args.file = ["in.yaml"]
 
             with patch.object(action, "_connect_app", return_value=fake_app), patch.object(
                 action,
@@ -192,7 +238,7 @@ class TestImportTransaction:
             with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
-                        mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
+                        mock_yaml_cls.return_value.read_with_source.return_value = (EMPTY_DOCUMENT, "")
                         mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
                         if importer_kwargs.get("import_raises"):
                             mock_importer_cls.return_value.import_template.side_effect = CliExecutionError("boom")
@@ -229,7 +275,7 @@ class TestImportTransaction:
             with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
-                        mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
+                        mock_yaml_cls.return_value.read_with_source.return_value = (EMPTY_DOCUMENT, "")
                         mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
                         args = MagicMock(path=None, file=["in.yaml"], no_save=True, strict=False, format="json")
                         action.execute(args)
@@ -239,7 +285,7 @@ class TestImportTransaction:
             with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
-                        mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
+                        mock_yaml_cls.return_value.read_with_source.return_value = (EMPTY_DOCUMENT, "")
                         mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
                         action.execute(MagicMock(path=None, file=["in.yaml"], no_save=True, strict=False, format="json"))
 
@@ -284,7 +330,7 @@ class TestImportStrict:
             with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
-                        mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
+                        mock_yaml_cls.return_value.read_with_source.return_value = (EMPTY_DOCUMENT, "")
                         mock_importer_cls.return_value.import_template.return_value = stats
                         with pytest.raises(CliExecutionError) as exc_info:
                             action.execute(args)
@@ -303,7 +349,7 @@ class TestImportStrict:
             with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
-                        mock_yaml_cls.return_value.read.return_value = EMPTY_DOCUMENT
+                        mock_yaml_cls.return_value.read_with_source.return_value = (EMPTY_DOCUMENT, "")
                         mock_importer_cls.return_value.import_template.return_value = stats
                         action.execute(args)
 
@@ -349,7 +395,7 @@ class TestPipeSupport:
                         mock_importer_cls.return_value.import_template.return_value = stats
                         action.execute(args)
 
-        mock_yaml_cls.return_value.read.assert_not_called()
+        mock_yaml_cls.return_value.read_with_source.assert_not_called()
         payload = _json.loads(capsys.readouterr().out)
         assert payload["created"] == 1
 
@@ -423,7 +469,7 @@ class TestMultiFileImport:
                 with pytest.raises(CliExecutionError) as exc_info:
                     action.execute(_import_args(tmp_path, ["good.yaml", "bad.yaml"]))
 
-        assert "bad.yaml: rhapsody-model[0]: 'name' must be a string" in str(exc_info.value)
+        assert "bad.yaml:4: 'name' must be a string" in str(exc_info.value)
 
     def test_stdin_may_appear_at_most_once(self) -> None:
         action = ImportAction()

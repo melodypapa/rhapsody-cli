@@ -24,7 +24,7 @@ EMPTY_DOCUMENT: Dict[str, object] = {"version": 3, "rhapsody-model": []}
 
 def _serve_document(mock_yaml_cls: MagicMock, document: Dict[str, object]) -> None:
     """Make the patched RhapsodyYaml return ``document``; the action validates it before importing."""
-    mock_yaml_cls.return_value.read.return_value = document
+    mock_yaml_cls.return_value.read_with_source.return_value = (document, "")
 
 
 def test_export_json_payload(capsys: MagicMock) -> None:
