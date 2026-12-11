@@ -11,9 +11,10 @@ SWR_XCH_005: YAML Schema (version 2) — file I/O layer
 import json
 import os
 from pathlib import Path
-from typing import Dict, Optional, cast
+from typing import Dict, Optional, Tuple, cast
 
 import yaml
+from yaml.nodes import MappingNode, Node, SequenceNode
 
 from rhapsody_cli.exceptions import CliExecutionError
 
@@ -57,6 +58,13 @@ class RhapsodyYaml:
         Raises:
             CliExecutionError: If the file is missing, invalid, or not a mapping.
         """
+        return self.read_with_source(path, document_format)[0]
+
+    def read_with_source(self, path: str, document_format: Optional[str] = None) -> Tuple[Dict[str, object], str]:
+        """Read a document and return both the parsed mapping and its raw text.
+
+        The text lets validation report the source line of a conflicting element.
+        """
         fmt = self.normalize_format(document_format) or self.format_for_path(path)
         try:
             text = Path(path).read_text(encoding="utf-8")
@@ -64,7 +72,7 @@ class RhapsodyYaml:
             raise CliExecutionError(f"Input file not found: {path}") from e
         except OSError as e:
             raise CliExecutionError(f"Failed to read {path}: {e}") from e
-        return self.loads(text, path, fmt)
+        return self.loads(text, path, fmt), text
 
     def loads(self, text: str, source: str = "<stdin>", document_format: Optional[str] = "yaml") -> Dict[str, object]:
         """Parse document text.
@@ -90,6 +98,42 @@ class RhapsodyYaml:
         if not isinstance(data, dict):
             raise CliExecutionError(f"Expected YAML mapping at top level of {source}, got {type(data).__name__}")
         return cast(Dict[str, object], data)
+
+    @staticmethod
+    def line_numbers(text: str) -> Dict[str, int]:
+        """Map document paths (``rhapsody-model[0].children[1]``) to source lines.
+
+        Uses PyYAML's composer, which parses JSON documents as well as YAML and
+        exposes each node's start line. A malformed document yields an empty map:
+        validation then falls back to path-based locations.
+        """
+        try:
+            root = yaml.compose(text, Loader=yaml.SafeLoader)
+        except yaml.YAMLError:
+            return {}
+        if root is None:
+            return {}
+        result: Dict[str, int] = {}
+        RhapsodyYaml._collect_line_numbers(root, "", result)
+        return result
+
+    @staticmethod
+    def _collect_line_numbers(node: Node, path: str, result: Dict[str, int]) -> None:
+        """Record the ``name`` line for each element mapping and recurse."""
+        if isinstance(node, MappingNode):
+            for key_node, value_node in node.value:
+                key = str(key_node.value)
+                child_path = f"{path}.{key}" if path else key
+                if key == "name" and path:
+                    result[path] = key_node.start_mark.line + 1
+                else:
+                    result[child_path] = value_node.start_mark.line + 1
+                RhapsodyYaml._collect_line_numbers(value_node, child_path, result)
+        elif isinstance(node, SequenceNode):
+            for index, item in enumerate(node.value):
+                item_path = f"{path}[{index}]"
+                result[item_path] = item.start_mark.line + 1
+                RhapsodyYaml._collect_line_numbers(item, item_path, result)
 
     def dumps(self, data: Dict[str, object], document_format: Optional[str] = "yaml") -> str:
         """Serialize a mapping to document text.

@@ -72,15 +72,18 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
                 if source == "-":
                     if stdin_text is None:
                         stdin_text = sys.stdin.read()
-                    data = yaml_io.loads(stdin_text, "<stdin>", args.file_format)
+                    text = stdin_text
+                    data = yaml_io.loads(text, "<stdin>", args.file_format)
+                    label = "<stdin>"
                 else:
-                    data = yaml_io.read(source, args.file_format)
-                try:
-                    counts = ExchangeDocumentValidator.validate_document(data)
-                except CliExecutionError as exc:
-                    raise CliExecutionError(f"{source}: {exc}") from exc
+                    # Keep the raw text so validation can report source line numbers.
+                    data, text = yaml_io.read_with_source(source, args.file_format)
+                    label = source
+                # The validator embeds "source:line" in its errors, so no extra
+                # source prefix is needed here.
+                counts = ExchangeDocumentValidator.validate_document(data, text=text, source=label)
                 documents.append((source, data))
-                self.logger.info("Reading %s (%d elements)", "<stdin>" if source == "-" else source, sum(counts.values()))
+                self.logger.info("Reading %s (%d elements)", label, sum(counts.values()))
             union = DocumentUnion()
             data = union.merge(documents)
             if union.conflicts:

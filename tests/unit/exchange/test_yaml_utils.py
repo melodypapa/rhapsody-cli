@@ -230,3 +230,39 @@ class TestJsonDocuments:
 
         with pytest.raises(CliExecutionError, match="Expected JSON mapping"):
             RhapsodyYaml().read(str(path))
+
+
+class TestRhapsodyYamlLineNumbers:
+    """Source line numbers let validation errors point at the document line."""
+
+    TEXT = """{
+  "version": 3,
+  "rhapsody-model": [
+    {
+      "name": "HAL",
+      "type": "Package",
+      "children": [
+        {"name": "HAL", "type": "Class"},
+        {"name": "HAL", "type": "Package"}
+      ]
+    }
+  ]
+}"""
+
+    def test_maps_element_paths_to_name_lines(self) -> None:
+        lines = RhapsodyYaml.line_numbers(self.TEXT)
+
+        assert lines["rhapsody-model[0]"] == 5
+        assert lines["rhapsody-model[0].children[0]"] == 8
+        assert lines["rhapsody-model[0].children[1]"] == 9
+
+    def test_works_for_yaml_documents(self) -> None:
+        text = "version: 3\nrhapsody-model:\n  - name: Pkg\n    type: Package\n    children:\n      - name: A\n        type: Class\n"
+
+        lines = RhapsodyYaml.line_numbers(text)
+
+        assert lines["rhapsody-model[0]"] == 3
+        assert lines["rhapsody-model[0].children[0]"] == 6
+
+    def test_returns_empty_map_for_unparseable_text(self) -> None:
+        assert RhapsodyYaml.line_numbers("{not json") == {}
