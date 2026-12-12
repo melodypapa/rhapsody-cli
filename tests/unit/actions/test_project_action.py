@@ -182,10 +182,11 @@ class TestProjectNewOpenClose:
         from rhapsody_cli.actions.project import ProjectCloseAction
 
         action = ProjectCloseAction()
-        action._project = None
+        fake_app = MagicMock()
+        fake_app.active_project.return_value = None
         args = argparse.Namespace(dry_run=False, yes=True, format="table")
 
-        with patch.object(action, "emit_result") as mock_emit:
+        with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "emit_result") as mock_emit:
             action.execute(args)
 
         assert mock_emit.call_args.args == ("No active project", {"closed": False})
@@ -195,14 +196,14 @@ class TestProjectNewOpenClose:
 
         action = ProjectCloseAction()
         project = MagicMock()
-        action._project = project
+        fake_app = MagicMock()
+        fake_app.active_project.return_value = project
         args = argparse.Namespace(dry_run=False, yes=True, format="table")
 
-        with patch.object(action, "emit_result") as mock_emit:
+        with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "emit_result") as mock_emit:
             action.execute(args)
 
         project.close.assert_called_once_with()
-        assert action._project is None
         assert mock_emit.call_args.args == ("Project closed", {"closed": True})
 
     def test_list_wraps_unexpected_errors(self) -> None:
@@ -327,11 +328,12 @@ class TestProjectCloseFailures:
         action = ProjectCloseAction()
         project = MagicMock()
         project.close.side_effect = RuntimeError("com exploded")
-        action._project = project
+        fake_app = MagicMock()
+        fake_app.active_project.return_value = project
         args = argparse.Namespace(dry_run=False, yes=True, format="table")
 
-        with pytest.raises(CliExecutionError) as exc_info:
-            action.execute(args)
+        with patch.object(action, "_connect_app", return_value=fake_app):
+            with pytest.raises(CliExecutionError) as exc_info:
+                action.execute(args)
 
         assert "com exploded" in str(exc_info.value)
-        assert action._project is project

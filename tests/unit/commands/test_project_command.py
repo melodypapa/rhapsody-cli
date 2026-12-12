@@ -91,22 +91,27 @@ class TestProjectCloseAction:
         assert callable(action.execute)
 
     def test_close_action_does_nothing_when_no_project_cached(self) -> None:
-        """Test: close is a no-op (does not raise) when no project has been opened yet."""
+        """Test: close is a no-op (does not raise) when the live app has no active project."""
         action = ProjectCloseAction()
-        args = argparse.Namespace(verbose=False, dry_run=False, yes=True)
+        args = argparse.Namespace(verbose=False, dry_run=False, yes=True, format="table")
+        fake_app = MagicMock()
+        fake_app.active_project.return_value = None
 
-        action.execute(args)  # Should not raise
+        with patch.object(action, "_connect_app", return_value=fake_app):
+            action.execute(args)  # Should not raise
 
         assert action._project is None
 
     def test_close_action_closes_and_clears_cached_project(self) -> None:
-        """Test: close calls project.close() and clears the cached project."""
+        """Test: close calls close() on the live active project."""
         action = ProjectCloseAction()
-        args = argparse.Namespace(verbose=False, dry_run=False, yes=True)
+        args = argparse.Namespace(verbose=False, dry_run=False, yes=True, format="table")
         fake_project = MagicMock(name="FakeProject")
-        action._project = fake_project
+        fake_app = MagicMock()
+        fake_app.active_project.return_value = fake_project
 
-        action.execute(args)
+        with patch.object(action, "_connect_app", return_value=fake_app):
+            action.execute(args)
 
         fake_project.close.assert_called_once_with()
         assert action._project is None
