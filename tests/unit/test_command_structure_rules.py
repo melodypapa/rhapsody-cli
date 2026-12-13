@@ -11,6 +11,8 @@ command share behavior, that behavior lives in the package's ``base.py`` as
 ``Abstract<Domain>Action`` (exemplar: ``actions/attribute/base.py``).
 """
 
+from __future__ import annotations
+
 import re
 from pathlib import Path
 
