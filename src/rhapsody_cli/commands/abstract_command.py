@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+import re
 from typing import Dict, List
 
 from rhapsody_cli.actions.abstract_action import AbstractAction
@@ -61,5 +62,10 @@ class AbstractCommand:
         action.execute(namespace)
 
     def _command_name(self) -> str:
-        """Get the command name (lowercase class name)."""
-        return self.__class__.__name__.replace("Command", "").lower()
+        """Get the command name (kebab-case class name, e.g. SequenceDiagramCommand -> sequence-diagram).
+
+        The parser name must match the build_registry() key; kebab-case keeps
+        single-word groups unchanged and hyphenates multi-word ones.
+        """
+        base = self.__class__.__name__.replace("Command", "")
+        return re.sub(r"(?<!^)(?=[A-Z])", "-", base).lower()

@@ -11,6 +11,7 @@ from rhapsody_cli.actions.transfer import ExportAction, ImportAction
 from rhapsody_cli.cli.logging_config import CliLoggingConfigurator
 from rhapsody_cli.cli.schema import CommandCatalog
 from rhapsody_cli.commands.attribute_command import AttributeCommand
+from rhapsody_cli.commands.block_diagram_command import BlockDiagramCommand
 from rhapsody_cli.commands.class_command import ClassCommand
 from rhapsody_cli.commands.codegen_command import CodegenCommand
 from rhapsody_cli.commands.config_command import ConfigCommand
@@ -24,6 +25,7 @@ from rhapsody_cli.commands.port_command import PortCommand
 from rhapsody_cli.commands.project_command import ProjectCommand
 from rhapsody_cli.commands.report_command import ReportCommand
 from rhapsody_cli.commands.requirement_command import RequirementCommand
+from rhapsody_cli.commands.sequence_diagram_command import SequenceDiagramCommand
 from rhapsody_cli.exceptions import CliExecutionError
 
 
@@ -64,6 +66,8 @@ def build_registry() -> Dict[str, CliEntry]:
         "requirement": RequirementCommand(),
         "history": HistoryCommand(),
         "diagram": DiagramCommand(),
+        "sequence-diagram": SequenceDiagramCommand(),
+        "block-diagram": BlockDiagramCommand(),
         "demo": DemoCommand(),
     }
     HelpAction.command_registry = registry
