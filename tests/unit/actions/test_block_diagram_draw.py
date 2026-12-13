@@ -1,0 +1,133 @@
+"""`block-diagram draw` — build a SysML block diagram from one plan document."""
+
+import json
+from contextlib import ExitStack
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from rhapsody_cli.actions.diagram.block_draw import BlockDiagramDrawAction
+from rhapsody_cli.exceptions import CliExecutionError
+
+BLOCK_PLAN = {
+    "diagram": {"name": "VehicleBDD"},
+    "blocks": [
+        {"name": "Engine", "attributes": [{"name": "rpm", "type": "int"}], "operations": ["start"]},
+        {"name": "Pump"},
+    ],
+    "relations": [
+        {"kind": "generalization", "from": "Engine", "to": "Pump"},
+        {"kind": "composition", "from": "Engine", "to": "Pump", "role": "pump", "multiplicity": "1"},
+        {"kind": "dependency", "from": "Engine", "to": "Pump"},
+    ],
+    "layout": {"mode": "fromto", "relation_types": ["AllRelations"]},
+}
+
+
+def _args(**overrides: object) -> MagicMock:
+    defaults = {"plan": "/plans/bdd.yaml", "path": "Blocks", "dry_run": False, "yes": True, "print_schema": False, "format": "json"}
+    defaults.update(overrides)
+    return MagicMock(**defaults)
+
+
+def _package(diagram: MagicMock | None = None) -> MagicMock:
+    package = MagicMock()
+    package.find_nested_element.return_value = None  # nothing pre-exists
+    package.find_class.return_value = None
+    package.add_object_model_diagram.return_value = diagram if diagram is not None else MagicMock()
+    return package
+
+
+def _patched(action: BlockDiagramDrawAction, package: MagicMock, document: dict, errors: list | None = None) -> ExitStack:
+    """Patch the action's session plumbing and plan document for one execute call."""
+    stack = ExitStack()
+    app = MagicMock()
+    stack.enter_context(patch.object(action, "_connect_app", return_value=app))
+    stack.enter_context(patch.object(action, "_get_active_root", return_value=MagicMock()))
+    stack.enter_context(patch.object(action, "_resolve_container_or_element", return_value=package))
+    plan = MagicMock()
+    plan.load.return_value = document
+    plan.validate_block.return_value = errors if errors is not None else []
+    stack.enter_context(patch("rhapsody_cli.actions.diagram.block_draw.DrawPlanDocument", return_value=plan))
+    return stack
+
+
+def test_print_schema_prints_without_session(capsys: pytest.CaptureFixture) -> None:
+    action = BlockDiagramDrawAction()
+    with patch.object(action, "_get_active_root") as get_root:
+        action.execute(_args(print_schema=True))
+    get_root.assert_not_called()
+    payload = json.loads(capsys.readouterr().out)
+    assert "composition" in payload["properties"]["relations"]["items"]["properties"]["kind"]["enum"]
+
+
+def test_missing_path_is_a_validation_error() -> None:
+    action = BlockDiagramDrawAction()
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(_args(path=None))
+    assert exc_info.value.exit_code == 2
+
+
+def test_invalid_plan_fails_before_com() -> None:
+    action = BlockDiagramDrawAction()
+    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.diagram.block_draw.DrawPlanDocument") as plan_cls:
+        plan_cls.return_value.validate_block.return_value = ["relations[0].kind must be one of ..."]
+        with pytest.raises(CliExecutionError):
+            action.execute(_args())
+    get_root.assert_not_called()
+
+
+def test_draw_creates_stereotyped_blocks_and_relations() -> None:
+    diagram, engine, pump = MagicMock(), MagicMock(), MagicMock()
+    engine.get_full_path_name.return_value = "Blocks::Engine"
+    pump.get_full_path_name.return_value = "Blocks::Pump"
+    diagram.name = "VehicleBDD"
+    diagram.get_full_path_name.return_value = "Blocks::VehicleBDD"
+    package = _package(diagram)
+    package.add_class.side_effect = [engine, pump]
+    engine.find_nested_element.return_value = None  # no pre-existing operations
+    action = BlockDiagramDrawAction()
+
+    with _patched(action, package, dict(BLOCK_PLAN)):
+        action.execute(_args())
+
+    package.add_object_model_diagram.assert_called_once_with("VehicleBDD")
+    package.add_class.assert_any_call("Engine")
+    package.add_class.assert_any_call("Pump")
+    engine.add_stereotype.assert_called_once_with("Block", "Class")
+    pump.add_stereotype.assert_called_once_with("Block", "Class")
+    engine.add_attribute.assert_called_once_with("rpm")
+    engine.add_attribute.return_value.set_type_declaration.assert_called_once_with("int")
+    engine.add_operation.assert_called_once_with("start")
+    engine.add_generalization.assert_called_once_with(pump)
+    engine.add_relation_to.assert_called_once_with(pump, "pump", "Association", "1", "", "Composition", "1", "")
+    engine.add_dependency_to.assert_called_once_with(pump)
+    diagram.populate_diagram.assert_called_once()
+    assert diagram.populate_diagram.call_args.args[2] == "fromto"
+
+
+def test_layout_null_skips_populate() -> None:
+    diagram, engine, pump = MagicMock(), MagicMock(), MagicMock()
+    package = _package(diagram)
+    package.add_class.side_effect = [engine, pump]
+    document = dict(BLOCK_PLAN)
+    document["layout"] = None
+    action = BlockDiagramDrawAction()
+
+    with _patched(action, package, document):
+        action.execute(_args())
+
+    diagram.populate_diagram.assert_not_called()
+
+
+def test_aggregation_relation_uses_aggregation_link_type() -> None:
+    diagram, engine, pump = MagicMock(), MagicMock(), MagicMock()
+    package = _package(diagram)
+    package.add_class.side_effect = [engine, pump]
+    document = {"diagram": {"name": "VehicleBDD"}, "blocks": [{"name": "Engine"}, {"name": "Pump"}], "relations": [{"kind": "aggregation", "from": "Engine", "to": "Pump", "role": "pump"}], "layout": None}
+    action = BlockDiagramDrawAction()
+
+    with _patched(action, package, document):
+        action.execute(_args())
+
+    engine.add_relation_to.assert_called_once_with(pump, "pump", "Association", "1", "", "Aggregation", "1", "")
