@@ -131,3 +131,28 @@ def test_block_layout_can_be_omitted() -> None:
     document = dict(BLOCK_PLAN)
     del document["layout"]
     assert DrawPlanDocument().validate_block(document) == []
+
+
+def test_full_path_lifeline_reference_requires_create_false() -> None:
+    document = dict(SEQUENCE_PLAN)
+    lifelines: list[dict[str, object]] = [
+        {"name": "logger", "class": "Common::Logger"},
+        {"name": "user", "class": "User", "is_actor": True},
+        {"name": "controller", "class": "Controller"},
+    ]
+    document["lifelines"] = lifelines
+    errors = DrawPlanDocument().validate_sequence(document)
+    assert any("Common::Logger" in error and "create=false" in error for error in errors)
+    lifelines[0]["create"] = False
+    assert DrawPlanDocument().validate_sequence(document) == []
+
+
+def test_full_path_block_reference_requires_create_false() -> None:
+    document = dict(BLOCK_PLAN)
+    blocks: list[dict[str, object]] = [{"name": "Lib::Engine"}, {"name": "Pump"}, {"name": "TurboEngine"}]
+    document["blocks"] = blocks
+    document["relations"] = [{"kind": "generalization", "from": "TurboEngine", "to": "Pump"}]
+    errors = DrawPlanDocument().validate_block(document)
+    assert any("Lib::Engine" in error and "create=false" in error for error in errors)
+    blocks[0]["create"] = False
+    assert DrawPlanDocument().validate_block(document) == []

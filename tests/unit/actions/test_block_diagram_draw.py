@@ -156,3 +156,50 @@ def test_aggregation_relation_uses_aggregation_link_type() -> None:
         action.execute(_args())
 
     engine.add_relation_to.assert_called_once_with(pump, "pump", "Association", "1", "", "Aggregation", "1", "")
+
+
+def test_preflight_missing_full_path_block_fails_before_creating() -> None:
+    diagram = MagicMock()
+    package = _package(diagram)
+    root = MagicMock()
+    root.find_elements_by_full_name.return_value = None
+    document: dict[str, object] = {
+        "diagram": {"name": "VehicleBDD"},
+        "blocks": [{"name": "Lib::Engine", "create": False}, {"name": "Pump"}],
+        "relations": [{"kind": "generalization", "from": "Lib::Engine", "to": "Pump"}],
+        "layout": None,
+    }
+    action = BlockDiagramDrawAction()
+
+    with _patched(action, package, document) as stack:
+        stack.enter_context(patch.object(action, "_get_active_root", return_value=root))
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(_args())
+
+    assert "Lib::Engine" in str(exc_info.value)
+    package.add_object_model_diagram.assert_not_called()
+    diagram.populate_diagram.assert_not_called()
+
+
+def test_full_path_block_resolves_for_relations() -> None:
+    diagram = MagicMock()
+    package = _package(diagram)
+    root = MagicMock()
+    shared = MagicMock()
+    shared.get_full_path_name.return_value = "Lib::Engine"
+    root.find_elements_by_full_name.return_value = shared
+    document: dict[str, object] = {
+        "diagram": {"name": "VehicleBDD"},
+        "blocks": [{"name": "Lib::Engine", "create": False}, {"name": "Pump"}],
+        "relations": [{"kind": "generalization", "from": "Lib::Engine", "to": "Pump"}],
+        "layout": None,
+    }
+    action = BlockDiagramDrawAction()
+
+    with _patched(action, package, document) as stack:
+        stack.enter_context(patch.object(action, "_get_active_root", return_value=root))
+        action.execute(_args())
+
+    root.find_elements_by_full_name.assert_called_once_with("Lib::Engine", "Class")
+    shared.add_generalization.assert_called_once_with(package.add_class.return_value)
+    package.add_class.assert_called_once_with("Pump")  # only the local block is created

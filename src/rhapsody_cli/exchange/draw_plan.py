@@ -63,7 +63,12 @@ SEQUENCE_PLAN_SCHEMA: dict[str, object] = {
             "items": {
                 "type": "object",
                 "required": ["name", "class"],
-                "properties": {"name": {"type": "string"}, "class": {"type": "string"}, "is_actor": {"type": "boolean", "default": False}, "create": {"type": "boolean", "default": True}},
+                "properties": {
+                    "name": {"type": "string"},
+                    "class": {"type": "string", "description": "bare name (resolved/created in the --path package) or full :: path to an existing classifier (create must be false)"},
+                    "is_actor": {"type": "boolean", "default": False},
+                    "create": {"type": "boolean", "default": True},
+                },
             },
         },
         "messages": {
@@ -96,7 +101,7 @@ BLOCK_PLAN_SCHEMA: dict[str, object] = {
                 "type": "object",
                 "required": ["name"],
                 "properties": {
-                    "name": {"type": "string"},
+                    "name": {"type": "string", "description": "bare name (resolved/created in the --path package) or full :: path to an existing block (create must be false)"},
                     "create": {"type": "boolean", "default": True},
                     "attributes": {"type": "array", "items": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}, "type": {"type": "string"}}}},
                     "operations": {"type": "array", "items": {"type": "string"}},
@@ -180,6 +185,8 @@ class DrawPlanDocument:
             if name in names:
                 errors.append(f"duplicate lifeline name: {name}")
             names.append(name)
+            if "::" in str(line.get("class", "")) and bool(line.get("create", True)):
+                errors.append(f"lifelines[{index}]: full-path reference {line.get('class')!r} must set create=false (full paths are never created)")
         messages = document.get("messages")
         if not isinstance(messages, list):
             errors.append("'messages' must be a list")
@@ -207,6 +214,8 @@ class DrawPlanDocument:
             if name in names:
                 errors.append(f"duplicate block name: {name}")
             names.append(name)
+            if "::" in name and bool(block.get("create", True)):
+                errors.append(f"blocks[{index}]: full-path reference {name!r} must set create=false (full paths are never created)")
         relations = document.get("relations")
         if not isinstance(relations, list):
             errors.append("'relations' must be a list")

@@ -13,13 +13,14 @@ from __future__ import annotations
 
 import argparse
 import json
-from typing import Dict, List, cast
+from typing import Dict, List, Optional, cast
 
 from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
 from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.draw_plan import BLOCK_PLAN_SCHEMA, DrawPlanDocument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_object_model_diagram import IRPObjectModelDiagram
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 
@@ -71,11 +72,12 @@ class BlockDiagramDrawAction(SessionAwareAction, ElementManagementAction):
         ActionSupport.confirm_or_dry_run(args, f"draw block diagram from {args.plan} in {args.path}")
         root = self._get_active_root()
         package = cast(IRPPackage, self._resolve_container_or_element(root, args.path, resolve_element=True, operation="resolve package"))
+        resolved = self._preflight(root, package, blocks)
         diagram, diagram_status = self._find_or_create_diagram(package, str(cast(Dict[str, object], document["diagram"])["name"]))
         results: list[dict[str, object]] = []
         block_classes: dict[str, IRPClass] = {}
         for index, spec in enumerate(blocks):
-            block = self._find_or_create_block(package, spec)
+            block = self._find_or_create_block(root, package, spec, resolved)
             name = str(spec["name"])
             block_classes[name] = block
             results.append({"item": f"blocks[{index}]:{name}", "status": "created" if spec.get("create", True) else "resolved", "path": block.get_full_path_name()})
@@ -92,6 +94,40 @@ class BlockDiagramDrawAction(SessionAwareAction, ElementManagementAction):
         }
         self._report(payload)
 
+    def _preflight(self, root: IRPModelElement, package: IRPPackage, blocks: list[dict[str, object]]) -> dict[str, IRPClass]:
+        """Resolve every must-exist block reference before any model mutation.
+
+        Read-only pass: blocks referenced by a full ``::`` path or with
+        ``create=false`` must resolve now; any failure aborts the draw before
+        the diagram is created. Blocks that will be created are absent from
+        the returned map.
+        """
+        errors: list[str] = []
+        resolved: dict[str, IRPClass] = {}
+        for index, spec in enumerate(blocks):
+            name = str(spec["name"])
+            if "::" not in name and bool(spec.get("create", True)):
+                continue  # will be created in the draw phase
+            found = self._resolve_block(root, package, name)
+            if found is None:
+                errors.append(f"blocks[{index}]: block not found: {name}")
+            else:
+                resolved[name] = found
+        if errors:
+            raise CliExecutionError(
+                "; ".join(errors),
+                exit_code=2,
+                category="validation",
+                hint="Fix the plan references before drawing; '::' full paths reference existing elements and are never created",
+            )
+        return resolved
+
+    def _resolve_block(self, root: IRPModelElement, package: IRPPackage, name: str) -> IRPClass | None:
+        """Resolve a block reference: a full ``::`` path from the project root, or a bare name in the package."""
+        if "::" in name:
+            return cast(Optional[IRPClass], root.find_elements_by_full_name(name, "Class"))
+        return package.find_class(name)
+
     def _find_or_create_diagram(self, package: IRPPackage, name: str) -> tuple[IRPObjectModelDiagram, str]:
         """Find an existing object-model diagram by name, or create one; returns (diagram, status)."""
         existing = package.find_nested_element(name, "ObjectModelDiagram")
@@ -99,9 +135,11 @@ class BlockDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             return cast(IRPObjectModelDiagram, existing), "resolved"
         return package.add_object_model_diagram(name), "created"
 
-    def _find_or_create_block(self, package: IRPPackage, spec: dict[str, object]) -> IRPClass:
-        """Find or create the block's class and apply the Block stereotype."""
+    def _find_or_create_block(self, root: IRPModelElement, package: IRPPackage, spec: dict[str, object], resolved: dict[str, IRPClass]) -> IRPClass:
+        """Return the pre-flight-resolved block, or find-or-create the block's class with the Block stereotype."""
         name = str(spec["name"])
+        if name in resolved:
+            return resolved[name]
         existing = package.find_class(name)
         if existing is not None:
             return existing

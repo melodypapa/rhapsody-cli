@@ -169,3 +169,71 @@ def test_missing_operation_without_create_flag_fails() -> None:
             action.execute(_args())
 
     assert "login" in str(exc_info.value)
+
+
+def test_preflight_collects_all_missing_references_before_creating() -> None:
+    diagram, collaboration = MagicMock(), MagicMock()
+    package = _package(diagram)
+    package.find_class.return_value = None  # no pre-existing bare-name classes
+    root = MagicMock()
+    root.find_elements_by_full_name.return_value = None
+    document = _plan_document()
+    document["lifelines"] = [
+        {"name": "logger", "class": "Common::Logger", "create": False},
+        {"name": "user", "class": "User", "is_actor": True},
+        {"name": "controller", "class": "Controller", "create": False},
+    ]
+    action = SequenceDiagramDrawAction()
+
+    with _patched(action, package, document) as stack:
+        stack.enter_context(patch.object(action, "_get_active_root", return_value=root))
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(_args())
+
+    assert "Common::Logger" in str(exc_info.value)
+    assert "Controller" in str(exc_info.value)
+    package.find_nested_element.assert_not_called()  # nothing created: pre-flight failed first
+    collaboration.add_classifier_role_by_name.assert_not_called()
+
+
+def test_full_path_class_resolves_for_lifeline() -> None:
+    diagram, collaboration = MagicMock(), MagicMock()
+    package = _package(diagram)
+    diagram.get_logical_collaboration.return_value = collaboration
+    root = MagicMock()
+    shared = MagicMock()
+    shared.get_full_path_name.return_value = "Lib::Logger"
+    root.find_elements_by_full_name.return_value = shared
+    document = _plan_document()
+    document["lifelines"] = [{"name": "logger", "class": "Common::Logger", "create": False}]
+    document["messages"] = [{"kind": "found", "to": "logger"}]
+    action = SequenceDiagramDrawAction()
+
+    with _patched(action, package, document) as stack:
+        stack.enter_context(patch.object(action, "_get_active_root", return_value=root))
+        action.execute(_args())
+
+    root.find_elements_by_full_name.assert_called_once_with("Common::Logger", "Class")
+    collaboration.add_classifier_role_by_name.assert_called_once_with("logger", "Lib::Logger")
+    package.find_class.assert_not_called()
+
+
+def test_pre_existing_operation_required_when_create_operation_false() -> None:
+    diagram, collaboration = MagicMock(), MagicMock()
+    package = _package(diagram)
+    root = MagicMock()
+    controller = MagicMock()
+    controller.find_nested_element.return_value = None
+    package.find_class.return_value = controller
+    document = _plan_document()
+    document["lifelines"] = [{"name": "controller", "class": "Controller", "create": False}]
+    document["messages"] = [{"kind": "sync", "from": "controller", "to": "controller", "operation": "login", "create_operation": False}]
+    action = SequenceDiagramDrawAction()
+
+    with _patched(action, package, document) as stack:
+        stack.enter_context(patch.object(action, "_get_active_root", return_value=root))
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(_args())
+
+    assert "login" in str(exc_info.value)
+    collaboration.add_message.assert_not_called()

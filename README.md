@@ -198,7 +198,11 @@ Draw a whole sequence or SysML block diagram from a single plan document
 (JSON for agents, YAML for humans; format inferred from the extension).
 `--print-schema` publishes the plan contract, `--dry-run` validates the plan
 offline (no COM), and results report each lifeline/block/message as
-`created` or `resolved`:
+`created` or `resolved`. Element references (`lifelines[].class`, block
+`name`) take a bare name resolved against the `--path` package or a full
+`::` path (e.g. `Common::Logger`) to an existing element — full paths are
+never created, and every must-exist reference is validated before anything
+is drawn:
 
 ```bash
 rhapsody-cli sequence-diagram draw --path Sensors --plan seq.json --print-schema

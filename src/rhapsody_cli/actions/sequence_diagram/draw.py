@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from typing import Dict, List, cast
+from typing import Dict, List, Optional, cast
 
 from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
 from rhapsody_cli.actions.support import ActionSupport
@@ -21,6 +21,7 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPCl
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collaboration import IRPCollaboration
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
 
@@ -64,13 +65,14 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
         ActionSupport.confirm_or_dry_run(args, f"draw sequence diagram from {args.plan} in {args.path}")
         root = self._get_active_root()
         package = cast(IRPPackage, self._resolve_container_or_element(root, args.path, resolve_element=True, operation="resolve package"))
+        resolved = self._preflight(root, package, lifelines, messages)
         diagram, diagram_status = self._find_or_create_diagram(package, str(cast(Dict[str, object], document["diagram"])["name"]))
         collaboration = diagram.get_logical_collaboration()
         roles: dict[str, IRPClassifierRole] = {}
         classifiers: dict[str, IRPClassifier] = {}
         results: list[dict[str, object]] = []
         for index, spec in enumerate(lifelines):
-            classifier = self._find_or_create_classifier(package, spec)
+            classifier = self._find_or_create_classifier(root, package, spec, resolved)
             name = str(spec["name"])
             roles[name] = collaboration.add_classifier_role_by_name(name, classifier.get_full_path_name())
             classifiers[name] = classifier
@@ -85,6 +87,56 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
         }
         self._report(payload)
 
+    def _preflight(self, root: IRPModelElement, package: IRPPackage, lifelines: list[dict[str, object]], messages: list[dict[str, object]]) -> dict[str, IRPClassifier]:
+        """Resolve every must-exist reference before any model mutation.
+
+        Read-only pass: classifiers referenced by full ``::`` path or with
+        ``create=false`` must resolve now, and ``create_operation=false``
+        operations must already exist on their (resolvable) receiver. Any
+        failure aborts the draw before the diagram is created.
+
+        Returns:
+            The resolved classifier per lifeline name (created-in-draw
+            lifelines are absent).
+        """
+        errors: list[str] = []
+        resolved: dict[str, IRPClassifier] = {}
+        for index, spec in enumerate(lifelines):
+            reference = str(spec["class"])
+            if "::" not in reference and bool(spec.get("create", True)):
+                continue  # will be created in the draw phase
+            found = self._resolve_classifier(root, package, reference, bool(spec.get("is_actor", False)))
+            if found is None:
+                errors.append(f"lifelines[{index}]: classifier not found: {reference}")
+            else:
+                resolved[str(spec["name"])] = found
+        for index, message in enumerate(messages, start=1):
+            if str(message["kind"]) not in ("sync", "reply") or bool(message.get("create_operation", True)):
+                continue
+            receiver = resolved.get(str(message["to"]))
+            operation_name = message.get("operation")
+            if receiver is None:
+                errors.append(f"messages[{index}]: create_operation=false requires an existing receiver class for operation {operation_name!r} ({message.get('to')})")
+            elif receiver.find_nested_element(str(operation_name), "Operation") is None:
+                errors.append(f"messages[{index}]: operation not found on {message.get('to')}: {operation_name}")
+        if errors:
+            raise CliExecutionError(
+                "; ".join(errors),
+                exit_code=2,
+                category="validation",
+                hint="Fix the plan references before drawing; '::' full paths reference existing elements and are never created",
+            )
+        return resolved
+
+    def _resolve_classifier(self, root: IRPModelElement, package: IRPPackage, reference: str, is_actor: bool) -> IRPClassifier | None:
+        """Resolve a lifeline classifier reference: a full ``::`` path from the project root, or a bare name in the package."""
+        if "::" in reference:
+            meta_class = "Actor" if is_actor else "Class"
+            return cast(Optional[IRPClassifier], root.find_elements_by_full_name(reference, meta_class))
+        if is_actor:
+            return package.find_actor(reference)
+        return package.find_class(reference)
+
     def _find_or_create_diagram(self, package: IRPPackage, name: str) -> tuple[IRPSequenceDiagram, str]:
         """Find an existing sequence diagram by name, or create one; returns (diagram, status)."""
         existing = package.find_nested_element(name, "SequenceDiagram")
@@ -92,8 +144,11 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             return cast(IRPSequenceDiagram, existing), "resolved"
         return package.add_sequence_diagram(name), "created"
 
-    def _find_or_create_classifier(self, package: IRPPackage, spec: dict[str, object]) -> IRPClassifier:
-        """Find or create the lifeline's backing class or actor in the root package."""
+    def _find_or_create_classifier(self, root: IRPModelElement, package: IRPPackage, spec: dict[str, object], resolved: dict[str, IRPClassifier]) -> IRPClassifier:
+        """Return the pre-flight-resolved classifier, or find-or-create the lifeline's backing class or actor."""
+        name = str(spec["name"])
+        if name in resolved:
+            return resolved[name]
         classifier_name = str(spec["class"])
         should_create = bool(spec.get("create", True))
         if bool(spec.get("is_actor", False)):
