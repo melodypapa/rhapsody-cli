@@ -8,15 +8,14 @@ import sys
 from pathlib import Path
 from typing import Dict
 
-from rhapsody_cli.actions.abstract_action import RootCommandAction
-from rhapsody_cli.actions.package.base import AbstractPackageAction
+from rhapsody_cli.actions.abstract_action import ElementManagementAction, RootCommandAction, SessionAwareAction
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
 from rhapsody_cli.exchange.exporter import ExchangeStats, RhapsodyExporter
 from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
 
 
-class ExportAction(RootCommandAction, AbstractPackageAction):
+class ExportAction(RootCommandAction, SessionAwareAction, ElementManagementAction):
     """Action for the root ``export`` command — exports a package to a YAML file."""
 
     def __init__(self) -> None:
@@ -58,7 +57,8 @@ class ExportAction(RootCommandAction, AbstractPackageAction):
             app = self._connect_app()
             # With no --path the export targets the project root, which is an
             # IRPProject rather than an IRPPackage (parity with import).
-            package = self._get_active_root() if not args.path else self._resolve_and_validate_package(args.path)
+            root = self._get_active_root()
+            package = root if not args.path else self.resolve_and_validate_meta_class(root, args.path, "Package", operation=f"resolve package path '{args.path}'")
             exporter = RhapsodyExporter(app=app)
             data = exporter.export(package)
             yaml_io = RhapsodyYaml()

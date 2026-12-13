@@ -64,7 +64,7 @@ class TestExportCompletionLine:
         args.file = "sensors.yaml"
         args.file_format = None
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.export.RhapsodyExporter") as mock_exporter:
                     mock_exporter.return_value.export.return_value = {"version": 3, "project": "P", "rhapsody-model": []}
                     mock_exporter.return_value.exchange_stats = {"elements": 7, "skipped": []}
@@ -85,7 +85,7 @@ class TestReadableExportResult:
         args.file = "sensors.yaml"
         args.file_format = None
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.export.RhapsodyExporter") as mock_exporter:
                     mock_exporter.return_value.export.return_value = {"version": 3, "project": "P", "rhapsody-model": []}
                     mock_exporter.return_value.exchange_stats = {"elements": 7, "skipped": [{"name": "Broken", "meta_class": "Comment", "error": "boom"}]}

@@ -7,8 +7,7 @@ import argparse
 import sys
 from typing import Dict, List, Optional, Tuple, cast
 
-from rhapsody_cli.actions.abstract_action import RootCommandAction
-from rhapsody_cli.actions.package.base import AbstractPackageAction
+from rhapsody_cli.actions.abstract_action import ElementManagementAction, RootCommandAction, SessionAwareAction
 from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
 from rhapsody_cli.exchange.document_union import DocumentUnion
@@ -17,7 +16,7 @@ from rhapsody_cli.exchange.validation import ExchangeDocumentValidator
 from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
 
 
-class ImportAction(RootCommandAction, AbstractPackageAction):
+class ImportAction(RootCommandAction, SessionAwareAction, ElementManagementAction):
     """Action for the root ``import`` command — imports a YAML file into a package."""
 
     def __init__(self) -> None:
@@ -57,7 +56,8 @@ class ImportAction(RootCommandAction, AbstractPackageAction):
             app = self._connect_app()
             # With no --path the importer targets the project root, which is an
             # IRPProject rather than an IRPPackage. The importer supports both.
-            package = self._get_active_root() if not args.path else self._resolve_and_validate_package(args.path)
+            root = self._get_active_root()
+            package = root if not args.path else self.resolve_and_validate_meta_class(root, args.path, "Package", operation=f"resolve package path '{args.path}'")
             sources: List[str] = list(args.file)
             if sources.count("-") > 1:
                 raise CliExecutionError(

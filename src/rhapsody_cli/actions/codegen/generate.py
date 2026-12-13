@@ -1,12 +1,11 @@
 """`codegen generate` — run code generation (agent-UX Task 8)."""
 
 import argparse
-from typing import Any, Dict
 
-from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
+from rhapsody_cli.actions.codegen.base import AbstractCodegenAction
 
 
-class CodegenGenerateAction(SessionAwareAction, ElementManagementAction):
+class CodegenGenerateAction(AbstractCodegenAction):
     """Action for `rhapsody-cli codegen generate` — run code generation."""
 
     _PLANNED_ALL = "generate_entire_project()"
@@ -37,6 +36,3 @@ class CodegenGenerateAction(SessionAwareAction, ElementManagementAction):
             app.generate_elements(collection)
         else:
             app.generate_entire_project()
-
-    def _report(self, payload: Dict[str, Any]) -> None:
-        self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])

@@ -1,13 +1,12 @@
 """`codegen build` — build the project (agent-UX Task 8)."""
 
 import argparse
-from typing import Any, Dict
 
-from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
+from rhapsody_cli.actions.codegen.base import AbstractCodegenAction
 from rhapsody_cli.exceptions import CliExecutionError
 
 
-class CodegenBuildAction(SessionAwareAction, ElementManagementAction):
+class CodegenBuildAction(AbstractCodegenAction):
     """Action for `rhapsody-cli codegen build` — build the whole project."""
 
     def __init__(self) -> None:
@@ -35,6 +34,3 @@ class CodegenBuildAction(SessionAwareAction, ElementManagementAction):
             self._report({"planned": "build_entire_project()"})
             return
         app.build_entire_project()
-
-    def _report(self, payload: Dict[str, Any]) -> None:
-        self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])

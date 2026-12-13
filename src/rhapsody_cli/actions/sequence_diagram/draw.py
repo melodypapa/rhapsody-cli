@@ -14,9 +14,9 @@ import json
 from typing import Dict, List, cast
 
 from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
-from rhapsody_cli.actions.diagram.draw_plan import SEQUENCE_PLAN_SCHEMA, DrawPlanDocument
 from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.exceptions import CliExecutionError
+from rhapsody_cli.exchange.draw_plan import SEQUENCE_PLAN_SCHEMA, DrawPlanDocument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collaboration import IRPCollaboration

@@ -45,7 +45,7 @@ class TestExportAction:
                 args.file = "sensors.yaml"
                 args.file_format = None
 
-                with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "_resolve_and_validate_package", return_value=fake_package):
+                with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "resolve_and_validate_meta_class", return_value=fake_package):
                     action.execute(args)
 
                 mock_exporter_cls.assert_called_once_with(app=fake_app)
@@ -64,7 +64,7 @@ class TestExportAction:
 
             with patch.object(action, "_connect_app", return_value=fake_app), patch.object(
                 action,
-                "_resolve_and_validate_package",
+                "resolve_and_validate_meta_class",
                 side_effect=CliExecutionError("package not found"),
             ):
                 with pytest.raises(CliExecutionError, match="package not found"):
@@ -98,7 +98,7 @@ class TestImportAction:
                 args.no_save = False
                 args.strict = False
 
-                with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "_resolve_and_validate_package", return_value=fake_package):
+                with patch.object(action, "_connect_app", return_value=fake_app), patch.object(action, "resolve_and_validate_meta_class", return_value=fake_package):
                     action.execute(args)
 
                 mock_yaml_cls.assert_called_once()
@@ -189,7 +189,7 @@ class TestImportAction:
 
             with patch.object(action, "_connect_app", return_value=fake_app), patch.object(
                 action,
-                "_resolve_and_validate_package",
+                "resolve_and_validate_meta_class",
                 side_effect=CliExecutionError("package not found"),
             ):
                 with pytest.raises(CliExecutionError, match="package not found"):
@@ -206,7 +206,7 @@ class TestExportOverwriteGuard:
         args = MagicMock(path="Sensors", file=str(existing), force=False, format="table")
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with pytest.raises(CliExecutionError, match="Output file already exists") as exc_info:
                     action.execute(args)
 
@@ -220,7 +220,7 @@ class TestExportOverwriteGuard:
         args = MagicMock(path="Sensors", file=str(existing), force=True, format="table")
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.export.RhapsodyExporter") as mock_exporter:
                     with patch("rhapsody_cli.actions.transfer.export.RhapsodyYaml"):
                         action.execute(args)
@@ -235,7 +235,7 @@ class TestImportTransaction:
         mock_app = MagicMock()
         mock_package = MagicMock()
         with patch.object(action, "_connect_app", return_value=mock_app):
-            with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=mock_package):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
                         mock_yaml_cls.return_value.read_with_source.return_value = (EMPTY_DOCUMENT, "")
@@ -272,7 +272,7 @@ class TestImportTransaction:
         args = MagicMock(path=None, file=["in.yaml"], no_save=True, strict=False, dry_run=False, format="table")
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
                         mock_yaml_cls.return_value.read_with_source.return_value = (EMPTY_DOCUMENT, "")
@@ -282,7 +282,7 @@ class TestImportTransaction:
 
         # captured above inside the with-block; re-run without format to assert payload
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
                         mock_yaml_cls.return_value.read_with_source.return_value = (EMPTY_DOCUMENT, "")
@@ -307,7 +307,7 @@ class TestImportDryRun:
         args = MagicMock(path=None, file=[str(yaml_file)], dry_run=True, no_save=False, strict=False, format="json")
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer:
                     action.execute(args)
 
@@ -327,7 +327,7 @@ class TestImportStrict:
         stats = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [{"name": "Missing"}], "filled": 0}
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
                         mock_yaml_cls.return_value.read_with_source.return_value = (EMPTY_DOCUMENT, "")
@@ -346,7 +346,7 @@ class TestImportStrict:
         stats = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [{"name": "Missing"}], "filled": 0}
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
                         mock_yaml_cls.return_value.read_with_source.return_value = (EMPTY_DOCUMENT, "")
@@ -367,7 +367,7 @@ class TestPipeSupport:
         args = MagicMock(path=None, file="-", dry_run=False, format="json")
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.export.RhapsodyExporter") as mock_exporter_cls:
                     with patch("rhapsody_cli.actions.transfer.export.RhapsodyYaml") as mock_yaml_cls:
                         mock_exporter_cls.return_value.export.return_value = payload
@@ -388,7 +388,7 @@ class TestPipeSupport:
         monkeypatch.setattr("sys.stdin", io.StringIO("version: 2\nrhapsody-model: []\n"))
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
-            with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+            with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml_cls:
                         mock_yaml_cls.return_value.loads.return_value = {"version": 2, "rhapsody-model": []}

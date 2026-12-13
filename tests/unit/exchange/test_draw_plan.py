@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from rhapsody_cli.actions.diagram.draw_plan import DrawPlanDocument
 from rhapsody_cli.exceptions import CliExecutionError
+from rhapsody_cli.exchange.draw_plan import DrawPlanDocument
 
 SEQUENCE_PLAN: dict[str, object] = {
     "diagram": {"name": "LoginFlow", "create": True},

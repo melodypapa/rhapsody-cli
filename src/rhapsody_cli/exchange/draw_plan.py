@@ -5,6 +5,9 @@ agent issues a single command instead of dozens of granular calls.
 ``RhapsodyYaml`` infers the format from the file extension (JSON for agents,
 YAML for humans). This module owns loading and offline structural
 validation; the two draw actions own the COM mapping.
+
+Shared document contracts live in ``exchange/`` (the ``yaml_utils`` layer),
+so no command package depends on another command's package.
 """
 
 from __future__ import annotations

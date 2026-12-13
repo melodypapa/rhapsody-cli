@@ -447,6 +447,7 @@ pytest tests/unit/commands/test_element_command.py::TestElementCommandDispatch -
 **Rule: no module-level functions and no global variables.** All behavior lives on a class — an instance method, a `@classmethod` when it needs class state or is a factory, or a `@staticmethod` when it needs neither. Constants live as class attributes on the owning class, not as module globals.
 
 - **CLI commands** → Command groups (inherit from `AbstractCommand`) and actions (inherit from `AbstractAction`)
+- **Command package rules** (enforced by `tests/unit/test_command_structure_rules.py`): one command group ↔ one `actions/<domain>/` package with one action per file named after the subcommand; a command's package never imports another command's package (shared infrastructure lives in `actions/abstract_action.py`, `actions/support.py`, `exchange/`); shared behavior of a command's actions lives in the package's `base.py` as `Abstract<Domain>Action` — introduce it when the second action lands, not before (see AGENTS.md "CLI Subcommands")
 - **Utilities** → Utility classes with methods (not static functions)
 - **Formatters** → Formatter instances (not static methods)
 - **Managers** → Manager classes (not helper functions)
