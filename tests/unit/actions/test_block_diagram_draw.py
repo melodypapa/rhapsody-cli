@@ -1,8 +1,9 @@
 """`block-diagram draw` — build a SysML block diagram from one plan document."""
 
+from __future__ import annotations
+
 import json
 from contextlib import ExitStack
-from typing import Optional
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -31,7 +32,7 @@ def _args(**overrides: object) -> MagicMock:
     return MagicMock(**defaults)
 
 
-def _package(diagram: Optional[MagicMock] = None) -> MagicMock:
+def _package(diagram: MagicMock | None = None) -> MagicMock:
     package = MagicMock()
     package.find_nested_element.return_value = None  # nothing pre-exists
     package.find_class.return_value = None
@@ -39,7 +40,7 @@ def _package(diagram: Optional[MagicMock] = None) -> MagicMock:
     return package
 
 
-def _patched(action: BlockDiagramDrawAction, package: MagicMock, document: dict[str, object], errors: Optional[list[str]] = None) -> ExitStack:
+def _patched(action: BlockDiagramDrawAction, package: MagicMock, document: dict[str, object], errors: list[str] | None = None) -> ExitStack:
     """Patch the action's session plumbing and plan document for one execute call."""
     stack = ExitStack()
     app = MagicMock()
