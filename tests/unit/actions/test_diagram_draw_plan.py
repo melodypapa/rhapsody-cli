@@ -8,7 +8,7 @@ import pytest
 from rhapsody_cli.actions.diagram.draw_plan import DrawPlanDocument
 from rhapsody_cli.exceptions import CliExecutionError
 
-SEQUENCE_PLAN = {
+SEQUENCE_PLAN: dict[str, object] = {
     "diagram": {"name": "LoginFlow", "create": True},
     "lifelines": [
         {"name": "user", "class": "User", "is_actor": False, "create": True},
@@ -16,13 +16,13 @@ SEQUENCE_PLAN = {
     ],
     "messages": [
         {"kind": "sync", "from": "user", "to": "controller", "operation": "login", "args": "user, password"},
-        {"kind": "reply", "from": "controller", "to": "user"},
+        {"kind": "reply", "from": "controller", "to": "user", "operation": "login"},
         {"kind": "found", "to": "user"},
         {"kind": "lost", "from": "user"},
     ],
 }
 
-BLOCK_PLAN = {
+BLOCK_PLAN: dict[str, object] = {
     "diagram": {"name": "VehicleBDD"},
     "blocks": [{"name": "Engine", "attributes": [{"name": "rpm", "type": "int"}], "operations": ["start"]}, {"name": "Pump"}],
     "relations": [
@@ -51,7 +51,7 @@ def test_load_reads_json_plan(tmp_path: Path) -> None:
 def test_load_reads_yaml_plan(tmp_path: Path) -> None:
     plan = tmp_path / "seq.yaml"
     plan.write_text(
-        "diagram:\n  name: LoginFlow\nlifelines:\n  - name: user\n    class: User\nmessages:\n  - kind: sync\n    from: user\n    to: user\n",
+        "diagram:\n  name: LoginFlow\nlifelines:\n  - name: user\n    class: User\nmessages:\n  - kind: sync\n    from: user\n    to: user\n    operation: login\n",
         encoding="utf-8",
     )
     document = DrawPlanDocument().load(str(plan))
@@ -97,6 +97,14 @@ def test_found_message_needs_only_to_and_lost_only_from() -> None:
     assert len(errors) == 2  # found lacks 'to', lost lacks 'from'
     document["messages"] = [{"kind": "found", "to": "user"}, {"kind": "lost", "from": "user"}]
     assert DrawPlanDocument().validate_sequence(document) == []
+
+
+def test_sync_and_reply_require_an_operation() -> None:
+    document = dict(SEQUENCE_PLAN)
+    document["messages"] = [{"kind": "sync", "from": "user", "to": "controller"}, {"kind": "reply", "from": "controller", "to": "user", "operation": "login"}]
+    errors = DrawPlanDocument().validate_sequence(document)
+    assert len(errors) == 1
+    assert "operation" in errors[0]
 
 
 def test_valid_block_plan_has_no_errors() -> None:

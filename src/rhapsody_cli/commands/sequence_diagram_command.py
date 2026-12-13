@@ -3,7 +3,7 @@
 from typing import List
 
 from rhapsody_cli.actions.abstract_action import AbstractAction
-from rhapsody_cli.actions.diagram import SequenceDiagramDrawAction
+from rhapsody_cli.actions.sequence_diagram import SequenceDiagramDrawAction
 from rhapsody_cli.commands.abstract_command import AbstractCommand
 
 

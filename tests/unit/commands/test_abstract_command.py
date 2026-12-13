@@ -94,7 +94,7 @@ class TestAbstractCommand:
         """Multi-word class names derive hyphenated parser names matching the registry keys."""
 
         class SequenceDiagramCommand(AbstractCommand):
-            def get_actions(self) -> list:
+            def get_actions(self) -> List[AbstractAction]:
                 return []
 
         assert SequenceDiagramCommand()._command_name() == "sequence-diagram"

@@ -1,7 +1,7 @@
 """Diagram-draw command groups dispatch to their draw actions."""
 
-from rhapsody_cli.actions.diagram.block_draw import BlockDiagramDrawAction
-from rhapsody_cli.actions.diagram.sequence_draw import SequenceDiagramDrawAction
+from rhapsody_cli.actions.block_diagram.draw import BlockDiagramDrawAction
+from rhapsody_cli.actions.sequence_diagram.draw import SequenceDiagramDrawAction
 from rhapsody_cli.commands.block_diagram_command import BlockDiagramCommand
 from rhapsody_cli.commands.sequence_diagram_command import SequenceDiagramCommand
 

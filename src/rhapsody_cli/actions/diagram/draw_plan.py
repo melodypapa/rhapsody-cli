@@ -9,7 +9,7 @@ validation; the two draw actions own the COM mapping.
 
 from __future__ import annotations
 
-from typing import Dict, List, TypedDict
+from typing import TypedDict
 
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
@@ -34,22 +34,22 @@ class BlockSpec(TypedDict, total=False):
 
     name: str
     create: bool
-    attributes: List[AttributeSpec]
-    operations: List[str]
+    attributes: list[AttributeSpec]
+    operations: list[str]
 
 
 class LayoutSpec(TypedDict, total=False):
     """``populate_diagram`` settings; an absent layout skips population."""
 
     mode: str
-    relation_types: List[str]
+    relation_types: list[str]
 
 
 LifelineSpec = TypedDict("LifelineSpec", {"name": str, "class": str, "is_actor": bool, "create": bool}, total=False)
 MessageSpec = TypedDict("MessageSpec", {"kind": str, "from": str, "to": str, "operation": str, "args": str, "create_operation": bool}, total=False)
 RelationSpec = TypedDict("RelationSpec", {"kind": str, "from": str, "to": str, "role": str, "role2": str, "multiplicity": str, "multiplicity2": str}, total=False)
 
-SEQUENCE_PLAN_SCHEMA: Dict[str, object] = {
+SEQUENCE_PLAN_SCHEMA: dict[str, object] = {
     "type": "object",
     "required": ["diagram", "lifelines", "messages"],
     "properties": {
@@ -72,7 +72,7 @@ SEQUENCE_PLAN_SCHEMA: Dict[str, object] = {
                     "kind": {"enum": ["sync", "reply", "found", "lost"]},
                     "from": {"type": "string", "description": "lifeline name; required for sync/reply/lost"},
                     "to": {"type": "string", "description": "lifeline name; required for sync/reply/found"},
-                    "operation": {"type": "string", "description": "operation name resolved or created on the receiver"},
+                    "operation": {"type": "string", "description": "operation resolved or created on the receiver; required for sync/reply"},
                     "args": {"type": "string", "default": ""},
                     "create_operation": {"type": "boolean", "default": True},
                 },
@@ -81,7 +81,7 @@ SEQUENCE_PLAN_SCHEMA: Dict[str, object] = {
     },
 }
 
-BLOCK_PLAN_SCHEMA: Dict[str, object] = {
+BLOCK_PLAN_SCHEMA: dict[str, object] = {
     "type": "object",
     "required": ["diagram", "blocks"],
     "properties": {
@@ -138,7 +138,7 @@ class DrawPlanDocument:
     def __init__(self, reader: RhapsodyYaml | None = None) -> None:
         self._reader = reader if reader is not None else RhapsodyYaml()
 
-    def load(self, path: str) -> Dict[str, object]:
+    def load(self, path: str) -> dict[str, object]:
         """Read a JSON or YAML plan document; every load failure is a validation error.
 
         The exchange layer raises with its own default exit code, so this
@@ -158,9 +158,9 @@ class DrawPlanDocument:
             )
         return document
 
-    def validate_sequence(self, document: Dict[str, object]) -> List[str]:
+    def validate_sequence(self, document: dict[str, object]) -> list[str]:
         """Return every structural error; an empty list means the plan is valid."""
-        errors: List[str] = []
+        errors: list[str] = []
         diagram = document.get("diagram")
         if not isinstance(diagram, dict) or not diagram.get("name"):
             errors.append("'diagram.name' is required")
@@ -168,7 +168,7 @@ class DrawPlanDocument:
         if not isinstance(lifelines, list) or not lifelines:
             errors.append("'lifelines' must be a non-empty list")
             lifelines = []
-        names: List[str] = []
+        names: list[str] = []
         for index, line in enumerate(lifelines):
             if not isinstance(line, dict) or not line.get("name"):
                 errors.append(f"lifelines[{index}].name is required")
@@ -185,9 +185,9 @@ class DrawPlanDocument:
             errors.extend(self._validate_message(index, message if isinstance(message, dict) else {}, names))
         return errors
 
-    def validate_block(self, document: Dict[str, object]) -> List[str]:
+    def validate_block(self, document: dict[str, object]) -> list[str]:
         """Return every structural error; an empty list means the plan is valid."""
-        errors: List[str] = []
+        errors: list[str] = []
         diagram = document.get("diagram")
         if not isinstance(diagram, dict) or not diagram.get("name"):
             errors.append("'diagram.name' is required")
@@ -195,7 +195,7 @@ class DrawPlanDocument:
         if not isinstance(blocks, list) or not blocks:
             errors.append("'blocks' must be a non-empty list")
             blocks = []
-        names: List[str] = []
+        names: list[str] = []
         for index, block in enumerate(blocks):
             if not isinstance(block, dict) or not block.get("name"):
                 errors.append(f"blocks[{index}].name is required")
@@ -213,8 +213,8 @@ class DrawPlanDocument:
         errors.extend(self._validate_layout(document.get("layout")))
         return errors
 
-    def _validate_message(self, index: int, message: Dict[str, object], names: List[str]) -> List[str]:
-        errors: List[str] = []
+    def _validate_message(self, index: int, message: dict[str, object], names: list[str]) -> list[str]:
+        errors: list[str] = []
         kind = str(message.get("kind", ""))
         if kind not in self.MESSAGE_KINDS:
             errors.append(f"messages[{index}].kind must be one of {', '.join(self.MESSAGE_KINDS)} (got {kind!r})")
@@ -225,10 +225,12 @@ class DrawPlanDocument:
             errors.append(f"messages[{index}].from must reference a lifeline (got {message.get('from')!r})")
         if needs_to and str(message.get("to", "")) not in names:
             errors.append(f"messages[{index}].to must reference a lifeline (got {message.get('to')!r})")
+        if kind in ("sync", "reply") and not message.get("operation"):
+            errors.append(f"messages[{index}].operation is required for {kind} messages")
         return errors
 
-    def _validate_relation(self, index: int, relation: Dict[str, object], names: List[str]) -> List[str]:
-        errors: List[str] = []
+    def _validate_relation(self, index: int, relation: dict[str, object], names: list[str]) -> list[str]:
+        errors: list[str] = []
         kind = str(relation.get("kind", ""))
         if kind not in self.RELATION_KINDS:
             errors.append(f"relations[{index}].kind must be one of {', '.join(self.RELATION_KINDS)} (got {kind!r})")
@@ -237,12 +239,12 @@ class DrawPlanDocument:
                 errors.append(f"relations[{index}].{endpoint} must reference a block (got {relation.get(endpoint)!r})")
         return errors
 
-    def _validate_layout(self, layout: object) -> List[str]:
+    def _validate_layout(self, layout: object) -> list[str]:
         if layout is None:
             return []
         if not isinstance(layout, dict):
             return ["'layout' must be an object or null"]
-        errors: List[str] = []
+        errors: list[str] = []
         mode = layout.get("mode", "fromto")
         if mode not in self.POPULATE_MODES:
             errors.append(f"layout.mode must be one of {', '.join(self.POPULATE_MODES)} (got {mode!r})")

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from typing import Dict, List, Tuple, cast
+from typing import Dict, List, cast
 
 from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
 from rhapsody_cli.actions.diagram.draw_plan import SEQUENCE_PLAN_SCHEMA, DrawPlanDocument
@@ -21,7 +21,7 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPCl
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier_role import IRPClassifierRole
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_collaboration import IRPCollaboration
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_interface_item import IRPInterfaceItem
-from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
 
 
@@ -31,10 +31,10 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
     def __init__(self) -> None:
         super().__init__(command_id="draw")
 
-    def init_arguments(self, sub_parser: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    def init_arguments(self, sub_parser: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         """Register the 'draw' subcommand and its arguments."""
         parser = sub_parser.add_parser(self.command_id, help="Draw a sequence diagram from a plan document (JSON/YAML)")
-        parser.add_argument("--plan", required=True, help="Path to the plan document (.json or .yaml)")
+        parser.add_argument("--plan", default=None, help="Path to the plan document (.json or .yaml)")
         parser.add_argument("--path", default=None, help="Path to the owning package (e.g. Pkg)")
         parser.add_argument("--dry-run", action="store_true", help="Validate the plan and print what would be drawn, without COM")
         parser.add_argument("--yes", action="store_true", help="Proceed without an interactive confirmation")
@@ -49,6 +49,8 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
         self.output_format = args.format
         if not args.path:
             raise CliExecutionError("A package path is required", exit_code=2, category="validation", hint="Select the owning package with --path, e.g. --path Pkg")
+        if not args.plan:
+            raise CliExecutionError("A plan document is required", exit_code=2, category="validation", hint="Pass --plan <file> (.json or .yaml), or run with --print-schema to inspect the contract")
         plan = DrawPlanDocument()
         document = plan.load(args.plan)
         errors = plan.validate_sequence(document)
@@ -61,12 +63,12 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             return
         ActionSupport.confirm_or_dry_run(args, f"draw sequence diagram from {args.plan} in {args.path}")
         root = self._get_active_root()
-        package = self._resolve_container_or_element(root, args.path, resolve_element=True, operation="resolve package")
+        package = cast(IRPPackage, self._resolve_container_or_element(root, args.path, resolve_element=True, operation="resolve package"))
         diagram, diagram_status = self._find_or_create_diagram(package, str(cast(Dict[str, object], document["diagram"])["name"]))
         collaboration = diagram.get_logical_collaboration()
-        roles: Dict[str, IRPClassifierRole] = {}
-        classifiers: Dict[str, IRPClassifier] = {}
-        results: List[Dict[str, object]] = []
+        roles: dict[str, IRPClassifierRole] = {}
+        classifiers: dict[str, IRPClassifier] = {}
+        results: list[dict[str, object]] = []
         for index, spec in enumerate(lifelines):
             classifier = self._find_or_create_classifier(package, spec)
             name = str(spec["name"])
@@ -76,43 +78,48 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
         for index, message in enumerate(messages, start=1):
             self._add_message(collaboration, roles, classifiers, message, index)
             results.append({"item": f"messages[{index}]:{message.get('kind')}", "status": "created", "path": ""})
-        payload: Dict[str, object] = {
+        payload: dict[str, object] = {
             "diagram": {"name": diagram.name, "path": diagram.get_full_path_name(), "status": diagram_status},
             "results": results,
             "summary": {"lifelines": len(roles), "messages": len(messages)},
         }
         self._report(payload)
 
-    def _find_or_create_diagram(self, package: IRPModelElement, name: str) -> Tuple[IRPSequenceDiagram, str]:
+    def _find_or_create_diagram(self, package: IRPPackage, name: str) -> tuple[IRPSequenceDiagram, str]:
         """Find an existing sequence diagram by name, or create one; returns (diagram, status)."""
         existing = package.find_nested_element(name, "SequenceDiagram")
         if existing is not None:
             return cast(IRPSequenceDiagram, existing), "resolved"
         return package.add_sequence_diagram(name), "created"
 
-    def _find_or_create_classifier(self, package: IRPModelElement, spec: Dict[str, object]) -> IRPClassifier:
+    def _find_or_create_classifier(self, package: IRPPackage, spec: dict[str, object]) -> IRPClassifier:
         """Find or create the lifeline's backing class or actor in the root package."""
         classifier_name = str(spec["class"])
         should_create = bool(spec.get("create", True))
         if bool(spec.get("is_actor", False)):
-            existing = package.find_actor(classifier_name)
-            if existing is not None:
-                return existing
+            actor = package.find_actor(classifier_name)
+            if actor is not None:
+                return actor
             if not should_create:
                 raise CliExecutionError(f"Actor not found: {classifier_name}", exit_code=2, category="validation", hint="Set lifeline.create=true or create the actor first")
             return package.add_actor(classifier_name)
-        existing = package.find_class(classifier_name)
-        if existing is not None:
-            return existing
+        klass = package.find_class(classifier_name)
+        if klass is not None:
+            return klass
         if not should_create:
             raise CliExecutionError(f"Class not found: {classifier_name}", exit_code=2, category="validation", hint="Set lifeline.create=true or create the class first")
         return package.add_class(classifier_name)
 
-    def _resolve_operation(self, receiver: IRPClassifier, message: Dict[str, object], index: int) -> IRPInterfaceItem | None:
+    def _resolve_operation(self, receiver: IRPClassifier, message: dict[str, object], index: int) -> IRPInterfaceItem:
         """Find or create the message's operation on the receiver classifier."""
         operation_name = message.get("operation")
         if not operation_name:
-            return None
+            raise CliExecutionError(
+                f"messages[{index}]: 'operation' is required for {message.get('kind')} messages",
+                exit_code=2,
+                category="validation",
+                hint="Name the operation to resolve or create on the receiver",
+            )
         existing = receiver.find_nested_element(str(operation_name), "Operation")
         if existing is not None:
             return cast(IRPInterfaceItem, existing)
@@ -125,25 +132,37 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             hint="Set create_operation=true or create the operation first",
         )
 
-    def _add_message(self, collaboration: IRPCollaboration, roles: Dict[str, IRPClassifierRole], classifiers: Dict[str, IRPClassifier], message: Dict[str, object], index: int) -> None:
+    def _add_message(self, collaboration: IRPCollaboration, roles: dict[str, IRPClassifierRole], classifiers: dict[str, IRPClassifier], message: dict[str, object], index: int) -> None:
         """Add one message in plan order; kind selects the collaboration member."""
         kind = str(message["kind"])
         sender = roles.get(str(message["from"])) if "from" in message else None
         receiver = roles.get(str(message["to"])) if "to" in message else None
-        operation: IRPInterfaceItem | None = None
-        if kind in ("sync", "reply"):
-            receiver_class = classifiers.get(str(message["to"]))
-            if receiver_class is None:
-                raise CliExecutionError(f"messages[{index}]: unknown receiver lifeline: {message.get('to')}", exit_code=2, category="validation", hint="Reference a lifeline defined in the plan")
-            operation = self._resolve_operation(receiver_class, message, index)
         if kind == "sync":
-            collaboration.add_message(operation, str(message.get("args", "")), sender, receiver)
+            if sender is None or receiver is None:
+                raise CliExecutionError(
+                    f"messages[{index}]: unknown lifeline endpoint (from={message.get('from')!r}, to={message.get('to')!r})",
+                    exit_code=2,
+                    category="validation",
+                    hint="Reference lifelines defined in the plan",
+                )
+            collaboration.add_message(self._resolve_operation(classifiers[str(message["to"])], message, index), str(message.get("args", "")), sender, receiver)
         elif kind == "reply":
-            collaboration.add_reply_message(operation, str(message.get("args", "")), sender, receiver)
+            if sender is None or receiver is None:
+                raise CliExecutionError(
+                    f"messages[{index}]: unknown lifeline endpoint (from={message.get('from')!r}, to={message.get('to')!r})",
+                    exit_code=2,
+                    category="validation",
+                    hint="Reference lifelines defined in the plan",
+                )
+            collaboration.add_reply_message(self._resolve_operation(classifiers[str(message["to"])], message, index), str(message.get("args", "")), sender, receiver)
         elif kind == "found":
+            if receiver is None:
+                raise CliExecutionError(f"messages[{index}]: unknown receiver lifeline: {message.get('to')}", exit_code=2, category="validation", hint="Reference a lifeline defined in the plan")
             collaboration.add_found_message(receiver)
         else:
+            if sender is None:
+                raise CliExecutionError(f"messages[{index}]: unknown sender lifeline: {message.get('from')}", exit_code=2, category="validation", hint="Reference a lifeline defined in the plan")
             collaboration.add_lost_message(sender)
 
-    def _report(self, payload: Dict[str, object]) -> None:
+    def _report(self, payload: dict[str, object]) -> None:
         self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])

@@ -47,8 +47,8 @@ Every wrapper call below was verified in `src/rhapsody_cli/models/com/telelogic/
 | File | Responsibility |
 |---|---|
 | Create `src/rhapsody_cli/actions/diagram/draw_plan.py` | `DrawPlanDocument`: plan loading (JSON/YAML) + offline structural validation + plan JSON-schema constants |
-| Create `src/rhapsody_cli/actions/diagram/sequence_draw.py` | `SequenceDiagramDrawAction`: collaboration mapping |
-| Create `src/rhapsody_cli/actions/diagram/block_draw.py` | `BlockDiagramDrawAction`: block/relation/layout mapping |
+| Create `src/rhapsody_cli/actions/sequence_diagram/draw.py` | `SequenceDiagramDrawAction`: collaboration mapping (own domain package, per one-action-one-package rule) |
+| Create `src/rhapsody_cli/actions/block_diagram/draw.py` | `BlockDiagramDrawAction`: block/relation/layout mapping (own domain package) |
 | Create `src/rhapsody_cli/commands/sequence_diagram_command.py` | `SequenceDiagramCommand` group |
 | Create `src/rhapsody_cli/commands/block_diagram_command.py` | `BlockDiagramCommand` group |
 | Modify `src/rhapsody_cli/actions/diagram/__init__.py` | Export the two new actions |

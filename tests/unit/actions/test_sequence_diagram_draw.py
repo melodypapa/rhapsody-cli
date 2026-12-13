@@ -2,11 +2,12 @@
 
 import json
 from contextlib import ExitStack
+from typing import Optional
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from rhapsody_cli.actions.diagram.sequence_draw import SequenceDiagramDrawAction
+from rhapsody_cli.actions.sequence_diagram.draw import SequenceDiagramDrawAction
 from rhapsody_cli.exceptions import CliExecutionError
 
 
@@ -16,7 +17,7 @@ def _args(**overrides: object) -> MagicMock:
     return MagicMock(**defaults)
 
 
-def _plan_document() -> dict:
+def _plan_document() -> dict[str, object]:
     return {
         "diagram": {"name": "LoginFlow"},
         "lifelines": [
@@ -25,20 +26,20 @@ def _plan_document() -> dict:
         ],
         "messages": [
             {"kind": "sync", "from": "user", "to": "controller", "operation": "login", "args": "user, pass"},
-            {"kind": "reply", "from": "controller", "to": "user"},
+            {"kind": "reply", "from": "controller", "to": "user", "operation": "login"},
             {"kind": "found", "to": "user"},
         ],
     }
 
 
-def _package(diagram: MagicMock | None = None) -> MagicMock:
+def _package(diagram: Optional[MagicMock] = None) -> MagicMock:
     package = MagicMock()
     package.find_nested_element.return_value = None  # nothing pre-exists
     package.add_sequence_diagram.return_value = diagram if diagram is not None else MagicMock()
     return package
 
 
-def _patched(action: SequenceDiagramDrawAction, package: MagicMock, document: dict, errors: list | None = None) -> ExitStack:
+def _patched(action: SequenceDiagramDrawAction, package: MagicMock, document: dict[str, object], errors: Optional[list[str]] = None) -> ExitStack:
     """Patch the action's session plumbing and plan document for one execute call."""
     stack = ExitStack()
     stack.enter_context(patch.object(action, "_connect_app", return_value=MagicMock()))
@@ -47,7 +48,7 @@ def _patched(action: SequenceDiagramDrawAction, package: MagicMock, document: di
     plan = MagicMock()
     plan.load.return_value = document
     plan.validate_sequence.return_value = errors if errors is not None else []
-    stack.enter_context(patch("rhapsody_cli.actions.diagram.sequence_draw.DrawPlanDocument", return_value=plan))
+    stack.enter_context(patch("rhapsody_cli.actions.sequence_diagram.draw.DrawPlanDocument", return_value=plan))
     return stack
 
 
@@ -68,9 +69,27 @@ def test_missing_path_is_a_validation_error() -> None:
     assert exc_info.value.category == "validation"
 
 
+def test_missing_plan_is_a_validation_error() -> None:
+    action = SequenceDiagramDrawAction()
+    with pytest.raises(CliExecutionError) as exc_info:
+        action.execute(_args(plan=None))
+    assert exc_info.value.exit_code == 2
+
+
+def test_print_schema_parses_without_plan() -> None:
+    """The parser must accept --print-schema alone: agents fetch the contract before writing a plan."""
+    from rhapsody_cli.cli.cli import build_registry, build_root_parser
+
+    namespace = build_root_parser(build_registry()).parse_args(["sequence-diagram", "draw", "--print-schema"])
+    action = namespace.entry.get_actions()[0]
+    with patch.object(action, "_get_active_root") as get_root:
+        action.execute(namespace)
+    get_root.assert_not_called()
+
+
 def test_invalid_plan_fails_before_com() -> None:
     action = SequenceDiagramDrawAction()
-    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.diagram.sequence_draw.DrawPlanDocument") as plan_cls:
+    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.sequence_diagram.draw.DrawPlanDocument") as plan_cls:
         plan_cls.return_value.validate_sequence.return_value = ["messages[0].kind must be one of sync, reply, found, lost (got 'async')"]
         with pytest.raises(CliExecutionError) as exc_info:
             action.execute(_args())
@@ -81,7 +100,7 @@ def test_invalid_plan_fails_before_com() -> None:
 
 def test_dry_run_reports_plan_without_com(capsys: pytest.CaptureFixture) -> None:
     action = SequenceDiagramDrawAction()
-    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.diagram.sequence_draw.DrawPlanDocument") as plan_cls:
+    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.sequence_diagram.draw.DrawPlanDocument") as plan_cls:
         plan_cls.return_value.load.return_value = _plan_document()
         plan_cls.return_value.validate_sequence.return_value = []
         action.execute(_args(dry_run=True))
