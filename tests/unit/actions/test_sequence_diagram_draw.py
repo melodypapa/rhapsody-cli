@@ -131,9 +131,9 @@ def test_draw_creates_lifelines_and_ordered_messages() -> None:
     package.add_sequence_diagram.assert_called_once_with("LoginFlow")
     package.find_actor.assert_called_once_with("User")
     package.find_class.assert_called_once_with("Controller")
-    collaboration.add_classifier_role_by_name.assert_any_call("user", "Pkg::User")
-    collaboration.add_classifier_role_by_name.assert_any_call("controller", "Pkg::Controller")
-    role = collaboration.add_classifier_role_by_name.return_value
+    collaboration.add_classifier_role.assert_any_call("user", user)
+    collaboration.add_classifier_role.assert_any_call("controller", controller)
+    role = collaboration.add_classifier_role.return_value
     collaboration.add_message.assert_called_once_with(login, "user, pass", role, role)
     collaboration.add_reply_message.assert_called_once()
     collaboration.add_found_message.assert_called_once_with(role)
@@ -193,7 +193,7 @@ def test_preflight_collects_all_missing_references_before_creating() -> None:
     assert "Common::Logger" in str(exc_info.value)
     assert "Controller" in str(exc_info.value)
     package.find_nested_element.assert_not_called()  # nothing created: pre-flight failed first
-    collaboration.add_classifier_role_by_name.assert_not_called()
+    collaboration.add_classifier_role.assert_not_called()
 
 
 def test_full_path_class_resolves_for_lifeline() -> None:
@@ -214,7 +214,7 @@ def test_full_path_class_resolves_for_lifeline() -> None:
         action.execute(_args())
 
     root.find_elements_by_full_name.assert_called_once_with("Common::Logger", "Class")
-    collaboration.add_classifier_role_by_name.assert_called_once_with("logger", "Lib::Logger")
+    collaboration.add_classifier_role.assert_called_once_with("logger", shared)
     package.find_class.assert_not_called()
 
 

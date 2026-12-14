@@ -115,7 +115,7 @@ class TestDiagramDrawIntegration:
             assert "Block" in stereotype_names, "Engine should carry the Block stereotype"
             attribute = cast(IRPAttribute, engine.find_nested_element("rpm", "Attribute"))
             assert attribute is not None
-            assert "int" in attribute.declaration, "set_type_declaration('int') should be reflected in the declaration"
+            assert attribute.type.name == "int", "set_type_declaration('int') should reuse the existing 'int' type"
             assert engine.find_nested_element("start", "Operation") is not None
             assert diagram.get_elements_in_diagram().count >= 2, "populated diagram should contain the blocks"
         finally:
@@ -140,7 +140,7 @@ class TestDiagramDrawIntegration:
 
             package = cast(IRPPackage, self.project.find_nested_element(pkg_name, "Package"))
             assert package is not None
-            diagrams = list(package.get_nested_elements_by_meta_class("SequenceDiagram", 0).to_list())
+            diagrams = list(package.get_nested_elements_by_meta_class("SequenceDiagram", 0))
             assert len(diagrams) == 1, "rerun should resolve the existing diagram, not create a duplicate"
         finally:
             stale = self.project.find_nested_element(pkg_name, "Package")

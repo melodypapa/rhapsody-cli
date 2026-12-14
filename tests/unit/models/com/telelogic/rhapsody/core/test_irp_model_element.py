@@ -396,6 +396,13 @@ def test_wrap_handles_none_com_object() -> None:
     assert wrapped is None
 
 
+def test_wrap_as_handles_none_com_object() -> None:
+    """wrap_as must not build a zombie wrapper around a null COM result (the branch wrap() already guards)."""
+    wrapped = IRPModelElement.wrap_as(None, "_FakeClassWrapper")
+
+    assert wrapped is None
+
+
 def test_wrap_resolves_graphics_interfaces_by_interface_name() -> None:
     """Graphics-layer COM objects implement interfaceName but not the IRPModelElement dispatch."""
 

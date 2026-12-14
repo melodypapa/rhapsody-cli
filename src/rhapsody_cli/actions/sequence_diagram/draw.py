@@ -2,7 +2,7 @@
 
 Sequence content lives on the diagram's logical collaboration:
 ``IRPSequenceDiagram`` owns almost nothing, so ``get_logical_collaboration()``
-returns the ``IRPCollaboration`` whose ``add_classifier_role_by_name`` and
+returns the ``IRPCollaboration`` whose ``add_classifier_role`` and
 ``add_message`` family create lifelines and ordered messages. Plan order is
 message order, which makes the sequence numbering deterministic.
 """
@@ -74,7 +74,7 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
         for index, spec in enumerate(lifelines):
             classifier = self._find_or_create_classifier(root, package, spec, resolved)
             name = str(spec["name"])
-            roles[name] = collaboration.add_classifier_role_by_name(name, classifier.get_full_path_name())
+            roles[name] = collaboration.add_classifier_role(name, classifier)
             classifiers[name] = classifier
             results.append({"item": f"lifelines[{index}]:{name}", "status": "created" if spec.get("create", True) else "resolved", "path": classifier.get_full_path_name()})
         for index, message in enumerate(messages, start=1):
