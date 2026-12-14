@@ -33,7 +33,7 @@ def test_export_json_payload(capsys: MagicMock) -> None:
     mock_package = MagicMock()
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
-        with patch.object(action, "_resolve_and_validate_package", return_value=mock_package):
+        with patch.object(action, "resolve_and_validate_meta_class", return_value=mock_package):
             with patch("rhapsody_cli.actions.transfer.export.RhapsodyExporter") as mock_exporter:
                 with patch("rhapsody_cli.actions.transfer.export.RhapsodyYaml"):
                     mock_exporter.return_value.exchange_stats = {"elements": 3, "skipped": [{"name": "X", "meta_class": "Y"}]}
@@ -66,7 +66,7 @@ def test_import_json_payload(capsys: MagicMock) -> None:
     stats = {"created": 2, "found": 1, "skipped": 0, "warnings": ["Cannot resolve return_type 'Missing'"], "unresolved": [], "filled": 0}
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
-        with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+        with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
             with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer:
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml:
                     _serve_document(mock_yaml, EMPTY_DOCUMENT)
@@ -176,7 +176,7 @@ def test_import_table_mode_prints_summary(capsys: MagicMock) -> None:
     stats = {"created": 2, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
 
     with patch.object(action, "_connect_app", return_value=MagicMock()):
-        with patch.object(action, "_resolve_and_validate_package", return_value=MagicMock()):
+        with patch.object(action, "resolve_and_validate_meta_class", return_value=MagicMock()):
             with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer:
                 with patch("rhapsody_cli.actions.transfer.importer.RhapsodyYaml") as mock_yaml:
                     _serve_document(mock_yaml, EMPTY_DOCUMENT)

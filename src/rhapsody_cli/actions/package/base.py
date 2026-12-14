@@ -1,7 +1,6 @@
 """AbstractPackageAction — split from package_action.py."""
 
 from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
-from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
 
 
@@ -25,10 +24,4 @@ class AbstractPackageAction(SessionAwareAction, ElementManagementAction):
             CliExecutionError: If path not found or not a Package.
         """
         root = self._get_active_root()
-        container = self._resolve_container_or_element(root, path, resolve_element=False, operation=f"resolve package path '{path}'")
-
-        meta_class = container.meta_class
-        if meta_class != "Package":
-            raise CliExecutionError(f"Path '{path}' does not resolve to a Package (found {meta_class})")
-
-        return container
+        return self.resolve_and_validate_meta_class(root, path, "Package", operation=f"resolve package path '{path}'")

@@ -62,6 +62,8 @@ class ComHelper:
     @classmethod
     def wrap_as(cls, com_obj: object, wrapper_name: str) -> IRPModelElement | None:
         """Wrap ``com_obj`` with the named wrapper class, falling back to meta-class dispatch."""
+        if com_obj is None:
+            return None  # Match wrap(): a null COM result is not an element to wrap.
         wrapper_cls = cls._WRAPPER_BY_NAME.get(wrapper_name)
         if wrapper_cls is None:
             return cls.wrap(com_obj)

@@ -104,7 +104,7 @@ rhapsody-model:
         )
         action = ImportAction()
         try:
-            with patch.object(action, "_connect_app", return_value=rhapsody_app), patch.object(action, "_resolve_and_validate_package", return_value=target):
+            with patch.object(action, "_connect_app", return_value=rhapsody_app), patch.object(action, "resolve_and_validate_meta_class", return_value=target):
                 with pytest.raises(CliExecutionError, match=r"collision\.yaml:8: name 'HAL' \(Package\) conflicts with sibling 'HAL' \(Class\) at .*collision\.yaml:6"):
                     action.execute(args)
 

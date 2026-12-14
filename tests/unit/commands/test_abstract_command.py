@@ -90,6 +90,15 @@ class TestAbstractCommand:
         cmd = ConcreteCommand(FakeAction())
         assert cmd._command_name() == "concrete"
 
+    def test_command_name_is_kebab_case_for_multi_word_groups(self) -> None:
+        """Multi-word class names derive hyphenated parser names matching the registry keys."""
+
+        class SequenceDiagramCommand(AbstractCommand):
+            def get_actions(self) -> List[AbstractAction]:
+                return []
+
+        assert SequenceDiagramCommand()._command_name() == "sequence-diagram"
+
 
 class TestNamespaceFormatPropagation:
     """The namespace carries the global --format into the dispatched action."""

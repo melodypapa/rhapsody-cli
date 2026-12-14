@@ -35,6 +35,8 @@ def test_registry_covers_all_commands() -> None:
         "requirement",
         "history",
         "diagram",
+        "sequence-diagram",
+        "block-diagram",
         "demo",
     }
 

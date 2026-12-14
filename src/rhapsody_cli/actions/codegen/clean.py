@@ -1,13 +1,12 @@
 """`codegen clean` — clean generated artifacts (agent-UX Task 8)."""
 
 import argparse
-from typing import Any, Dict
 
-from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
+from rhapsody_cli.actions.codegen.base import AbstractCodegenAction
 from rhapsody_cli.exceptions import CliExecutionError
 
 
-class CodegenCleanAction(SessionAwareAction, ElementManagementAction):
+class CodegenCleanAction(AbstractCodegenAction):
     """Action for `rhapsody-cli codegen clean` — clean generated artifacts."""
 
     def __init__(self) -> None:
@@ -35,6 +34,3 @@ class CodegenCleanAction(SessionAwareAction, ElementManagementAction):
             self._report({"planned": "clean()"})
             return
         app.clean()
-
-    def _report(self, payload: Dict[str, Any]) -> None:
-        self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])

@@ -284,6 +284,32 @@ class ElementManagementAction(RhapsodyContextAction):
         """
         return self._get_active_project()
 
+    def resolve_and_validate_meta_class(self, root: IRPModelElement, path: str, meta_class: str, *, operation: str) -> IRPModelElement:
+        """Resolve ``path`` and require the target to carry ``meta_class``.
+
+        Command-neutral container validation: any command that addresses a
+        typed path uses this instead of reaching into another command's
+        package (one command, one package rule).
+
+        Args:
+            root: The project root element.
+            path: Container path using ``/`` separators.
+            meta_class: The required metaclass of the resolved element.
+            operation: Human-readable operation label for error context.
+
+        Returns:
+            The resolved element when its metaclass matches.
+
+        Raises:
+            CliExecutionError: If the path cannot be resolved or resolves to
+                a different metaclass.
+        """
+        container = self._resolve_container_or_element(root, path, resolve_element=False, operation=operation)
+        found = container.meta_class
+        if found != meta_class:
+            raise CliExecutionError(f"Path '{path}' does not resolve to a {meta_class} (found {found})")
+        return container
+
     def _resolve_container_or_element(self, root: IRPModelElement, path: Optional[str], *, resolve_element: bool, operation: str = "resolve path") -> IRPModelElement:
         """Resolve `path` to a container or element, mapping errors to CliExecutionError.
 

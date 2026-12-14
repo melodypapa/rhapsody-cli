@@ -117,7 +117,14 @@ See [docs/CODE_GUIDELINES.md](docs/CODE_GUIDELINES.md) for detailed coding stand
 
 ## CLI Subcommands
 
-1. Create the action class in its own file `src/rhapsody_cli/actions/<domain>/<action>.py`, inheriting `AbstractAction` (or `SessionAwareAction` / `ElementManagementAction` / `RootCommandAction` for root commands)
+**Command package rules** (enforced by `tests/unit/test_command_structure_rules.py`):
+
+1. **One command, one package.** Every command group owns exactly one `actions/<domain>/` package; one action per file, named after the subcommand (`export.py`, `draw.py`). Root single-level commands live in `actions/session/`. A command's package must never import another command's package — command-neutral shared infrastructure lives only in `actions/abstract_action.py` (COM-touching base classes, e.g. `ElementManagementAction.resolve_and_validate_meta_class`), `actions/support.py` (`ActionSupport`, pure helpers; grandfathered, do not add new modules) and `exchange/` (document contracts; precedent: `transfer` reads `exchange/yaml_utils`, the draw commands read `exchange/draw_plan`).
+2. **`base.py` defines the common methods.** When two or more actions of one command share behavior, that behavior lives in the package's `base.py` as `Abstract<Domain>Action` (exemplar: `actions/attribute/base.py`); per-action files carry only their own behavior. Introduce `base.py` when the second action lands — single-action packages (or packages whose actions share nothing) need no ceremonial base.
+
+Adding a subcommand:
+
+1. Create the action class in its own file `src/rhapsody_cli/actions/<domain>/<action>.py`, inheriting the domain's `Abstract<Domain>Action` from `base.py` (or `AbstractAction` / `SessionAwareAction` / `ElementManagementAction` / `RootCommandAction` for root commands)
 2. Implement `init_arguments(sub_parser)` and `execute(args)`; read `args.format` / `args.verbose` from the namespace (they are global flags)
 3. Export it from the domain's `__init__.py` and list it in the group's `get_actions()` in `src/rhapsody_cli/commands/`
 4. For a brand-new ROOT command, make the class a `RootCommandAction` and add it to `build_registry()` in `src/rhapsody_cli/cli/cli.py`

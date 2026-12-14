@@ -193,6 +193,22 @@ rhapsody-cli --format json requirement get-by-id REQ-001 --first
 rhapsody-cli history undo
 rhapsody-cli history redo
 rhapsody-cli diagram export --path Sensors/MyDiagram --file out.emf --split
+
+Draw a whole sequence or SysML block diagram from a single plan document
+(JSON for agents, YAML for humans; format inferred from the extension).
+`--print-schema` publishes the plan contract, `--dry-run` validates the plan
+offline (no COM), and results report each lifeline/block/message as
+`created` or `resolved`. Element references (`lifelines[].class`, block
+`name`) take a bare name resolved against the `--path` package or a full
+`::` path (e.g. `Common::Logger`) to an existing element — full paths are
+never created, and every must-exist reference is validated before anything
+is drawn:
+
+```bash
+rhapsody-cli sequence-diagram draw --path Sensors --plan seq.json --print-schema
+rhapsody-cli sequence-diagram draw --path Sensors --plan seq.yaml --yes
+rhapsody-cli block-diagram draw --path Blocks --plan bdd.yaml --yes
+```
 ```
 
 #### YAML Exchange
@@ -244,7 +260,8 @@ go to stdout as bare data; with `--format json`, failures emit
 `130` interrupted.
 
 Destructive commands (`delete`, `close`, `import`, `report generate`,
-`diagram export`) support `--dry-run` to preview and `--yes` to confirm
+`diagram export`) and the diagram draw commands (`sequence-diagram draw`,
+`block-diagram draw`) support `--dry-run` to preview and `--yes` to confirm
 non-interactively; without `--yes` a piped/agent run exits 2 instead of
 blocking on a prompt.
 
