@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import cast
 
 import pytest
 
@@ -175,8 +174,7 @@ def test_load_wraps_reader_errors_with_exit_2() -> None:
 def test_load_rejects_non_mapping_even_from_a_compliant_reader() -> None:
     class ListReader(RhapsodyYaml):
         def read(self, path: str, document_format: object = None) -> dict[str, object]:
-            broken: dict[str, object] = cast(dict[str, object], ["not", "a", "mapping"])  # deliberate contract violation
-            return broken
+            return ["not", "a", "mapping"]  # type: ignore[return-value]  # deliberate contract violation
 
     with pytest.raises(CliExecutionError) as exc_info:
         DrawPlanDocument(ListReader()).load("seq.json")
