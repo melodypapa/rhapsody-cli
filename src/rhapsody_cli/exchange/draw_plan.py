@@ -166,7 +166,8 @@ class DrawPlanDocument:
             )
         return document
 
-    def validate_sequence(self, document: dict[str, object]) -> list[str]:
+    @staticmethod
+    def validate_sequence(document: dict[str, object]) -> list[str]:
         """Return every structural error; an empty list means the plan is valid."""
         errors: list[str] = []
         diagram = document.get("diagram")
@@ -192,10 +193,11 @@ class DrawPlanDocument:
             errors.append("'messages' must be a list")
             messages = []
         for index, message in enumerate(messages):
-            errors.extend(self._validate_message(index, message if isinstance(message, dict) else {}, names))
+            errors.extend(DrawPlanDocument._validate_message(index, message if isinstance(message, dict) else {}, names))
         return errors
 
-    def validate_block(self, document: dict[str, object]) -> list[str]:
+    @staticmethod
+    def validate_block(document: dict[str, object]) -> list[str]:
         """Return every structural error; an empty list means the plan is valid."""
         errors: list[str] = []
         diagram = document.get("diagram")
@@ -221,15 +223,16 @@ class DrawPlanDocument:
             errors.append("'relations' must be a list")
             relations = []
         for index, relation in enumerate(relations):
-            errors.extend(self._validate_relation(index, relation if isinstance(relation, dict) else {}, names))
-        errors.extend(self._validate_layout(document.get("layout")))
+            errors.extend(DrawPlanDocument._validate_relation(index, relation if isinstance(relation, dict) else {}, names))
+        errors.extend(DrawPlanDocument._validate_layout(document.get("layout")))
         return errors
 
-    def _validate_message(self, index: int, message: dict[str, object], names: list[str]) -> list[str]:
+    @staticmethod
+    def _validate_message(index: int, message: dict[str, object], names: list[str]) -> list[str]:
         errors: list[str] = []
         kind = str(message.get("kind", ""))
-        if kind not in self.MESSAGE_KINDS:
-            errors.append(f"messages[{index}].kind must be one of {', '.join(self.MESSAGE_KINDS)} (got {kind!r})")
+        if kind not in DrawPlanDocument.MESSAGE_KINDS:
+            errors.append(f"messages[{index}].kind must be one of {', '.join(DrawPlanDocument.MESSAGE_KINDS)} (got {kind!r})")
             return errors
         needs_from = kind in ("sync", "reply", "lost")
         needs_to = kind in ("sync", "reply", "found")
@@ -241,25 +244,27 @@ class DrawPlanDocument:
             errors.append(f"messages[{index}].operation is required for {kind} messages")
         return errors
 
-    def _validate_relation(self, index: int, relation: dict[str, object], names: list[str]) -> list[str]:
+    @staticmethod
+    def _validate_relation(index: int, relation: dict[str, object], names: list[str]) -> list[str]:
         errors: list[str] = []
         kind = str(relation.get("kind", ""))
-        if kind not in self.RELATION_KINDS:
-            errors.append(f"relations[{index}].kind must be one of {', '.join(self.RELATION_KINDS)} (got {kind!r})")
+        if kind not in DrawPlanDocument.RELATION_KINDS:
+            errors.append(f"relations[{index}].kind must be one of {', '.join(DrawPlanDocument.RELATION_KINDS)} (got {kind!r})")
         for endpoint in ("from", "to"):
             if str(relation.get(endpoint, "")) not in names:
                 errors.append(f"relations[{index}].{endpoint} must reference a block (got {relation.get(endpoint)!r})")
         return errors
 
-    def _validate_layout(self, layout: object) -> list[str]:
+    @staticmethod
+    def _validate_layout(layout: object) -> list[str]:
         if layout is None:
             return []
         if not isinstance(layout, dict):
             return ["'layout' must be an object or null"]
         errors: list[str] = []
         mode = layout.get("mode", "fromto")
-        if mode not in self.POPULATE_MODES:
-            errors.append(f"layout.mode must be one of {', '.join(self.POPULATE_MODES)} (got {mode!r})")
+        if mode not in DrawPlanDocument.POPULATE_MODES:
+            errors.append(f"layout.mode must be one of {', '.join(DrawPlanDocument.POPULATE_MODES)} (got {mode!r})")
         relation_types = layout.get("relation_types", ["AllRelations"])
         if not isinstance(relation_types, list) or not all(isinstance(item, str) for item in relation_types):
             errors.append("layout.relation_types must be a list of strings")
