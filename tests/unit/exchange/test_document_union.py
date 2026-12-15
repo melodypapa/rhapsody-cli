@@ -131,9 +131,9 @@ class TestUnionListsAndTags:
 
     def test_stereotypes_merge_as_set(self) -> None:
         unioner = DocumentUnion()
-        union = unioner.merge([("a.yaml", _doc(_cls("X", **{"stereotypes": ["Interface"]}))), ("b.yaml", _doc(_cls("X", **{"stereotypes": ["Interface", "SwComponent"]})))])
+        union = unioner.merge([("a.yaml", _doc(_cls("X", **{"stereotypes": ["Interface"]}))), ("b.yaml", _doc(_cls("X", **{"stereotypes": ["Interface", "ExampleStereotype"]})))])
         specs = cast(List[Dict[str, object]], union["rhapsody-model"])
-        assert specs[0]["stereotypes"] == ["Interface", "SwComponent"]
+        assert specs[0]["stereotypes"] == ["Interface", "ExampleStereotype"]
 
     def test_tags_conflict_on_different_values(self) -> None:
         unioner = DocumentUnion()

@@ -52,12 +52,13 @@ class _UnreadableChild:
         raise RuntimeError("gone")
 
 
-def _make_helper(project: Optional[IRPModelElement] = None) -> RhapsodyModelHelper:
+def _make_helper(project: Optional[IRPModelElement] = None, app: Optional[MagicMock] = None) -> RhapsodyModelHelper:
     """Build a RhapsodyModelHelper with a mocked app and project.
 
     Skips RhapsodyApplication.connect() entirely.
     """
-    app = MagicMock()
+    if app is None:
+        app = MagicMock()
     helper = RhapsodyModelHelper.__new__(RhapsodyModelHelper)
     helper.app = app
     helper.project = cast(Optional["IRPProject"], project)
@@ -371,11 +372,11 @@ class TestApplyStereotypes:
         element.stereotypes = []
         helper = _make_helper()
 
-        helper.apply_stereotypes(element, ["Interface", "SwComponent"])
+        helper.apply_stereotypes(element, ["Interface", "ExampleStereotype"])
 
         assert element.add_stereotype.call_count == 2
         element.add_stereotype.assert_any_call("Interface", "Class")
-        element.add_stereotype.assert_any_call("SwComponent", "Class")
+        element.add_stereotype.assert_any_call("ExampleStereotype", "Class")
 
     def test_skips_already_applied_stereotypes(self) -> None:
         """If get_stereotypes() returns an existing stereotype, don't re-add it."""
@@ -386,10 +387,10 @@ class TestApplyStereotypes:
         element.stereotypes = [existing]
         helper = _make_helper()
 
-        helper.apply_stereotypes(element, ["Interface", "SwComponent"])
+        helper.apply_stereotypes(element, ["Interface", "ExampleStereotype"])
 
-        # Only SwComponent should be added; Interface already present
-        element.add_stereotype.assert_called_once_with("SwComponent", "Class")
+        # Only ExampleStereotype should be added; Interface already present
+        element.add_stereotype.assert_called_once_with("ExampleStereotype", "Class")
 
 
 class TestApplyTags:
@@ -514,25 +515,24 @@ class TestResolveClassifier:
     def test_meta_class_prefers_typed_match_over_first_name_match(self) -> None:
         """Package/Class name collision: the requested metaclass wins.
 
-        Live case from 'import --path TestPkg': Package SwSubSysName (root) and
-        Class SwSubSysName (inside it) share a name; Object.classifier must
-        bind to the Class or the COM ofClass setter answers 'Type mismatch'.
+        A Package (root) and Class (inside it) can share a name; Object.classifier
+        must bind to the Class or the COM ofClass setter answers 'Type mismatch'.
         """
         package = MagicMock()
-        package.name = "SwSubSysName"
+        package.name = "SharedName"
         package.meta_class = "Package"
         package.get_nested_elements.return_value = []
         cls = MagicMock()
-        cls.name = "SwSubSysName"
+        cls.name = "SharedName"
         cls.meta_class = "Class"
         cls.get_nested_elements.return_value = []
         root = MagicMock()
         root.get_nested_elements.return_value = [package, cls]
         helper = _make_helper(project=cast(Optional["IRPProject"], root))
 
-        assert helper.resolve_classifier("SwSubSysName", meta_class="Class") is cls
-        assert helper.resolve_classifier("SwSubSysName") is package  # unfiltered keeps preorder-first
-        assert helper.resolve_classifier("SwSubSysName", meta_class="Actor") is package  # no typed match → any match
+        assert helper.resolve_classifier("SharedName", meta_class="Class") is cls
+        assert helper.resolve_classifier("SharedName") is package  # unfiltered keeps preorder-first
+        assert helper.resolve_classifier("SharedName", meta_class="Actor") is package  # no typed match → any match
 
 
 class TestGetClassifierName:
@@ -963,6 +963,89 @@ class TestResolveByPathBranches:
         helper = _make_helper()
 
         assert helper.resolve_by_path("MyProject::Sensors") is None
+
+    def test_absolute_path_is_tried_before_import_root(self) -> None:
+        """A path that resolves from the live project wins over --path.
+
+        The exporter writes references relative to its export root, so the
+        same relative path can exist both under the live project and under
+        the package passed via ``--path``. Absolute resolution must win.
+        """
+        project_leaf = MagicMock()
+        project_leaf.name = "Thing"
+        project_leaf.meta_class = "Class"
+        project_leaf.get_nested_elements.return_value = []
+        project_pkg = MagicMock()
+        project_pkg.name = "PkgX"
+        project_pkg.meta_class = "Package"
+        project_pkg.get_nested_elements.return_value = [project_leaf]
+        live_project = MagicMock()
+        live_project.name = "MyProject"
+        live_project.get_nested_elements.return_value = [project_pkg]
+
+        root_leaf = MagicMock()
+        root_leaf.name = "Thing"
+        root_leaf.meta_class = "Class"
+        root_leaf.get_nested_elements.return_value = []
+        root_pkg = MagicMock()
+        root_pkg.name = "PkgX"
+        root_pkg.meta_class = "Package"
+        root_pkg.get_nested_elements.return_value = [root_leaf]
+        import_root = MagicMock()
+        import_root.name = "ImportPkg"
+        import_root.get_nested_elements.return_value = [root_pkg]
+
+        app = MagicMock()
+        app.active_project.return_value = live_project
+        helper = _make_helper(project=cast(Optional["IRPProject"], import_root), app=app)
+
+        assert helper.resolve_by_path("PkgX::Thing", "Class") is project_leaf
+
+    def test_absolute_path_strips_project_name_before_descending(self) -> None:
+        """A full path from get_full_path_name drops the leading project name."""
+        leaf = MagicMock()
+        leaf.name = "Thing"
+        leaf.meta_class = "Class"
+        leaf.get_nested_elements.return_value = []
+        pkg = MagicMock()
+        pkg.name = "PkgX"
+        pkg.meta_class = "Package"
+        pkg.get_nested_elements.return_value = [leaf]
+        live_project = MagicMock()
+        live_project.name = "MyProject"
+        live_project.get_nested_elements.return_value = [pkg]
+
+        import_root = MagicMock()
+        import_root.name = "ImportPkg"
+        import_root.get_nested_elements.return_value = []
+        app = MagicMock()
+        app.active_project.return_value = live_project
+        helper = _make_helper(project=cast(Optional["IRPProject"], import_root), app=app)
+
+        assert helper.resolve_by_path("MyProject::PkgX::Thing", "Class") is leaf
+
+    def test_relative_path_falls_back_to_import_root(self) -> None:
+        """When the absolute lookup misses, --path + relative path resolves."""
+        root_leaf = MagicMock()
+        root_leaf.name = "Thing"
+        root_leaf.meta_class = "Class"
+        root_leaf.get_nested_elements.return_value = []
+        root_pkg = MagicMock()
+        root_pkg.name = "PkgX"
+        root_pkg.meta_class = "Package"
+        root_pkg.get_nested_elements.return_value = [root_leaf]
+        import_root = MagicMock()
+        import_root.name = "ImportPkg"
+        import_root.get_nested_elements.return_value = [root_pkg]
+
+        live_project = MagicMock()
+        live_project.name = "MyProject"
+        live_project.get_nested_elements.return_value = []
+        app = MagicMock()
+        app.active_project.return_value = live_project
+        helper = _make_helper(project=cast(Optional["IRPProject"], import_root), app=app)
+
+        assert helper.resolve_by_path("PkgX::Thing", "Class") is root_leaf
 
 
 class TestGetClassifierNameEdgeCases:

@@ -58,7 +58,7 @@ def test_rejects_out_of_range_version(version: object) -> None:
         ([{"name": "Pkg"}], r"rhapsody-model\[0\]: 'type' must be a string, got None"),
         ([{"name": 1, "type": "Package"}], r"rhapsody-model\[0\]: 'name' must be a string, got 1"),
         ([{"name": "Pkg", "type": "Package", "children": "Class"}], r"rhapsody-model\[0\]: 'children' must be a list, got str"),
-        ([{"name": "Pkg", "type": "Package", "stereotypes": "SwComponent"}], r"'stereotypes' must be a list of strings"),
+        ([{"name": "Pkg", "type": "Package", "stereotypes": "ExampleStereotype"}], r"'stereotypes' must be a list of strings"),
         ([{"name": "Pkg", "type": "Package", "stereotypes": ["A", 2]}], r"'stereotypes' must be a list of strings"),
         ([{"name": "Pkg", "type": "Package", "tags": ["a"]}], r"'tags' must be a mapping of names to scalar values"),
         ([{"name": "Pkg", "type": "Package", "tags": {"a": ["x"]}}], r"'tags' must be a mapping of names to scalar values"),

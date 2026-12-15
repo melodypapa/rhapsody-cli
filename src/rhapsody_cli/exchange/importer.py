@@ -92,7 +92,7 @@ class RhapsodyImporter(RhapsodyModelHelper):
     #: Wiring semantics: "apply" overwrites fields and replaces matching diagrams
     #: (legacy behavior); "merge" keeps live values and only fills gaps.
     #: Class default is "apply" so direct API users keep legacy semantics; the
-    #: CLI forwards its own --mode default (merge) explicitly on every run.
+    #: CLI selects merge behavior; direct API users retain legacy apply semantics.
     import_mode: str = "apply"
 
     def import_template(self, data: Dict[str, object], root_element: IRPModelElement) -> _ImportStats:
@@ -663,20 +663,22 @@ class RhapsodyImporter(RhapsodyModelHelper):
         ``ofClass`` is fixed by the owning Class at creation and cannot be
         reassigned, while ``otherClass`` is the reference to the component's
         Class. Apply it in the final pass, after every Class exists.
-        Merge mode keeps a live other-class reference; apply mode overwrites
-        when the name differs (legacy).
+        Merge mode always reapplies the explicit classifier reference; apply
+        mode only writes when the live classifier name differs.
         """
         if "classifier" in spec:
             classifier_name = cast(str, spec["classifier"])
             classifier = self.resolve_classifier(classifier_name, "Class")
             if classifier is not None:
+                if self.import_mode == "merge":
+                    self._tally_fill()
+                    self._deferred_classifiers.append((obj, cast(IRPClassifier, classifier), classifier_name))
+                    return
                 try:
                     current = obj.other_class
                 except (AttributeError, RhapsodyRuntimeException) as exc:
                     self._warn("Cannot read other class on '%s' (%s); skipped", obj.name, exc)
                     return
-                if self.import_mode == "merge" and current is not None:
-                    return  # live classifier wins (spec §3)
                 if current is None or current.name != classifier.name:
                     self._tally_fill()
                     self._deferred_classifiers.append((obj, cast(IRPClassifier, classifier), classifier_name))

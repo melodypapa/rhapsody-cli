@@ -219,7 +219,7 @@ class RhapsodyExporter(RhapsodyModelHelper):
     def _export_object(self, element: IRPModelElement) -> Dict[str, object]:
         obj = cast(IRPInstance, element)  # registry maps Object/Instance to IRPInstance
         spec: Dict[str, object] = {"name": obj.name, "type": "Object"}
-        classifier = self._safe_read(lambda: obj.of_class)
+        classifier = self._safe_read(lambda: obj.other_class)
         classifier_name = self._reference(classifier)
         if classifier_name:
             spec["classifier"] = classifier_name

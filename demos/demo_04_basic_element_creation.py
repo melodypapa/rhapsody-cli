@@ -341,7 +341,7 @@ def main() -> None:
             print("[-] Failed to open demos/demo_project")
             sys.exit(1)
 
-        project_name = project.get_name()
+        project_name = project.name
         print(f"[OK] Active project: {project_name}")
 
         # Track created elements for cleanup
