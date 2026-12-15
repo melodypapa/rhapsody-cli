@@ -301,7 +301,7 @@ class TestImportDryRun:
         action = ImportAction()
         yaml_file = tmp_path / "plan.yaml"
         yaml_file.write_text(
-            "version: 1\n" "project: Demo\n" "rhapsody-model:\n" "  - {name: Pkg1, type: Package}\n" "  - {name: Cls1, type: Class}\n" "  - {name: Cls2, type: Class}\n",
+            "version: 1\nproject: Demo\nrhapsody-model:\n  - {name: Pkg1, type: Package}\n  - {name: Cls1, type: Class}\n  - {name: Cls2, type: Class}\n",
             encoding="utf-8",
         )
         args = MagicMock(path=None, file=[str(yaml_file)], dry_run=True, no_save=False, strict=False, format="json")
@@ -405,7 +405,6 @@ def _import_args(tmp_path: Any, files: List[str]) -> argparse.Namespace:
         path=None,
         file=[str(tmp_path / name) for name in files],
         file_format=None,
-        mode="merge",
         dry_run=False,
         no_save=True,
         strict=False,
@@ -473,7 +472,7 @@ class TestMultiFileImport:
 
     def test_stdin_may_appear_at_most_once(self) -> None:
         action = ImportAction()
-        args = argparse.Namespace(path=None, file=["-", "-"], file_format=None, mode="merge", dry_run=False, no_save=True, strict=False, format="json")
+        args = argparse.Namespace(path=None, file=["-", "-"], file_format=None, dry_run=False, no_save=True, strict=False, format="json")
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
             with pytest.raises(CliExecutionError) as exc_info:
@@ -487,7 +486,6 @@ class TestMultiFileImport:
         action = ImportAction()
         _write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model: []\n")
         args = _import_args(tmp_path, ["a.yaml"])
-        args.mode = "merge"
 
         with patch.object(action, "_connect_app", return_value=MagicMock()):
             with patch.object(action, "_get_active_root", return_value=MagicMock()):
@@ -499,18 +497,18 @@ class TestMultiFileImport:
         payload = _json.loads(capsys.readouterr().out)
         assert payload["mode"] == "merge"
 
-    def test_start_and_completion_lines(self, tmp_path: Any, caplog: pytest.LogCaptureFixture) -> None:
+    def test_start_and_completion_lines(self, tmp_path: Any) -> None:
         action = ImportAction()
         _write_doc(tmp_path, "a.yaml", "version: 3\nproject: P\nrhapsody-model:\n  - {name: X, type: Class}\n")
-        with caplog.at_level("INFO", logger="rhapsody_cli.actions.abstract_action"):
+        with patch.object(action.logger, "info") as log_info:
             with patch.object(action, "_connect_app", return_value=MagicMock()):
                 with patch.object(action, "_get_active_root", return_value=MagicMock()):
                     with patch("rhapsody_cli.actions.transfer.importer.RhapsodyImporter") as mock_importer_cls:
                         mock_importer_cls.return_value.import_template.return_value = {"created": 1, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
                         with patch("rhapsody_cli.actions.transfer.importer.ActionSupport.confirm_or_dry_run", return_value="confirmed"):
                             action.execute(_import_args(tmp_path, ["a.yaml"]))
-        assert "Importing 1 elements into '(project root)' (mode: merge)" in caplog.text
-        assert "created 1, found 0, filled 0, skipped 0" in caplog.text
+        log_info.assert_any_call("Importing %d elements into '%s' (mode: merge)", 1, "(project root)")
+        log_info.assert_any_call("Imported %s: created %d, found %d, filled %d, skipped %d", str(tmp_path / "a.yaml"), 1, 0, 0, 0)
 
 
 class TestReadableResult:

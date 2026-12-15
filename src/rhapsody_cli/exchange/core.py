@@ -329,26 +329,40 @@ class RhapsodyModelHelper:
     # ------------------------------------------------------------------
 
     def resolve_by_path(self, path: str, meta_class: Optional[str] = None) -> Optional[IRPModelElement]:
-        """Resolve a ``::``-separated reference by descending direct children.
+        """Resolve a ``::``-separated reference, absolute path first.
 
-        Full-path references written by the exporter avoid the recursive
-        project walk that dominates import time. A leading segment equal to
-        the import root's name is ignored; bare names return ``None`` so the
-        caller keeps the legacy recursive lookup.
+        References written by the exporter are resolved in two passes:
+
+        1. Absolute — descend from the live Rhapsody project root, dropping a
+           leading project-name segment (``get_full_path_name`` includes the
+           project as the first segment). This finds references pointing
+           outside the import root regardless of ``--path``.
+        2. Relative — if the absolute pass misses, descend from the import
+           root (``--path``), dropping a leading segment equal to that root's
+           name. This resolves references relative to the imported package.
+
+        Bare names return ``None`` so the caller keeps the legacy recursive
+        lookup; path descent stays direct-child only, avoiding the recursive
+        project walk that dominates import time.
         """
         if self.project is None or "::" not in path:
             return None
         parts = path.split("::")
-        if parts and parts[0] == self.project.name:
-            parts = parts[1:]
         wanted = ExchangeSchema.normalize_type(meta_class) if meta_class is not None else None
-        for root in (self.project, self.app.active_project()):
-            if root is None:
-                continue
-            found = self._descend_path(root, parts, wanted)
+
+        # Pass 1 — absolute path from the live project root.
+        project_root = self.app.active_project()
+        if project_root is None and isinstance(self.project, IRPProject):
+            project_root = self.project
+        if project_root is not None:
+            absolute_parts = parts[1:] if parts[0] == project_root.name else parts
+            found = self._descend_path(project_root, absolute_parts, wanted)
             if found is not None:
                 return found
-        return None
+
+        # Pass 2 — relative to the import root (--path).
+        relative_parts = parts[1:] if parts[0] == self.project.name else parts
+        return self._descend_path(self.project, relative_parts, wanted)
 
     def _descend_path(self, container: IRPModelElement, parts: List[str], wanted: Optional[str]) -> Optional[IRPModelElement]:
         """Walk path segments through direct children only."""
@@ -377,7 +391,7 @@ class RhapsodyModelHelper:
         Full-path references descend directly; bare names (older documents)
         still use the recursive search. Models legally contain a Package and
         a Class sharing one name (live case: Object.classifier
-        ``SwSubSysName`` under a same-named root package — binding the Package
+        ``SharedName`` under a same-named root package — binding the Package
         made the COM ofClass setter answer 'Type mismatch'). When ``meta_class``
         is given (the exchange type the reference site expects), a typed match
         wins; without one the preorder-first name match is returned.

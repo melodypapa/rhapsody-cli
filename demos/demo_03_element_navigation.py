@@ -285,7 +285,7 @@ def main() -> None:
             print("[-] Failed to open demos/demo_project")
             sys.exit(1)
 
-        print(f"[OK] Active project: {project.get_name()}")
+        print(f"[OK] Active project: {project.name}")
 
         # Run navigation demos
         demo_navigate_packages(project)

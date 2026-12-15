@@ -71,9 +71,7 @@ class ExportAction(RootCommandAction, SessionAwareAction, ElementManagementActio
             # write() normalizes the raw --file-format; unrecognizable → infer
             # from the extension.
             yaml_io.write(args.file, data, args.file_format)
-            stats = exporter.exchange_stats
-            if stats is None:  # export() always assigns; guard keeps the payload shape stable
-                stats = {"elements": 0, "skipped": []}
+            stats: ExchangeStats = exporter.exchange_stats or {"elements": 0, "skipped": []}
             payload = {
                 "file": args.file,
                 "scope_path": args.path if args.path else "(project root)",

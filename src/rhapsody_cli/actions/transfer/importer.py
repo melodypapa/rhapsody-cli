@@ -34,12 +34,6 @@ class ImportAction(RootCommandAction, SessionAwareAction, ElementManagementActio
             help="Input YAML/JSON file path(s); repeat --file or list several (use '-' once for stdin; format inferred from each extension)",
         )
         parser.add_argument("--file-format", choices=["yaml", "json"], help="Exchange file format (default: inferred from --file extension)")
-        parser.add_argument(
-            "--mode",
-            choices=["apply", "merge"],
-            default="merge",
-            help="apply: overwrite fields and replace matching diagrams (legacy behavior); merge (default): live wins, YAML fills gaps, diagrams merged additively",
-        )
         parser.add_argument("--dry-run", action="store_true", help="Validate the YAML and summarize without importing")
         parser.add_argument("--no-save", action="store_true", help="Import without saving the project")
         parser.add_argument("--strict", action="store_true", help="Fail when any reference cannot be resolved")
@@ -70,9 +64,8 @@ class ImportAction(RootCommandAction, SessionAwareAction, ElementManagementActio
             stdin_text: Optional[str] = None
             for source in sources:
                 if source == "-":
-                    if stdin_text is None:
-                        stdin_text = sys.stdin.read()
-                    text = stdin_text
+                    text = stdin_text if stdin_text is not None else sys.stdin.read()
+                    stdin_text = text
                     data = yaml_io.loads(text, "<stdin>", args.file_format)
                     label = "<stdin>"
                 else:
@@ -110,10 +103,9 @@ class ImportAction(RootCommandAction, SessionAwareAction, ElementManagementActio
             )
             target_path = args.path if args.path else "(project root)"
             self.logger.info(
-                "Importing %d elements into '%s' (mode: %s)",
+                "Importing %d elements into '%s' (mode: merge)",
                 sum(elements_by_type.values()),
                 target_path,
-                args.mode,
             )
             # Global --format (registered with a default, so always present); a
             # results payload reads badly as a table, so table degrades to plain.
@@ -123,7 +115,7 @@ class ImportAction(RootCommandAction, SessionAwareAction, ElementManagementActio
             if args.dry_run:
                 payload = {
                     "dry_run": True,
-                    "mode": args.mode,
+                    "mode": "merge",
                     **source_payload,
                     "target_path": target_path,
                     "total": sum(elements_by_type.values()),
@@ -133,7 +125,7 @@ class ImportAction(RootCommandAction, SessionAwareAction, ElementManagementActio
                 return
             ActionSupport.confirm_or_dry_run(args, f"import {files_label} into package")
             importer = RhapsodyImporter(app=app)
-            importer.import_mode = args.mode
+            importer.import_mode = "merge"
             # No undo transaction here: Rhapsody 10.03 faults endUndoTransaction
             # with -2147221498 when an import creates nothing (e.g. re-importing
             # the same package), so the transaction wrapper is not reliable.
@@ -145,7 +137,7 @@ class ImportAction(RootCommandAction, SessionAwareAction, ElementManagementActio
             payload = {
                 **source_payload,
                 "target_path": target_path,
-                "mode": args.mode,
+                "mode": "merge",
                 "created": stats["created"],
                 "found": stats["found"],
                 "skipped": stats["skipped"],

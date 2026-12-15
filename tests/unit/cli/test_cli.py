@@ -250,17 +250,11 @@ def test_every_command_and_subcommand_accepts_global_flags() -> None:
     assert len(visited) > 60
 
 
-def test_import_mode_defaults_to_merge() -> None:
-    """The import command defaults to merge mode (spec §2)."""
+def test_import_command_does_not_expose_mode_option() -> None:
+    """Import uses merge semantics without a user-selectable --mode flag."""
     parser = build_root_parser(build_registry())
-    namespace = parser.parse_args(["import", "--file", "model.yaml"])
-    assert namespace.mode == "merge"
-
-
-def test_import_mode_apply_is_explicit() -> None:
-    parser = build_root_parser(build_registry())
-    namespace = parser.parse_args(["import", "--file", "model.yaml", "--mode", "apply"])
-    assert namespace.mode == "apply"
+    with pytest.raises(SystemExit):
+        parser.parse_args(["import", "--file", "model.yaml", "--mode", "apply"])
 
 
 def test_main_module_reexports_the_entry_point() -> None:

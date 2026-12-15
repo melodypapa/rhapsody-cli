@@ -154,7 +154,7 @@ class TestApplyStatechartExtras:
     def test_main_behavior_calls_set_as_main_behavior(self) -> None:
         importer = _make_importer()
         chart = MagicMock()
-        chart.name = "SwPV03"
+        chart.name = "ExampleStatechart"
 
         importer._apply_statechart_extras(cast("IRPStatechart", chart), {"is_main_behavior": True})
 
@@ -177,7 +177,7 @@ class TestApplyRequirementExtrasGuarded:
         importer = _make_importer()
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         requirement = MagicMock()
-        requirement.name = "swconfigreq_0"
+        requirement.name = "ExampleRequirement"
 
         importer._apply_requirement_extras(cast("IRPRequirement", requirement), {"requirement_id": "REQ-1", "body": "text"})
 
@@ -194,7 +194,7 @@ class TestApplyTableViewUseOwnerScope:
         importer = _make_importer()
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         view = MagicMock()
-        view.name = "SwPV09"
+        view.name = "ExampleView"
         view.set_use_owner_scope.side_effect = NotImplementedError("setUseOwnerScope is not exposed")
 
         importer._apply_table_view_extras(cast("IRPTableView", view), {"include_descendants": 1, "use_owner_scope": 1})
@@ -212,7 +212,7 @@ class TestApplyTableViewUseOwnerScope:
         project.get_nested_elements.return_value = [target]
         importer = _make_importer(project=project)
         view = MagicMock()
-        view.name = "SwPV09"
+        view.name = "ExampleView"
 
         importer._apply_table_view_extras(cast("IRPTableView", view), {"scope": ["A"]})
 
@@ -221,7 +221,7 @@ class TestApplyTableViewUseOwnerScope:
     def test_unresolved_scope_does_not_call_set_scope_on_empty_collection(self) -> None:
         importer = _make_importer()
         view = MagicMock()
-        view.name = "SwPV09"
+        view.name = "ExampleView"
 
         importer._apply_table_view_extras(cast("IRPTableView", view), {"scope": ["Missing"]})
 
@@ -238,7 +238,7 @@ class TestApplyTagReadOnlyMembers:
         tag = MagicMock()
         tag.name = "InputPackage"
 
-        importer._apply_tag_extras(cast("IRPTag", tag), {"base": "InputPackage", "from_profile": "CSW_Workbench"})
+        importer._apply_tag_extras(cast("IRPTag", tag), {"base": "InputPackage", "from_profile": "ExampleProfile"})
 
         stats = importer.exchange_stats
         assert stats is not None
@@ -251,14 +251,14 @@ class TestApplyTagsUsesTagValue:
     def test_defined_tag_is_set_via_set_tag_value(self) -> None:
         importer = _make_importer()
         element = MagicMock()
-        element.name = "SwSubSysName"
+        element.name = "SharedName"
         tag = MagicMock()
         element.get_tag.return_value = tag
 
-        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+        importer.apply_tags(element, {"ExampleTag": "ExampleValue"})
 
-        element.get_tag.assert_called_once_with("IntendedUse")
-        element.set_tag_value.assert_called_once_with(tag, "SwSystem")
+        element.get_tag.assert_called_once_with("ExampleTag")
+        element.set_tag_value.assert_called_once_with(tag, "ExampleValue")
         element.set_property_value.assert_not_called()
 
     def test_missing_local_tag_is_skipped_silently(self) -> None:
@@ -266,10 +266,10 @@ class TestApplyTagsUsesTagValue:
         importer = _make_importer()
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         element = MagicMock()
-        element.name = "SwSubSysName"
+        element.name = "SharedName"
         element.get_tag.return_value = None
 
-        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+        importer.apply_tags(element, {"ExampleTag": "ExampleValue"})
 
         element.set_tag_value.assert_not_called()
         element.set_property_value.assert_not_called()
@@ -293,16 +293,16 @@ class TestApplyTagsUsesTagValue:
         importer = _make_importer()
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         element = MagicMock()
-        element.name = "SwSubSysName"
+        element.name = "SharedName"
         tag = MagicMock()
         element.get_tag.return_value = tag
         element.set_tag_value.side_effect = RhapsodyRuntimeException("0x80040002")
 
-        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+        importer.apply_tags(element, {"ExampleTag": "ExampleValue"})
 
         stats = importer.exchange_stats
         assert stats is not None
-        assert any("IntendedUse" in warning for warning in stats["warnings"])
+        assert any("ExampleTag" in warning for warning in stats["warnings"])
 
 
 class TestObjectClassifierPrefersClass:
@@ -310,11 +310,11 @@ class TestObjectClassifierPrefersClass:
 
     def _project_with_collision(self) -> "Tuple[MagicMock, MagicMock, MagicMock]":
         package = MagicMock()
-        package.name = "SwSubSysName"
+        package.name = "SharedName"
         package.meta_class = "Package"
         package.get_nested_elements.return_value = []
         cls = MagicMock()
-        cls.name = "SwSubSysName"
+        cls.name = "SharedName"
         cls.meta_class = "Class"
         cls.get_nested_elements.return_value = []
         root = MagicMock()
@@ -322,17 +322,17 @@ class TestObjectClassifierPrefersClass:
         return root, package, cls
 
     def test_object_classifier_binds_to_the_class(self) -> None:
-        """Live case: Object itsSwComponentName.classifier=SwSubSysName must hit the Class,
+        """A classifier name collision must pick the Class,
         not the same-named Package (the old preorder-first pick caused a COM Type mismatch)."""
         root, package, cls = self._project_with_collision()
         importer = _make_importer(project=root)
         obj = MagicMock()
-        obj.name = "itsSwComponentName"
+        obj.name = "exampleInstance"
         importer._deferred_classifiers = []
 
-        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SharedName"})
 
-        assert importer._deferred_classifiers == [(obj, cls, "SwSubSysName")]
+        assert importer._deferred_classifiers == [(obj, cls, "SharedName")]
 
 
 class TestResolveClassifierByPath:
@@ -443,35 +443,35 @@ class TestApplyStereotypesGuarded:
         importer = _make_importer()
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         element = MagicMock()
-        element.name = "SwSubSysName"
+        element.name = "SharedName"
         element.meta_class = "Package"
         element.stereotypes = []
 
         def _add(name: str, meta_type: str) -> None:
-            if name == "SwComponent":
+            if name == "ExampleStereotype":
                 raise RhapsodyRuntimeException("stereotype not found")
 
         element.add_stereotype.side_effect = _add
 
-        importer.apply_stereotypes(element, ["SwSubsystem", "SwComponent", "PkgID"])
+        importer.apply_stereotypes(element, ["OtherStereotype", "ExampleStereotype", "ThirdStereotype"])
 
         assert element.add_stereotype.call_count == 3  # every stereotype attempted
         stats = importer.exchange_stats
         assert stats is not None
-        assert any("SwComponent" in warning for warning in stats["warnings"])
-        assert not any("SwSubsystem" in warning for warning in stats["warnings"])
-        assert not any("PkgID" in warning for warning in stats["warnings"])
+        assert any("ExampleStereotype" in warning for warning in stats["warnings"])
+        assert not any("OtherStereotype" in warning for warning in stats["warnings"])
+        assert not any("ThirdStereotype" in warning for warning in stats["warnings"])
 
     def test_already_applied_stereotype_is_skipped(self) -> None:
         importer = _make_importer()
         element = MagicMock()
-        element.name = "SwSubSysName"
+        element.name = "SharedName"
         element.meta_class = "Package"
         applied = MagicMock()
-        applied.name = "SwSubsystem"
+        applied.name = "OtherStereotype"
         element.stereotypes = [applied]
 
-        importer.apply_stereotypes(element, ["SwSubsystem"])
+        importer.apply_stereotypes(element, ["OtherStereotype"])
 
         element.add_stereotype.assert_not_called()
 
@@ -786,13 +786,13 @@ class TestProcessElementDispatch:
         spec: Dict[str, object] = {
             "name": "Pkg1",
             "type": "Package",
-            "stereotypes": ["SwComponent"],
+            "stereotypes": ["ExampleStereotype"],
             "tags": {"status": "active"},
         }
 
         importer._process_element(parent, spec)
 
-        new_pkg.add_stereotype.assert_called_once_with("SwComponent", "Package")
+        new_pkg.add_stereotype.assert_called_once_with("ExampleStereotype", "Package")
         new_pkg.set_tag_value.assert_called_once_with(new_pkg.get_tag.return_value, "active")
 
     def test_creates_unlisted_type_generically(self) -> None:
@@ -964,7 +964,7 @@ class TestApplyObjectExtras:
         """Object whose other-class reference is already the target Class."""
 
         def __init__(self, classifier_name: str) -> None:
-            self.name = "itsVoltageModeMngt"
+            self.name = "itsInstance"
             self.classifier = MagicMock()
             self.classifier.name = classifier_name
             self.set_attempts = 0
@@ -1001,11 +1001,11 @@ class TestApplyObjectExtras:
         assert importer._deferred_classifiers == [(obj, classifier, "MyClass")]
 
     def test_already_typed_object_skips_rejected_com_write(self) -> None:
-        importer = _make_importer(project=self._project_with_class("SwSubSysName"))
+        importer = _make_importer(project=self._project_with_class("SharedName"))
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
-        obj = self._AlreadyTypedObject("SwSubSysName")
+        obj = self._AlreadyTypedObject("SharedName")
 
-        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SharedName"})
 
         assert obj.set_attempts == 0
         assert importer.exchange_stats is not None
@@ -1020,12 +1020,12 @@ class TestApplyObjectExtras:
         assert obj.other_class is classifier
 
     def test_different_classifier_is_deferred_until_the_final_pass(self) -> None:
-        importer = _make_importer(project=self._project_with_class("SwSubSysName"))
+        importer = _make_importer(project=self._project_with_class("SharedName"))
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._deferred_classifiers = []
         obj = self._AlreadyTypedObject("OtherClass")
 
-        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SwSubSysName"})
+        importer._apply_object_extras(cast("IRPInstance", obj), {"classifier": "SharedName"})
 
         assert obj.set_attempts == 0
         assert len(importer._deferred_classifiers) == 1
@@ -1873,16 +1873,16 @@ class TestRejectedTagDoesNotAbortImport:
     def test_rejected_tag_is_warned_and_skipped(self) -> None:
         importer = _make_importer()
         element = MagicMock()
-        element.name = "SwSys"
+        element.name = "ExampleElement"
         element.get_tag.return_value = MagicMock()
         element.set_tag_value.side_effect = [RhapsodyRuntimeException("0x80040002"), None]
         importer.exchange_stats = {"created": 0, "found": 0, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
 
-        importer.apply_tags(element, {"IntendedUse": "SwSystem", "Other": "x"})
+        importer.apply_tags(element, {"ExampleTag": "ExampleValue", "Other": "x"})
 
         assert element.set_tag_value.call_count == 2
         warnings = importer.exchange_stats["warnings"]
-        assert any("IntendedUse" in warning for warning in warnings)
+        assert any("ExampleTag" in warning for warning in warnings)
 
 
 class TestAssociationEndCreationMetaclass:
@@ -1966,6 +1966,7 @@ class TestMergeStructuralAppliers:
         importer.import_mode = "merge"
         importer.exchange_stats = {"created": 0, "found": 1, "skipped": 0, "warnings": [], "unresolved": [], "filled": 0}
         importer._wiring_created = False
+        importer._deferred_classifiers = []
         return importer
 
     def test_operation_is_static_upgrade_only(self) -> None:
@@ -2020,7 +2021,7 @@ class TestMergeStructuralAppliers:
         importer._apply_type_extras(type_element, {"kind": "Enumeration"})
         assert type_element.kind == "Structure"
 
-    def test_object_classifier_kept_when_live_has_one(self) -> None:
+    def test_object_classifier_is_updated_when_live_has_a_different_one(self) -> None:
         importer = self._merge_importer()
         obj = MagicMock()
         obj.name = "part"
@@ -2031,7 +2032,18 @@ class TestMergeStructuralAppliers:
         yaml_class.name = "YamlClass"
         importer.resolve_classifier = MagicMock(return_value=yaml_class)  # type: ignore[method-assign]
         importer._apply_object_extras(obj, {"classifier": "YamlClass"})
-        assert importer._deferred_classifiers == []
+        assert importer._deferred_classifiers == [(obj, yaml_class, "YamlClass")]
+
+    def test_object_classifier_is_reapplied_even_when_live_already_matches(self) -> None:
+        importer = self._merge_importer()
+        obj = MagicMock()
+        obj.name = "part"
+        target_class = MagicMock()
+        target_class.name = "YamlClass"
+        obj.other_class = target_class
+        importer.resolve_classifier = MagicMock(return_value=target_class)  # type: ignore[method-assign]
+        importer._apply_object_extras(obj, {"classifier": "YamlClass"})
+        assert importer._deferred_classifiers == [(obj, target_class, "YamlClass")]
 
 
 class TestMergeReferenceAppliers:
@@ -2258,10 +2270,10 @@ class TestApplyTagsGuardedBranches:
     def test_get_tag_failure_is_warned_and_skipped(self) -> None:
         importer = self._stats_importer()
         element = MagicMock()
-        element.name = "SwSubSysName"
+        element.name = "SharedName"
         element.get_tag.side_effect = RhapsodyRuntimeException("tag lookup exploded")
 
-        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+        importer.apply_tags(element, {"ExampleTag": "ExampleValue"})
 
         element.set_tag_value.assert_not_called()
         stats = importer.exchange_stats
@@ -2271,10 +2283,10 @@ class TestApplyTagsGuardedBranches:
     def test_get_tag_attribute_error_is_warned_and_skipped(self) -> None:
         importer = self._stats_importer()
         element = MagicMock(spec=["name", "get_tag"])
-        element.name = "SwSubSysName"
+        element.name = "SharedName"
         element.get_tag.side_effect = AttributeError("no get_tag")
 
-        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+        importer.apply_tags(element, {"ExampleTag": "ExampleValue"})
 
         stats = importer.exchange_stats
         assert stats is not None
@@ -2284,25 +2296,25 @@ class TestApplyTagsGuardedBranches:
         importer = self._stats_importer()
         importer.import_mode = "merge"
         element = MagicMock()
-        element.name = "SwSubSysName"
+        element.name = "SharedName"
         tag = MagicMock()
         type(tag).value = property(lambda self: (_ for _ in ()).throw(RhapsodyRuntimeException("unreadable")))
         element.get_tag.return_value = tag
 
-        importer.apply_tags(element, {"IntendedUse": "SwSystem"})
+        importer.apply_tags(element, {"ExampleTag": "ExampleValue"})
 
-        element.set_tag_value.assert_called_once_with(tag, "SwSystem")
+        element.set_tag_value.assert_called_once_with(tag, "ExampleValue")
 
     def test_merge_mode_live_value_wins(self) -> None:
         importer = self._stats_importer()
         importer.import_mode = "merge"
         element = MagicMock()
-        element.name = "SwSubSysName"
+        element.name = "SharedName"
         tag = MagicMock()
         tag.value = "live"
         element.get_tag.return_value = tag
 
-        importer.apply_tags(element, {"IntendedUse": "incoming"})
+        importer.apply_tags(element, {"ExampleTag": "incoming"})
 
         element.set_tag_value.assert_not_called()
 

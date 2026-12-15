@@ -288,10 +288,10 @@ class TestExportReferencePaths:
         exporter = _make_exporter()
         exporter._root_path = "Root"
         target = MagicMock()
-        target.name = "SwComponentName"
-        target.get_full_path_name.return_value = "Root::Owner.SwComponentName"
+        target.name = "ExampleElement"
+        target.get_full_path_name.return_value = "Root::Owner.ExampleElement"
 
-        assert exporter._reference(target) == "Owner::SwComponentName"
+        assert exporter._reference(target) == "Owner::ExampleElement"
 
     def test_returns_name_when_full_path_is_unavailable(self) -> None:
         exporter = _make_exporter()
@@ -408,13 +408,16 @@ class TestExportType:
 class TestExportObject:
     """UTS_XCH_00074: _export_object."""
 
-    def test_emits_classifier(self) -> None:
-        classifier = MagicMock()
-        classifier.name = "MyClass"
+    def test_emits_other_class_as_classifier_not_implicit_of_class(self) -> None:
+        implicit_owner_class = MagicMock()
+        implicit_owner_class.name = "OwnerClass"
+        explicit_classifier = MagicMock()
+        explicit_classifier.name = "TargetClass"
         obj = MagicMock()
         obj.meta_class = "Object"
         obj.name = "myObj"
-        obj.of_class = classifier
+        obj.of_class = implicit_owner_class
+        obj.other_class = explicit_classifier
         obj.stereotypes = []
         obj.all_tags = []
         exporter = _make_exporter()
@@ -422,7 +425,7 @@ class TestExportObject:
         result = exporter._export_element(obj)
 
         assert result is not None
-        assert result["classifier"] == "MyClass"
+        assert result["classifier"] == "TargetClass"
 
 
 class TestExportEnumerationLiteral:
@@ -444,14 +447,14 @@ class TestExportStereotypesAndTags:
         st1 = MagicMock()
         st1.name = "Interface"
         st2 = MagicMock()
-        st2.name = "SwComponent"
+        st2.name = "ExampleStereotype"
         element = MagicMock()
         element.stereotypes = [st1, st2]
         exporter = _make_exporter()
 
         result = exporter._export_stereotypes(element)
 
-        assert result == ["Interface", "SwComponent"]
+        assert result == ["Interface", "ExampleStereotype"]
 
     def test_export_tags_returns_name_value_dict(self) -> None:
         tag1 = MagicMock()
@@ -971,7 +974,7 @@ class TestGenericExport:
     def test_exports_an_instance_through_the_object_exporter(self) -> None:
         classifier = MagicMock()
         classifier.name = "MyClass"
-        instance = _fake("Instance", "obj", of_class=classifier)
+        instance = _fake("Instance", "obj", other_class=classifier)
 
         spec = _make_exporter()._export_element(instance)
 
@@ -1065,7 +1068,7 @@ class TestExportTableViewTyped:
     def test_use_owner_scope_is_not_exported(self) -> None:
         view = MagicMock()
         view.meta_class = "TableView"
-        view.name = "SwPV09"
+        view.name = "ExampleView"
         view.include_descendants = 1
         view.get_use_owner_scope.side_effect = NotImplementedError("setUseOwnerScope is not exposed")
         view.get_scope.return_value = None
@@ -1089,7 +1092,7 @@ class TestExportRequirementTyped:
     def test_emits_requirement_id_only(self) -> None:
         requirement = MagicMock()
         requirement.meta_class = "Requirement"
-        requirement.name = "swconfigreq_0"
+        requirement.name = "ExampleRequirement"
         requirement.requirement_id = "REQ-1"
         requirement.body = "unused"  # MagicMock would answer any read; the typed code must not read it
         requirement.stereotypes = []
