@@ -203,3 +203,97 @@ def test_full_path_block_resolves_for_relations() -> None:
     root.find_elements_by_full_name.assert_called_once_with("Lib::Engine", "Class")
     shared.add_generalization.assert_called_once_with(package.add_class.return_value)
     package.add_class.assert_called_once_with("Pump")  # only the local block is created
+
+
+def test_dry_run_reports_plan_without_com(capsys: pytest.CaptureFixture) -> None:
+    action = BlockDiagramDrawAction()
+    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.block_diagram.draw.DrawPlanDocument") as plan_cls:
+        plan_cls.return_value.load.return_value = dict(BLOCK_PLAN)
+        plan_cls.return_value.validate_block.return_value = []
+        action.execute(_args(dry_run=True))
+    get_root.assert_not_called()
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["planned"] == "draw_block"
+    assert payload["blocks"] == 2
+    assert payload["relations"] == 3
+
+
+def test_block_not_found_without_create_fails() -> None:
+    """Pre-flight preempts this in execute(); the draw-phase guard is unit-tested directly."""
+    action = BlockDiagramDrawAction()
+    package = MagicMock()
+    package.find_class.return_value = None
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action._find_or_create_block(MagicMock(), package, {"name": "Ghost", "create": False}, {})
+
+    assert "Block not found" in str(exc_info.value)
+    package.add_class.assert_not_called()
+
+
+def test_find_or_create_block_uses_preflight_resolution_first() -> None:
+    """A pre-flight-resolved block is reused without another lookup or stereotype application."""
+    action = BlockDiagramDrawAction()
+    resolved_block = MagicMock()
+    package = MagicMock()
+
+    result = action._find_or_create_block(MagicMock(), package, {"name": "Lib::Engine", "create": False}, {"Lib::Engine": resolved_block})
+
+    assert result is resolved_block
+    package.find_class.assert_not_called()
+    resolved_block.add_stereotype.assert_not_called()
+
+
+def test_attribute_without_type_skips_declaration() -> None:
+    diagram, engine, pump = MagicMock(), MagicMock(), MagicMock()
+    package = _package(diagram)
+    package.add_class.side_effect = [engine, pump]
+    document: dict[str, object] = {
+        "diagram": {"name": "VehicleBDD"},
+        "blocks": [{"name": "Engine", "attributes": [{"name": "rpm"}]}],
+        "layout": None,
+    }
+    action = BlockDiagramDrawAction()
+
+    with _patched(action, package, document):
+        action.execute(_args())
+
+    engine.add_attribute.assert_called_once_with("rpm")
+    engine.add_attribute.return_value.set_type_declaration.assert_not_called()
+
+
+def test_existing_operations_are_not_recreated() -> None:
+    diagram, engine, pump = MagicMock(), MagicMock(), MagicMock()
+    package = _package(diagram)
+    package.add_class.side_effect = [engine, pump]
+    engine.find_nested_element.return_value = MagicMock()  # operation already exists
+    document: dict[str, object] = {
+        "diagram": {"name": "VehicleBDD"},
+        "blocks": [{"name": "Engine", "operations": ["start"]}],
+        "layout": None,
+    }
+    action = BlockDiagramDrawAction()
+
+    with _patched(action, package, document):
+        action.execute(_args())
+
+    engine.add_operation.assert_not_called()
+
+
+def test_unknown_relation_endpoint_guard_raises() -> None:
+    diagram, engine, pump = MagicMock(), MagicMock(), MagicMock()
+    package = _package(diagram)
+    package.add_class.side_effect = [engine, pump]
+    document: dict[str, object] = {
+        "diagram": {"name": "VehicleBDD"},
+        "blocks": [{"name": "Engine"}, {"name": "Pump"}],
+        "relations": [{"kind": "generalization", "from": "Ghost", "to": "Pump"}],
+        "layout": None,
+    }
+    action = BlockDiagramDrawAction()
+
+    with _patched(action, package, document):  # validator bypassed: defense-in-depth guard
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(_args())
+
+    assert "unknown block endpoint" in str(exc_info.value)
