@@ -237,3 +237,164 @@ def test_pre_existing_operation_required_when_create_operation_false() -> None:
 
     assert "login" in str(exc_info.value)
     collaboration.add_message.assert_not_called()
+
+
+def test_actor_created_when_missing() -> None:
+    diagram, collaboration = MagicMock(), MagicMock()
+    package = _package(diagram)
+    diagram.get_logical_collaboration.return_value = collaboration
+    package.find_actor.return_value = None  # actor does not pre-exist
+    new_actor = MagicMock()
+    new_actor.get_full_path_name.return_value = "Pkg::User"
+    package.add_actor.return_value = new_actor
+    document = _plan_document()
+    document["lifelines"] = [{"name": "user", "class": "User", "is_actor": True}]
+    document["messages"] = [{"kind": "found", "to": "user"}]
+    action = SequenceDiagramDrawAction()
+
+    with _patched(action, package, document):
+        action.execute(_args())
+
+    package.add_actor.assert_called_once_with("User")
+    collaboration.add_classifier_role.assert_called_once_with("user", new_actor)
+
+
+def test_find_or_create_classifier_actor_not_found_without_create_fails() -> None:
+    """Pre-flight preempts this in execute(); the draw-phase guard is unit-tested directly."""
+    action = SequenceDiagramDrawAction()
+    package = MagicMock()
+    package.find_actor.return_value = None
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action._find_or_create_classifier(MagicMock(), package, {"name": "user", "class": "User", "is_actor": True, "create": False}, {})
+
+    assert "Actor not found" in str(exc_info.value)
+    package.add_actor.assert_not_called()
+
+
+def test_find_or_create_classifier_class_not_found_without_create_fails() -> None:
+    """Pre-flight preempts this in execute(); the draw-phase guard is unit-tested directly."""
+    action = SequenceDiagramDrawAction()
+    package = MagicMock()
+    package.find_class.return_value = None
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        action._find_or_create_classifier(MagicMock(), package, {"name": "controller", "class": "Controller", "create": False}, {})
+
+    assert "Class not found" in str(exc_info.value)
+    package.add_class.assert_not_called()
+
+
+def test_find_or_create_classifier_uses_preflight_resolution_first() -> None:
+    """A pre-flight-resolved classifier is reused without another lookup."""
+    action = SequenceDiagramDrawAction()
+    resolved_class = MagicMock()
+    package = MagicMock()
+
+    result = action._find_or_create_classifier(MagicMock(), package, {"name": "logger", "class": "Lib::Logger", "create": False}, {"logger": resolved_class})
+
+    assert result is resolved_class
+    package.find_class.assert_not_called()
+
+
+def test_operation_created_when_missing() -> None:
+    diagram, collaboration = MagicMock(), MagicMock()
+    package = _package(diagram)
+    diagram.get_logical_collaboration.return_value = collaboration
+    controller = MagicMock()
+    controller.get_full_path_name.return_value = "Pkg::Controller"
+    package.find_class.return_value = controller
+    controller.find_nested_element.return_value = None  # operation does not pre-exist
+    created_operation = MagicMock()
+    controller.add_operation.return_value = created_operation
+    user = MagicMock()
+    user.get_full_path_name.return_value = "Pkg::User"
+    package.find_actor.return_value = user
+    document = _plan_document()
+    document["lifelines"] = [{"name": "user", "class": "User", "is_actor": True}, {"name": "controller", "class": "Controller"}]
+    document["messages"] = [{"kind": "sync", "from": "user", "to": "controller", "operation": "login"}]
+    action = SequenceDiagramDrawAction()
+
+    with _patched(action, package, document):
+        action.execute(_args())
+
+    controller.add_operation.assert_called_once_with("login")
+    role = collaboration.add_classifier_role.return_value
+    collaboration.add_message.assert_called_once_with(created_operation, "", role, role)
+
+
+def test_lost_message_draws_to_sender() -> None:
+    diagram, collaboration = MagicMock(), MagicMock()
+    package = _package(diagram)
+    diagram.get_logical_collaboration.return_value = collaboration
+    user = MagicMock()
+    package.find_actor.return_value = user
+    document = _plan_document()
+    document["lifelines"] = [{"name": "user", "class": "User", "is_actor": True}]
+    document["messages"] = [{"kind": "lost", "from": "user"}]
+    action = SequenceDiagramDrawAction()
+
+    with _patched(action, package, document):
+        action.execute(_args())
+
+    collaboration.add_lost_message.assert_called_once_with(collaboration.add_classifier_role.return_value)
+
+
+def test_sync_unknown_sender_endpoint_guard_raises() -> None:
+    diagram, collaboration = MagicMock(), MagicMock()
+    package = _package(diagram)
+    diagram.get_logical_collaboration.return_value = collaboration
+    document = _plan_document()
+    document["messages"] = [{"kind": "sync", "from": "ghost", "to": "controller", "operation": "login"}]
+    action = SequenceDiagramDrawAction()
+
+    with _patched(action, package, document):  # validator bypassed: defense-in-depth guard
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(_args())
+
+    assert "unknown lifeline endpoint" in str(exc_info.value)
+
+
+def test_reply_unknown_endpoint_guard_raises() -> None:
+    diagram, collaboration = MagicMock(), MagicMock()
+    package = _package(diagram)
+    diagram.get_logical_collaboration.return_value = collaboration
+    document = _plan_document()
+    document["messages"] = [{"kind": "reply", "from": "user", "to": "ghost", "operation": "login"}]
+    action = SequenceDiagramDrawAction()
+
+    with _patched(action, package, document):
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(_args())
+
+    assert "unknown lifeline endpoint" in str(exc_info.value)
+
+
+def test_found_unknown_receiver_guard_raises() -> None:
+    diagram, collaboration = MagicMock(), MagicMock()
+    package = _package(diagram)
+    diagram.get_logical_collaboration.return_value = collaboration
+    document = _plan_document()
+    document["messages"] = [{"kind": "found", "to": "ghost"}]
+    action = SequenceDiagramDrawAction()
+
+    with _patched(action, package, document):
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(_args())
+
+    assert "unknown receiver lifeline" in str(exc_info.value)
+
+
+def test_lost_unknown_sender_guard_raises() -> None:
+    diagram, collaboration = MagicMock(), MagicMock()
+    package = _package(diagram)
+    diagram.get_logical_collaboration.return_value = collaboration
+    document = _plan_document()
+    document["messages"] = [{"kind": "lost", "from": "ghost"}]
+    action = SequenceDiagramDrawAction()
+
+    with _patched(action, package, document):
+        with pytest.raises(CliExecutionError) as exc_info:
+            action.execute(_args())
+
+    assert "unknown sender lifeline" in str(exc_info.value)
