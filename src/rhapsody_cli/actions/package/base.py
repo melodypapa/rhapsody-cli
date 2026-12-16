@@ -24,4 +24,4 @@ class AbstractPackageAction(SessionAwareAction, ElementManagementAction):
             CliExecutionError: If path not found or not a Package.
         """
         root = self._get_active_root()
-        return self.resolve_and_validate_meta_class(root, path, "Package", operation=f"resolve package path '{path}'")
+        return self.resolve_and_validate_meta_classes(root, path, {"Package"}, label="Package", operation=f"resolve package path '{path}'")

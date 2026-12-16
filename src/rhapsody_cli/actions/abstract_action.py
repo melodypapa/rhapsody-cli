@@ -304,10 +304,36 @@ class ElementManagementAction(RhapsodyContextAction):
             CliExecutionError: If the path cannot be resolved or resolves to
                 a different metaclass.
         """
-        container = self._resolve_container_or_element(root, path, resolve_element=False, operation=operation)
+        return self.resolve_and_validate_meta_classes(root, path, {meta_class}, label=meta_class, operation=operation, resolve_element=False)
+
+    def resolve_and_validate_meta_classes(self, root: IRPModelElement, path: str, meta_classes: set[str], *, label: str, operation: str, resolve_element: bool = False) -> IRPModelElement:
+        """Resolve ``path`` and require the target's metaclass to be in ``meta_classes``.
+
+        Generalized form of :meth:`resolve_and_validate_meta_class` for
+        paths that accept several metaclasses (e.g. Package or Project at
+        the model root).
+
+        Args:
+            root: The project root element.
+            path: Container path using ``/`` separators.
+            meta_classes: The acceptable metaclasses of the resolved element.
+            label: Human-readable metaclass wording for the error message.
+            operation: Human-readable operation label for error context.
+            resolve_element: ``True`` to require a strict element path
+                (empty path is an error); ``False`` to let an empty path
+                resolve to ``root``.
+
+        Returns:
+            The resolved element when its metaclass is allowed.
+
+        Raises:
+            CliExecutionError: If the path cannot be resolved or resolves to
+                a disallowed metaclass.
+        """
+        container = self._resolve_container_or_element(root, path, resolve_element=resolve_element, operation=operation)
         found = container.meta_class
-        if found != meta_class:
-            raise CliExecutionError(f"Path '{path}' does not resolve to a {meta_class} (found {found})")
+        if found not in meta_classes:
+            raise CliExecutionError(f"Path '{path}' does not resolve to a {label} (found {found})")
         return container
 
     def _resolve_classifier(self, path: str) -> IRPModelElement:
