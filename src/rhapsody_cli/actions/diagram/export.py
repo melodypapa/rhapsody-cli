@@ -65,4 +65,3 @@ class DiagramExportAction(SessionAwareAction, ElementManagementAction):
             "image_map_entries": image_map_entries,
         }
         self._report(payload)
-

@@ -7,4 +7,3 @@ from rhapsody_cli.actions.abstract_action import ElementManagementAction, Sessio
 
 class AbstractCodegenAction(SessionAwareAction, ElementManagementAction):
     """Base class for codegen actions with shared result reporting."""
-

@@ -55,4 +55,3 @@ class ReportGenerateAction(SessionAwareAction):
             "silent_mode": 1,
         }
         self._report(payload)
-
