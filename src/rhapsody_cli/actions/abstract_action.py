@@ -108,6 +108,16 @@ class AbstractAction:
         return OutputFormatter.table(headers, table_rows)
 
 
+    def _report(self, payload: dict[str, object]) -> None:
+        """Print a flat payload as the shared Field/Value table (or JSON/csv).
+
+        Shared by every action that reports a flat result dictionary;
+        subclasses with a different output contract (session/connect)
+        shadow it.
+        """
+        self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
+
+
 class RhapsodyContextAction(AbstractAction):
     """Base class for actions that require a live Rhapsody connection.
 

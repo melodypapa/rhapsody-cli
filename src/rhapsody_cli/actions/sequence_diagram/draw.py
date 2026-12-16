@@ -219,5 +219,3 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
                 raise CliExecutionError(f"messages[{index}]: unknown sender lifeline: {message.get('from')}", exit_code=2, category="validation", hint="Reference a lifeline defined in the plan")
             collaboration.add_lost_message(sender)
 
-    def _report(self, payload: dict[str, object]) -> None:
-        self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])

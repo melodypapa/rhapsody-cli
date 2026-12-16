@@ -204,5 +204,3 @@ class BlockDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             relation_types.set_string(index, type_name)
         diagram.populate_diagram(classes, relation_types, str(layout.get("mode", "fromto")))
 
-    def _report(self, payload: dict[str, object]) -> None:
-        self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])
