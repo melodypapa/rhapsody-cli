@@ -15,21 +15,6 @@ class AbstractPortAction(SessionAwareAction, ElementManagementAction):
     SWR_PORT_00010: GUID Lookup Support
     """
 
-    def _resolve_classifier(self, path: str) -> IRPModelElement:
-        """Resolve a parent classifier path.
-
-        Args:
-            path: Classifier path to resolve.
-
-        Returns:
-            Classifier COM object.
-
-        Raises:
-            CliExecutionError: If path not found.
-        """
-        root = self._get_active_root()
-        return self._resolve_container_or_element(root, path, resolve_element=True, operation=f"resolve classifier path '{path}'")
-
     def _resolve_port(self, classifier: IRPModelElement, name: str) -> IRPModelElement:
         """Find a port by name within a classifier by iterating getPorts().
 

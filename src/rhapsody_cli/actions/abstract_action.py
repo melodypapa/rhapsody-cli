@@ -310,6 +310,24 @@ class ElementManagementAction(RhapsodyContextAction):
             raise CliExecutionError(f"Path '{path}' does not resolve to a {meta_class} (found {found})")
         return container
 
+    def _resolve_classifier(self, path: str) -> IRPModelElement:
+        """Resolve a parent classifier path.
+
+        Shared by the element-management domains (attribute, operation,
+        port), whose parent classifiers are classifiers.
+
+        Args:
+            path: Classifier path to resolve.
+
+        Returns:
+            Classifier COM object.
+
+        Raises:
+            CliExecutionError: If path not found.
+        """
+        root = self._get_active_root()
+        return self._resolve_container_or_element(root, path, resolve_element=True, operation=f"resolve classifier path '{path}'")
+
     def _resolve_container_or_element(self, root: IRPModelElement, path: Optional[str], *, resolve_element: bool, operation: str = "resolve path") -> IRPModelElement:
         """Resolve `path` to a container or element, mapping errors to CliExecutionError.
 
