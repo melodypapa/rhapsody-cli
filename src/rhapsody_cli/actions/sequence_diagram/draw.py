@@ -105,7 +105,7 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             reference = str(spec["class"])
             if "::" not in reference and bool(spec.get("create", True)):
                 continue  # will be created in the draw phase
-            found = self._resolve_classifier(root, package, reference, bool(spec.get("is_actor", False)))
+            found = self._resolve_lifeline_classifier(root, package, reference, bool(spec.get("is_actor", False)))
             if found is None:
                 errors.append(f"lifelines[{index}]: classifier not found: {reference}")
             else:
@@ -128,7 +128,7 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             )
         return resolved
 
-    def _resolve_classifier(self, root: IRPModelElement, package: IRPPackage, reference: str, is_actor: bool) -> IRPClassifier | None:
+    def _resolve_lifeline_classifier(self, root: IRPModelElement, package: IRPPackage, reference: str, is_actor: bool) -> IRPClassifier | None:
         """Resolve a lifeline classifier reference: a full ``::`` path from the project root, or a bare name in the package."""
         if "::" in reference:
             meta_class = "Actor" if is_actor else "Class"
@@ -218,4 +218,3 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             if sender is None:
                 raise CliExecutionError(f"messages[{index}]: unknown sender lifeline: {message.get('from')}", exit_code=2, category="validation", hint="Reference a lifeline defined in the plan")
             collaboration.add_lost_message(sender)
-
