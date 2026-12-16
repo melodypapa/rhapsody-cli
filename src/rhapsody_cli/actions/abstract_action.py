@@ -1,14 +1,18 @@
 """Abstract base class for CLI actions (subcommands)."""
 
 import argparse
+import json
 import logging
 from typing import Dict, List, NoReturn, Optional, cast
 
+from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.application import RhapsodyApplication
 from rhapsody_cli.cli.formatters import OutputFormatter
 from rhapsody_cli.cli.path_resolver import PathResolver, PathResolverError
 from rhapsody_cli.exceptions import CliExecutionError, RhapsodyConnectionError
+from rhapsody_cli.exchange.draw_plan import DrawPlanDocument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_model_element import IRPModelElement
+from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPackage
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_project import IRPProject
 from rhapsody_cli.session import SessionManager
 
@@ -106,7 +110,6 @@ class AbstractAction:
         if self.output_format == "csv":
             return OutputFormatter.csv_format(headers, table_rows)
         return OutputFormatter.table(headers, table_rows)
-
 
     def _report(self, payload: dict[str, object]) -> None:
         """Print a flat payload as the shared Field/Value table (or JSON/csv).
@@ -396,3 +399,72 @@ class ElementManagementAction(RhapsodyContextAction):
             raise CliExecutionError(str(e)) from e
         except Exception as e:
             self._handle_execution_error(e, f"Failed to {operation}")
+
+
+class PlanDrawAction(SessionAwareAction, ElementManagementAction):
+    """Shared skeleton for actions that draw a whole diagram from a plan document.
+
+    Owns the ``--plan/--path/--dry-run/--yes/--print-schema`` argument
+    surface, the print-schema / offline-validate / dry-run / confirm order,
+    and the owning-package resolution. Subclasses supply the plan schema,
+    the validator and dry-run-count hooks, and :meth:`_draw`.
+    """
+
+    #: The plan JSON schema printed by ``--print-schema``.
+    PLAN_SCHEMA: dict[str, object]
+    #: Subcommand grammar used in hints, e.g. ``sequence-diagram``.
+    COMMAND_NAME: str
+    #: The ``planned`` key of the dry-run payload, e.g. ``draw_sequence``.
+    PLANNED: str
+    #: Human diagram label for the confirmation prompt, e.g. ``sequence diagram``.
+    DRAW_LABEL: str
+    #: Example package used in the missing-``--path`` hint, e.g. ``Pkg``.
+    PACKAGE_EXAMPLE: str
+
+    def __init__(self) -> None:
+        super().__init__(command_id="draw")
+
+    def init_arguments(self, sub_parser: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+        """Register the shared 'draw' subcommand arguments."""
+        parser = sub_parser.add_parser(self.command_id, help=f"Draw a {self.DRAW_LABEL} from a plan document (JSON/YAML)")
+        parser.add_argument("--plan", default=None, help="Path to the plan document (.json or .yaml)")
+        parser.add_argument("--path", default=None, help="Path to the owning package")
+        parser.add_argument("--dry-run", action="store_true", help="Validate the plan and print what would be drawn, without COM")
+        parser.add_argument("--yes", action="store_true", help="Proceed without an interactive confirmation")
+        parser.add_argument("--print-schema", action="store_true", help="Print the plan JSON schema and exit (no session)")
+
+    def execute(self, args: argparse.Namespace) -> None:
+        """Draw the diagram, validate offline under --dry-run, or print the schema."""
+        if args.print_schema:
+            print(json.dumps(self.PLAN_SCHEMA, indent=2))
+            return
+        super().execute(args)  # session gate
+        self.output_format = args.format
+        if not args.path:
+            raise CliExecutionError("A package path is required", exit_code=2, category="validation", hint=f"Select the owning package with --path, e.g. --path {self.PACKAGE_EXAMPLE}")
+        if not args.plan:
+            raise CliExecutionError("A plan document is required", exit_code=2, category="validation", hint="Pass --plan <file> (.json or .yaml), or run with --print-schema to inspect the contract")
+        plan = DrawPlanDocument()
+        document = plan.load(args.plan)
+        errors = self._validate_plan(plan, document)
+        if errors:
+            raise CliExecutionError("; ".join(errors), exit_code=2, category="validation", hint=f"Fix the plan document; see '{self.COMMAND_NAME} draw --print-schema'")
+        if args.dry_run:
+            self._report({"planned": self.PLANNED, "plan": args.plan, "path": args.path, **self._plan_counts(document)})
+            return
+        ActionSupport.confirm_or_dry_run(args, f"draw {self.DRAW_LABEL} from {args.plan} in {args.path}")
+        root = self._get_active_root()
+        package = cast(IRPPackage, self._resolve_container_or_element(root, args.path, resolve_element=True, operation="resolve package"))
+        self._draw(root, package, document)
+
+    def _validate_plan(self, plan: DrawPlanDocument, document: dict[str, object]) -> list[str]:
+        """Hook: run the plan kind's offline structural validation."""
+        raise NotImplementedError("Subclasses must implement the _validate_plan hook.")
+
+    def _plan_counts(self, document: dict[str, object]) -> dict[str, object]:
+        """Hook: the per-kind item counts of the dry-run payload."""
+        raise NotImplementedError("Subclasses must implement the _plan_counts hook.")
+
+    def _draw(self, root: IRPModelElement, package: IRPPackage, document: dict[str, object]) -> None:
+        """Hook: pre-flight, draw, and report. Runs only after full validation."""
+        raise NotImplementedError("Subclasses must implement the _draw hook.")

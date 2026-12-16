@@ -11,12 +11,9 @@ plan describes topology, not pixels.
 
 from __future__ import annotations
 
-import argparse
-import json
 from typing import Dict, List, Optional, cast
 
-from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
-from rhapsody_cli.actions.support import ActionSupport
+from rhapsody_cli.actions.abstract_action import PlanDrawAction
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.draw_plan import BLOCK_PLAN_SCHEMA, DrawPlanDocument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_class import IRPClass
@@ -32,46 +29,30 @@ RELATION_LINK_TYPES: dict[str, tuple[str, str]] = {
 }
 
 
-class BlockDiagramDrawAction(SessionAwareAction, ElementManagementAction):
+class BlockDiagramDrawAction(PlanDrawAction):
     """Action for ``rhapsody-cli block-diagram draw``."""
 
-    def __init__(self) -> None:
-        super().__init__(command_id="draw")
+    COMMAND_NAME = "block-diagram"
+    PLANNED = "draw_block"
+    DRAW_LABEL = "block diagram"
+    PACKAGE_EXAMPLE = "Blocks"
+    PLAN_SCHEMA = BLOCK_PLAN_SCHEMA
 
-    def init_arguments(self, sub_parser: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-        """Register the 'draw' subcommand and its arguments."""
-        parser = sub_parser.add_parser(self.command_id, help="Draw a SysML block diagram from a plan document (JSON/YAML)")
-        parser.add_argument("--plan", default=None, help="Path to the plan document (.json or .yaml)")
-        parser.add_argument("--path", default=None, help="Path to the owning package (e.g. Blocks)")
-        parser.add_argument("--dry-run", action="store_true", help="Validate the plan and print what would be drawn, without COM")
-        parser.add_argument("--yes", action="store_true", help="Proceed without an interactive confirmation")
-        parser.add_argument("--print-schema", action="store_true", help="Print the plan JSON schema and exit (no session)")
+    def _validate_plan(self, plan: DrawPlanDocument, document: dict[str, object]) -> list[str]:
+        """Run the block plan's offline structural validation."""
+        return plan.validate_block(document)
 
-    def execute(self, args: argparse.Namespace) -> None:
-        """Draw the block diagram, validate offline under --dry-run, or print the schema."""
-        if args.print_schema:
-            print(json.dumps(BLOCK_PLAN_SCHEMA, indent=2))
-            return
-        super().execute(args)  # session gate
-        self.output_format = args.format
-        if not args.path:
-            raise CliExecutionError("A package path is required", exit_code=2, category="validation", hint="Select the owning package with --path, e.g. --path Blocks")
-        if not args.plan:
-            raise CliExecutionError("A plan document is required", exit_code=2, category="validation", hint="Pass --plan <file> (.json or .yaml), or run with --print-schema to inspect the contract")
-        plan = DrawPlanDocument()
-        document = plan.load(args.plan)
-        errors = plan.validate_block(document)
-        if errors:
-            raise CliExecutionError("; ".join(errors), exit_code=2, category="validation", hint="Fix the plan document; see 'block-diagram draw --print-schema'")
+    def _plan_counts(self, document: dict[str, object]) -> dict[str, object]:
+        """Return the block and relation counts of the dry-run payload."""
+        blocks = cast(List[Dict[str, object]], document["blocks"])
+        relations = cast(List[Dict[str, object]], document.get("relations", []))
+        return {"blocks": len(blocks), "relations": len(relations)}
+
+    def _draw(self, root: IRPModelElement, package: IRPPackage, document: dict[str, object]) -> None:
+        """Pre-flight, then create the diagram, blocks, relations, and layout."""
         blocks = cast(List[Dict[str, object]], document["blocks"])
         relations = cast(List[Dict[str, object]], document.get("relations", []))
         layout = document.get("layout")
-        if args.dry_run:
-            self._report({"planned": "draw_block", "plan": args.plan, "path": args.path, "blocks": len(blocks), "relations": len(relations)})
-            return
-        ActionSupport.confirm_or_dry_run(args, f"draw block diagram from {args.plan} in {args.path}")
-        root = self._get_active_root()
-        package = cast(IRPPackage, self._resolve_container_or_element(root, args.path, resolve_element=True, operation="resolve package"))
         resolved = self._preflight(root, package, blocks)
         diagram, diagram_status = self._find_or_create_diagram(package, str(cast(Dict[str, object], document["diagram"])["name"]))
         results: list[dict[str, object]] = []
@@ -203,4 +184,3 @@ class BlockDiagramDrawAction(SessionAwareAction, ElementManagementAction):
         for index, type_name in enumerate(type_names, start=1):
             relation_types.set_string(index, type_name)
         diagram.populate_diagram(classes, relation_types, str(layout.get("mode", "fromto")))
-
