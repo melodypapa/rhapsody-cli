@@ -9,6 +9,7 @@ import pytest
 
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.draw_plan import DrawPlanDocument
+from rhapsody_cli.exchange.yaml_utils import RhapsodyYaml
 
 SEQUENCE_PLAN: dict[str, object] = {
     "diagram": {"name": "LoginFlow", "create": True},
@@ -156,3 +157,76 @@ def test_full_path_block_reference_requires_create_false() -> None:
     assert any("Lib::Engine" in error and "create=false" in error for error in errors)
     blocks[0]["create"] = False
     assert DrawPlanDocument().validate_block(document) == []
+
+
+def test_load_wraps_reader_errors_with_exit_2() -> None:
+    class ExplodingReader(RhapsodyYaml):
+        def read(self, path: str, document_format: object = None) -> dict[str, object]:
+            raise CliExecutionError("Input file not found: missing.json")
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        DrawPlanDocument(ExplodingReader()).load("missing.json")
+    assert exc_info.value.exit_code == 2
+    assert exc_info.value.category == "validation"
+    assert "readable JSON or YAML object" in exc_info.value.hint
+
+
+def test_load_rejects_non_mapping_even_from_a_compliant_reader() -> None:
+    class ListReader(RhapsodyYaml):
+        def read(self, path: str, document_format: object = None) -> dict[str, object]:
+            return ["not", "a", "mapping"]  # type: ignore[return-value]  # deliberate contract violation
+
+    with pytest.raises(CliExecutionError) as exc_info:
+        DrawPlanDocument(ListReader()).load("seq.json")
+    assert "must be a mapping" in str(exc_info.value)
+
+
+def test_sequence_reports_every_malformed_entry_in_one_pass() -> None:
+    document: dict[str, object] = {
+        "diagram": {"name": "Flow"},
+        "lifelines": ["not-a-dict", {"class": "User"}, {"name": "user", "class": "User"}, {"name": "user", "class": "User", "create": False}],
+        "messages": ["not-a-dict", {"kind": "sync", "from": "ghost", "to": "user"}, {"kind": "found"}, {"kind": "sync", "from": "user", "to": "user"}, {"kind": "bogus"}],
+    }
+    errors = DrawPlanDocument().validate_sequence(document)
+    joined = "; ".join(errors)
+    assert "lifelines[0].name is required" in joined
+    assert "lifelines[1].name is required" in joined
+    assert "duplicate lifeline name: user" in joined
+    assert "messages[0].kind must be one of" in joined  # non-dict entry validates as empty
+    assert "messages[1].from must reference a lifeline" in joined
+    assert "messages[2].to must reference a lifeline" in joined
+    assert "messages[3].operation is required for sync messages" in joined
+    assert "messages[4].kind must be one of" in joined
+
+
+def test_sequence_rejects_non_list_messages() -> None:
+    document: dict[str, object] = {"diagram": {"name": "Flow"}, "lifelines": [{"name": "user", "class": "User"}], "messages": "nope"}
+    assert any("'messages' must be a list" in error for error in DrawPlanDocument().validate_sequence(document))
+
+
+def test_block_reports_every_malformed_entry_in_one_pass() -> None:
+    document: dict[str, object] = {
+        "diagram": {},
+        "blocks": ["not-a-dict", {"name": "Engine"}, {"name": "Engine"}, {"name": "Lib::Pump"}],
+        "relations": ["not-a-dict", {"kind": "realization", "from": "Engine", "to": "Pump"}, {"kind": "dependency", "from": "Ghost", "to": "Pump"}],
+        "layout": "auto",
+    }
+    errors = DrawPlanDocument().validate_block(document)
+    joined = "; ".join(errors)
+    assert "'diagram.name' is required" in joined
+    assert "blocks[0].name is required" in joined
+    assert "duplicate block name: Engine" in joined
+    assert "Lib::Pump" in joined and "create=false" in joined
+    assert "relations[1].kind must be one of" in joined
+    assert "relations[2].from must reference a block" in joined
+    assert "'layout' must be an object or null" in joined
+
+
+def test_block_rejects_non_list_relations() -> None:
+    document: dict[str, object] = {"diagram": {"name": "BDD"}, "blocks": [{"name": "Engine"}], "relations": "all"}
+    assert any("'relations' must be a list" in error for error in DrawPlanDocument().validate_block(document))
+
+
+def test_layout_rejects_non_string_relation_types() -> None:
+    document: dict[str, object] = {"diagram": {"name": "BDD"}, "blocks": [{"name": "Engine"}], "layout": {"mode": "fromto", "relation_types": [1, 2]}}
+    assert any("relation_types must be a list of strings" in error for error in DrawPlanDocument().validate_block(document))
