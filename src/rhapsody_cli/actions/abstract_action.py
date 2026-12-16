@@ -1,9 +1,11 @@
 """Abstract base class for CLI actions (subcommands)."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import logging
-from typing import Dict, List, NoReturn, Optional, cast
+from typing import NoReturn, cast
 
 from rhapsody_cli.actions.support import ActionSupport
 from rhapsody_cli.application import RhapsodyApplication
@@ -42,7 +44,7 @@ class AbstractAction:
         self.command_id = command_id
         self.output_format: str = "table"
 
-    def init_arguments(self, sub_parser: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    def init_arguments(self, sub_parser: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         """Register this action's subparser and arguments.
 
         Args:
@@ -60,7 +62,7 @@ class AbstractAction:
         """
         raise NotImplementedError("Subclasses must implement the execute method.")
 
-    def emit_result(self, message: str, payload: "Optional[Dict[str, object]]" = None) -> None:
+    def emit_result(self, message: str, payload: dict[str, object] | None = None) -> None:
         """Report a command result in the active output format.
 
         The table form keeps the historical logger.info line; json/csv forms
@@ -69,10 +71,10 @@ class AbstractAction:
         if self.output_format == "table":
             self.logger.info(message)
             return
-        data: Dict[str, object] = payload if payload is not None else {"message": message}
+        data: dict[str, object] = payload if payload is not None else {"message": message}
         print(self._render_output(data, ["Field", "Value"], [[key, str(value)] for key, value in data.items()]))
 
-    def _print_formatted_output(self, data: object, headers: List[str], table_rows: List[List[str]], *, force_table: bool = False) -> None:
+    def _print_formatted_output(self, data: object, headers: list[str], table_rows: list[list[str]], *, force_table: bool = False) -> None:
         """Format `data` per this action's output_format and print to stdout.
 
         Result data goes to stdout (not the logger) so it stays safe for
@@ -89,7 +91,7 @@ class AbstractAction:
         # NOTE: Result data to stdout (not logger) so it stays safe for piping/redirection.
         print(self._render_output(data, headers, table_rows, force_table=force_table))
 
-    def _render_output(self, data: object, headers: List[str], table_rows: List[List[str]], *, force_table: bool = False) -> str:
+    def _render_output(self, data: object, headers: list[str], table_rows: list[list[str]], *, force_table: bool = False) -> str:
         """Format `data` per this action's output_format and return the string.
 
         Args:
@@ -137,8 +139,8 @@ class RhapsodyContextAction(AbstractAction):
             command_id: The subcommand identifier (e.g., "add", "open", "import")
         """
         super().__init__(command_id)
-        self._app: Optional[RhapsodyApplication] = None
-        self._project: Optional[IRPProject] = None
+        self._app: RhapsodyApplication | None = None
+        self._project: IRPProject | None = None
 
     def _connect_app(self) -> RhapsodyApplication:
         """Lazily connect to Rhapsody and cache the connection for this action.
@@ -237,7 +239,7 @@ class RootCommandAction(AbstractAction):
     action's own init_arguments/execute.
     """
 
-    def register(self, subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    def register(self, subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         """Register this command's subparser in the root parser.
 
         Args:
@@ -367,7 +369,7 @@ class ElementManagementAction(RhapsodyContextAction):
         root = self._get_active_root()
         return self._resolve_container_or_element(root, path, resolve_element=True, operation=f"resolve classifier path '{path}'")
 
-    def _resolve_container_or_element(self, root: IRPModelElement, path: Optional[str], *, resolve_element: bool, operation: str = "resolve path") -> IRPModelElement:
+    def _resolve_container_or_element(self, root: IRPModelElement, path: str | None, *, resolve_element: bool, operation: str = "resolve path") -> IRPModelElement:
         """Resolve `path` to a container or element, mapping errors to CliExecutionError.
 
         Args:
@@ -424,7 +426,7 @@ class PlanDrawAction(SessionAwareAction, ElementManagementAction):
     def __init__(self) -> None:
         super().__init__(command_id="draw")
 
-    def init_arguments(self, sub_parser: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    def init_arguments(self, sub_parser: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         """Register the shared 'draw' subcommand arguments."""
         parser = sub_parser.add_parser(self.command_id, help=f"Draw a {self.DRAW_LABEL} from a plan document (JSON/YAML)")
         parser.add_argument("--plan", default=None, help="Path to the plan document (.json or .yaml)")
