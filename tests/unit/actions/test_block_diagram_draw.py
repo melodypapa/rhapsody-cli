@@ -207,7 +207,7 @@ def test_full_path_block_resolves_for_relations() -> None:
 
 def test_dry_run_reports_plan_without_com(capsys: pytest.CaptureFixture) -> None:
     action = BlockDiagramDrawAction()
-    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.block_diagram.draw.DrawPlanDocument") as plan_cls:
+    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.abstract_action.DrawPlanDocument") as plan_cls:
         plan_cls.return_value.load.return_value = dict(BLOCK_PLAN)
         plan_cls.return_value.validate_block.return_value = []
         action.execute(_args(dry_run=True))
