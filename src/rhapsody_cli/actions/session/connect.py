@@ -29,7 +29,7 @@ class ConnectAction(RootCommandAction):
         parser.add_argument("--as", dest="connect_as", choices=["attach", "launch"], default=None, help="Explicit connection intent; 'attach' never launches, 'launch' never attaches")
         parser.add_argument("--no-gui", action="store_true", help="Keep GUI hidden when launching new instance")
 
-    def _report(self, message: str, payload: "Dict[str, object]") -> None:
+    def _report_result(self, message: str, payload: "Dict[str, object]") -> None:
         """Emit the legacy log line, or a formatted result for --format json/csv.
 
         The table form must stay byte-identical to the historical logger.info
@@ -49,7 +49,7 @@ class ConnectAction(RootCommandAction):
         # Check if already connected
         existing_session = session_manager.load()
         if existing_session and session_manager.is_valid(existing_session):
-            self._report(
+            self._report_result(
                 f"Already connected to Rhapsody (instance type: {existing_session['instance_type']})",
                 {
                     "connected": True,
@@ -103,7 +103,7 @@ class ConnectAction(RootCommandAction):
             }
             session_manager.save(session)
 
-            self._report(
+            self._report_result(
                 f"Connected to Rhapsody (instance type: {instance_type}, timeout: {timeout} minutes)",
                 {
                     "connected": True,

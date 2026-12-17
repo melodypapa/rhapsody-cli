@@ -48,13 +48,7 @@ class AbstractClassAction(SessionAwareAction, ElementManagementAction):
             CliExecutionError: If path not found or not a Package/Project.
         """
         root = self._get_active_root()
-        container = self._resolve_container_or_element(root, path, resolve_element=False, operation=f"resolve package path '{path}'")
-
-        meta_class = container.meta_class
-        if meta_class not in self._PACKAGE_META_CLASSES:
-            raise CliExecutionError(f"Path '{path}' does not resolve to a Package or Project (found {meta_class})")
-
-        return container
+        return self.resolve_and_validate_meta_classes(root, path, self._PACKAGE_META_CLASSES, label="Package or Project", operation=f"resolve package path '{path}'")
 
     def _resolve_and_validate_class(self, path: str) -> IRPModelElement:
         """Resolve path and validate it's a Class element.
@@ -71,13 +65,7 @@ class AbstractClassAction(SessionAwareAction, ElementManagementAction):
             CliExecutionError: If path not found or not a Class.
         """
         root = self._get_active_root()
-        element = self._resolve_container_or_element(root, path, resolve_element=True, operation=f"resolve class path '{path}'")
-
-        meta_class = element.meta_class
-        if meta_class != "Class":
-            raise CliExecutionError(f"Path '{path}' does not resolve to a Class (found {meta_class})")
-
-        return element
+        return self.resolve_and_validate_meta_classes(root, path, {"Class"}, label="Class", operation=f"resolve class path '{path}'", resolve_element=True)
 
     def _resolve_class_by_guid(self, guid: str) -> IRPModelElement:
         """Locate a class by GUID and validate it's a Class element.

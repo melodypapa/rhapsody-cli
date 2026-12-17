@@ -9,12 +9,9 @@ message order, which makes the sequence numbering deterministic.
 
 from __future__ import annotations
 
-import argparse
-import json
 from typing import Dict, List, Optional, cast
 
-from rhapsody_cli.actions.abstract_action import ElementManagementAction, SessionAwareAction
-from rhapsody_cli.actions.support import ActionSupport
+from rhapsody_cli.actions.abstract_action import PlanDrawAction
 from rhapsody_cli.exceptions import CliExecutionError
 from rhapsody_cli.exchange.draw_plan import SEQUENCE_PLAN_SCHEMA, DrawPlanDocument
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_classifier import IRPClassifier
@@ -26,45 +23,29 @@ from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_package import IRPPacka
 from rhapsody_cli.models.com.telelogic.rhapsody.core.irp_sequence_diagram import IRPSequenceDiagram
 
 
-class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
+class SequenceDiagramDrawAction(PlanDrawAction):
     """Action for ``rhapsody-cli sequence-diagram draw``."""
 
-    def __init__(self) -> None:
-        super().__init__(command_id="draw")
+    COMMAND_NAME = "sequence-diagram"
+    PLANNED = "draw_sequence"
+    DRAW_LABEL = "sequence diagram"
+    PACKAGE_EXAMPLE = "Pkg"
+    PLAN_SCHEMA = SEQUENCE_PLAN_SCHEMA
 
-    def init_arguments(self, sub_parser: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-        """Register the 'draw' subcommand and its arguments."""
-        parser = sub_parser.add_parser(self.command_id, help="Draw a sequence diagram from a plan document (JSON/YAML)")
-        parser.add_argument("--plan", default=None, help="Path to the plan document (.json or .yaml)")
-        parser.add_argument("--path", default=None, help="Path to the owning package (e.g. Pkg)")
-        parser.add_argument("--dry-run", action="store_true", help="Validate the plan and print what would be drawn, without COM")
-        parser.add_argument("--yes", action="store_true", help="Proceed without an interactive confirmation")
-        parser.add_argument("--print-schema", action="store_true", help="Print the plan JSON schema and exit (no session)")
+    def _validate_plan(self, plan: DrawPlanDocument, document: dict[str, object]) -> list[str]:
+        """Run the sequence plan's offline structural validation."""
+        return plan.validate_sequence(document)
 
-    def execute(self, args: argparse.Namespace) -> None:
-        """Draw the sequence diagram, validate offline under --dry-run, or print the schema."""
-        if args.print_schema:
-            print(json.dumps(SEQUENCE_PLAN_SCHEMA, indent=2))
-            return
-        super().execute(args)  # session gate
-        self.output_format = args.format
-        if not args.path:
-            raise CliExecutionError("A package path is required", exit_code=2, category="validation", hint="Select the owning package with --path, e.g. --path Pkg")
-        if not args.plan:
-            raise CliExecutionError("A plan document is required", exit_code=2, category="validation", hint="Pass --plan <file> (.json or .yaml), or run with --print-schema to inspect the contract")
-        plan = DrawPlanDocument()
-        document = plan.load(args.plan)
-        errors = plan.validate_sequence(document)
-        if errors:
-            raise CliExecutionError("; ".join(errors), exit_code=2, category="validation", hint="Fix the plan document; see 'sequence-diagram draw --print-schema'")
+    def _plan_counts(self, document: dict[str, object]) -> dict[str, object]:
+        """Return the lifeline and message counts of the dry-run payload."""
         lifelines = cast(List[Dict[str, object]], document["lifelines"])
         messages = cast(List[Dict[str, object]], document["messages"])
-        if args.dry_run:
-            self._report({"planned": "draw_sequence", "plan": args.plan, "path": args.path, "lifelines": len(lifelines), "messages": len(messages)})
-            return
-        ActionSupport.confirm_or_dry_run(args, f"draw sequence diagram from {args.plan} in {args.path}")
-        root = self._get_active_root()
-        package = cast(IRPPackage, self._resolve_container_or_element(root, args.path, resolve_element=True, operation="resolve package"))
+        return {"lifelines": len(lifelines), "messages": len(messages)}
+
+    def _draw(self, root: IRPModelElement, package: IRPPackage, document: dict[str, object]) -> None:
+        """Pre-flight, then create the diagram, lifelines, and ordered messages."""
+        lifelines = cast(List[Dict[str, object]], document["lifelines"])
+        messages = cast(List[Dict[str, object]], document["messages"])
         resolved = self._preflight(root, package, lifelines, messages)
         diagram, diagram_status = self._find_or_create_diagram(package, str(cast(Dict[str, object], document["diagram"])["name"]))
         collaboration = diagram.get_logical_collaboration()
@@ -105,7 +86,7 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             reference = str(spec["class"])
             if "::" not in reference and bool(spec.get("create", True)):
                 continue  # will be created in the draw phase
-            found = self._resolve_classifier(root, package, reference, bool(spec.get("is_actor", False)))
+            found = self._resolve_lifeline_classifier(root, package, reference, bool(spec.get("is_actor", False)))
             if found is None:
                 errors.append(f"lifelines[{index}]: classifier not found: {reference}")
             else:
@@ -128,7 +109,7 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             )
         return resolved
 
-    def _resolve_classifier(self, root: IRPModelElement, package: IRPPackage, reference: str, is_actor: bool) -> IRPClassifier | None:
+    def _resolve_lifeline_classifier(self, root: IRPModelElement, package: IRPPackage, reference: str, is_actor: bool) -> IRPClassifier | None:
         """Resolve a lifeline classifier reference: a full ``::`` path from the project root, or a bare name in the package."""
         if "::" in reference:
             meta_class = "Actor" if is_actor else "Class"
@@ -218,6 +199,3 @@ class SequenceDiagramDrawAction(SessionAwareAction, ElementManagementAction):
             if sender is None:
                 raise CliExecutionError(f"messages[{index}]: unknown sender lifeline: {message.get('from')}", exit_code=2, category="validation", hint="Reference a lifeline defined in the plan")
             collaboration.add_lost_message(sender)
-
-    def _report(self, payload: dict[str, object]) -> None:
-        self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])

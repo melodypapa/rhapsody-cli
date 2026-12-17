@@ -55,6 +55,3 @@ class ReportGenerateAction(SessionAwareAction):
             "silent_mode": 1,
         }
         self._report(payload)
-
-    def _report(self, payload: Dict[str, object]) -> None:
-        self._print_formatted_output(payload, ["Field", "Value"], [[key, str(value)] for key, value in payload.items()])

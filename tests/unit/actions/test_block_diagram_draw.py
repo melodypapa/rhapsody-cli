@@ -50,7 +50,7 @@ def _patched(action: BlockDiagramDrawAction, package: MagicMock, document: dict[
     plan = MagicMock()
     plan.load.return_value = document
     plan.validate_block.return_value = errors if errors is not None else []
-    stack.enter_context(patch("rhapsody_cli.actions.block_diagram.draw.DrawPlanDocument", return_value=plan))
+    stack.enter_context(patch("rhapsody_cli.actions.abstract_action.DrawPlanDocument", return_value=plan))
     return stack
 
 
@@ -90,7 +90,7 @@ def test_print_schema_parses_without_plan() -> None:
 
 def test_invalid_plan_fails_before_com() -> None:
     action = BlockDiagramDrawAction()
-    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.block_diagram.draw.DrawPlanDocument") as plan_cls:
+    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.abstract_action.DrawPlanDocument") as plan_cls:
         plan_cls.return_value.validate_block.return_value = ["relations[0].kind must be one of ..."]
         with pytest.raises(CliExecutionError):
             action.execute(_args())
@@ -207,7 +207,7 @@ def test_full_path_block_resolves_for_relations() -> None:
 
 def test_dry_run_reports_plan_without_com(capsys: pytest.CaptureFixture) -> None:
     action = BlockDiagramDrawAction()
-    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.block_diagram.draw.DrawPlanDocument") as plan_cls:
+    with patch.object(action, "_get_active_root") as get_root, patch("rhapsody_cli.actions.abstract_action.DrawPlanDocument") as plan_cls:
         plan_cls.return_value.load.return_value = dict(BLOCK_PLAN)
         plan_cls.return_value.validate_block.return_value = []
         action.execute(_args(dry_run=True))
